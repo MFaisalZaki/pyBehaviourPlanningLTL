@@ -1,0 +1,25 @@
+[tool.poetry]
+name = "behaviour_planning_simulators"
+version = "0.1.0"
+description = "Behaviour planning over Simulators using Tree Search"
+authors = ["MFaisalZaki <mustafa.faisal.eng@gmail.com>"]
+license = "MIT"
+readme = "README.md"
+
+[tool.poetry.dependencies]
+python = "^3.10"
+lark = "^1.1.9"
+numpy = "1.26.4"
+pddlgym = "^0.0.7"
+flloat = "^0.3.0"
+click = "^8.1.7"
+setuptools= "^74.1.1"
+tqdm = "^4.66.5"
+pylogics = "^0.2.1"
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"
+
+[tool.poetry.scripts]
+pybehaviourplanning_domain_models = 'behaviour_planning.over_domain_models.smt.fbi.cmd.bplanningcli:main'

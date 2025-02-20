@@ -1,0 +1,14 @@
+--- /venv/lib/python3.12/site-packages/pddlgym/__init__.py	2024-10-13 11:09:00.139407588 +0100
++++ /venv/lib/python3.12/site-packages/pddlgym/__init__.py	2024-10-13 11:05:24.458463405 +0100
+@@ -169,6 +169,11 @@
+         ("visit_all", {'render' : visit_all_render,
+                        'operators_as_actions': True,
+                        'dynamic_action_space': True}),
++        ("rovers", {'operators_as_actions': True, 'dynamic_action_space': True}),
++        ("satellite", {'operators_as_actions': True, 'dynamic_action_space': True}),
++        ("zenotravel", {'operators_as_actions': True, 'dynamic_action_space': True}),
++        ("logistics98", {'operators_as_actions': True, 'dynamic_action_space': True}),
++
+ ]:
+     other_args = {
+         "raise_error_on_invalid_action": False,
