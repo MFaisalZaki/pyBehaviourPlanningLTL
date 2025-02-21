@@ -36,7 +36,7 @@ done
 rm -fr classical-domains
 
 
-pip install $(pwd)/behaviour_planning_simulators/.
+pip install .
 
 
 python3 $(pwd)/paper_experiments/generator.py --venv-dir $(pwd)/venv --sandbox-dir $(pwd)/sandbox-dump --exp-dir $(pwd)/paper_experiments/exp-1
