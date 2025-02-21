@@ -198,6 +198,6 @@ sandbox*
 
 v-env/
 
-dev.py
+# dev.py
 ibm-diversescore/
 *.error

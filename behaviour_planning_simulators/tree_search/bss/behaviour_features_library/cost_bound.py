@@ -1,11 +1,11 @@
 
-from behaviour_planning_simulators.tree_search.bss.behaviour_features_library.base import DimensionConstructor
+from behaviour_planning_simulators.tree_search.bss.behaviour_features_library.base import DimensionConstructorTreeSearch
 
-class CostBound(DimensionConstructor):
+class CostBoundTreeSearch(DimensionConstructorTreeSearch):
     def __init__(self, upper_cost_bound:int):
         self.upper_cost_bound = upper_cost_bound
         self._cost_more_than_str = 'cost_more_than'
-        self.name = "CostDimension"
+        self.name = "CostDimensionTreeSearch"
     
     def get_domain(self):
         return [i for i in range(self.upper_cost_bound)]

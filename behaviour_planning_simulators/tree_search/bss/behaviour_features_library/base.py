@@ -1,8 +1,5 @@
-from collections import defaultdict
-from pylogics.parsers import parse_pltl
-from pylogics.parsers.pltl import _PLTLTransformer
 
-class DimensionConstructor:
+class DimensionConstructorTreeSearch:
     def __init__(self, name, additional_information):
         self.name = name
         self.additional_information = additional_information

@@ -1,11 +1,11 @@
 
-from behaviour_planning_simulators.tree_search.bss.behaviour_features_library.base import DimensionConstructor
+from behaviour_planning_simulators.tree_search.bss.behaviour_features_library.base import DimensionConstructorTreeSearch
 
-class GoalPredicateOrdering(DimensionConstructor):
+class GoalPredicateOrderingTreeSearch(DimensionConstructorTreeSearch):
     def __init__(self, env):
         self.init_state, info = env.reset()
         self.goal_predicates = list(map(lambda g:(g, self.__rename__(g._str)), self.init_state.goal.literals))
-        self.name = "GoalOrderingPredicatesDimension"
+        self.name = "GoalOrderingPredicatesDimensionTreeSearch"
 
     def __rename__(self, predicate):
         return f"seen_{predicate.replace('(','_').replace(')','').replace(':','_').replace(',','_').replace('-','_').replace(':','_')}"

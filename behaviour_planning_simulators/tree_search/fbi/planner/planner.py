@@ -10,45 +10,52 @@ class ForbidMode(Enum):
     BEHAVIOUR = 1
     PLAN      = 2
 
-class ForbidBehaviourIterativeOverSimulator:
-    def __init__(self, env, planner, bspace_cfg):
+class ForbidBehaviourIterativeTreeSearch:
+    def __init__(self, env, planner, bspace):
+
+        plannermap = {
+            "astar": AStarPlanner,
+            "greedy": GreedyPlanner,
+            "iwk": IWKPlanner
+        }
         
         self.env = env
-        self.bspace = None
-        self.planner = self.__init__planner__(planner, self.env, self.bspace)
+        self.bspace = bspace
+        self.planner = plannermap[planner](env, self.bspace)
 
         self.diverse_plans = [] # A List to store the generated plans.
         self.log_msg       = [] # A List to store the log messages.
         self.diverse_plans_actions_sequence = set() # A Set to store the actions sequence of the generated plans.
-    
-    def __init__planner__(self, planner, env, bspace):
-        match planner:
-            case "astar":
-                return AStarPlanner(env, bspace)
-            case "greedy":
-                return GreedyPlanner(env, bspace)
-            case "iwk":
-                return IWKPlanner(env, bspace)
-            case _:
-                raise ValueError(f"Unknown planner: {planner}")
         
     def plan(self, required_plancount = sys.maxsize, qbound = 1.0):
-        self.core(ForbidMode.BEHAVIOUR, required_plancount, qbound)
+        # try to solve the problem.
+        plan, behaviour = self.planner.search(None, None)
+        if len(plan) == 0: return []
+        self.diverse_plans.append((plan, behaviour))
+
+        # self.core(ForbidMode.BEHAVIOUR, required_plancount, qbound) # for debug
+        if len(self.bspace.dims) > 0: self.core(ForbidMode.BEHAVIOUR, required_plancount, qbound)
+        if len(self.diverse_plans) < required_plancount: self.core(ForbidMode.PLAN, required_plancount, qbound)
         return self.diverse_plans
-        pass
 
     def core(self, mode, required_plancount, qbound):
-        plan, behaviour = self.planner.search(None)
-        if plan is None: return
-        behaviours = [f'({behaviour})']
-        generated_plans = [(plan, behaviour)]
-        while len(behaviours) > 0 and len(generated_plans) < required_plancount:
-            forbidden_behaviours = f'!({" | ".join(behaviours)})'
-            plan, behaviour = self.planner.search(LTLfParser()(forbidden_behaviours))
-            if plan is None: break
-            behaviours += [f'({behaviour})']
-            generated_plans.append((plan, behaviour))
-        return generated_plans
+        behaviours = list(map(lambda p: p[1], self.diverse_plans))
+        plans_formula = list(map(lambda p: self.bspace.extract_plan(p[0]), self.diverse_plans))
+        while len(self.diverse_plans) < required_plancount:
+            match mode:
+                case ForbidMode.BEHAVIOUR:
+                    forbidden_behaviours = LTLfParser()(f'!({" | ".join(behaviours)})') if len(behaviours) > 0 else None
+                case ForbidMode.PLAN:
+                    forbidden_behaviours = None #LTLfParser()(f'({" | ".join(behaviours)})') if len(behaviours) > 0 else None
+            forbid_plans    = LTLfParser()(f'!({" | ".join(plans_formula)})') if len(plans_formula) > 0 else None
+            plan, behaviour = self.planner.search(forbidden_behaviours, forbid_plans)
+            if len(plan) == 0 or (plan, behaviour) in self.diverse_plans: break
+            behaviours    += [f'({behaviour})']
+            plans_formula += [self.bspace.extract_plan(plan)]
+            # remove duplicates.
+            behaviours     = list(set(behaviours))
+            plans_formula  = list(set(plans_formula))
+            self.diverse_plans.append((plan, behaviour))
     
     def update(self, plans):
         # Make sure that we did not get a repeated plan.

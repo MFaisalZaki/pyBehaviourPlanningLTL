@@ -60,7 +60,7 @@ class TreeSearchPlanner:
 		self.hfn = hfn
 		self.add_cost = add_cost
 	
-	def search(self, behaviour):
+	def search(self, behaviour, plans):
 		queue = PriorityQueue()
 		visited = set()
 		init_state, info = self.env.reset()
@@ -69,9 +69,10 @@ class TreeSearchPlanner:
 			_, (state_trace, action_trace, ltl_trace) = queue.dequeue()
 			state = state_trace[0]
 			ltl_trace = ltl_trace + [self.bspace.extract_trace(len(state_trace)-1, state)]
-			if behaviour is not None and not behaviour.truth(ltl_trace, 0): continue
+			if behaviour is not None and not behaviour.truth(ltl_trace): continue
+			if plans is not None and not plans.truth(ltl_trace): continue
 			if check_goal(state, init_state.goal): 
-				return action_trace, self.bspace.extract_behaviour(ltl_trace)
+				return action_trace, self.bspace.extract_behaviour(action_trace, ltl_trace)
 			if state.literals in visited: continue
 			visited.add(state.literals)
 			successor_states = list(map(lambda a: (a, apply_action(state, a, self.env)), self.env.env.action_space.all_ground_literals(state)))
@@ -95,18 +96,26 @@ class IWKPlanner:
 		self.env = env
 		self.bspace = bspace
 
-	def search(self, behaviour):
+	def search(self, behaviour, plans, get_k_solutions=None):
 		# A bfs state will be a tuple of the state and the action that led to that state.
 		queue = []
+		collected_solutions = []
 		visited = set()
 		init_state, info = self.env.reset()
 		queue.append(([init_state], [], [], init_state.literals))
 		while queue:
 			state_trace, action_trace, ltl_trace, literals_history = queue.pop(0)
 			state = state_trace[0]
-			ltl_trace = ltl_trace + [self.bspace.extract_trace(len(state_trace)-1, state)]
-			if behaviour is not None and not behaviour.truth(ltl_trace, 0): continue
-			if check_goal(state, init_state.goal): return action_trace, self.bspace.extract_behaviour(ltl_trace)
+			ltl_trace = ltl_trace + [self.bspace.extract_trace(len(state_trace)-1, action_trace, state)]
+			if behaviour is not None and not behaviour.truth(ltl_trace): continue
+			if plans is not None and not plans.truth(ltl_trace): 
+				continue
+			if check_goal(state, init_state.goal): 
+				if plans is not None: # debug remove later
+					plans.truth(ltl_trace)
+				if get_k_solutions is None: return action_trace, self.bspace.extract_behaviour(action_trace, ltl_trace)
+				collected_solutions.append((action_trace, self.bspace.extract_behaviour(action_trace, ltl_trace)))
+				if len(collected_solutions) >= get_k_solutions: return collected_solutions
 			if state.literals in visited: continue
 			visited.add(state.literals)
 			successor_states = list(map(lambda a: (a, apply_action(state, a, self.env)), self.env.env.action_space.all_ground_literals(state)))
@@ -115,4 +124,4 @@ class IWKPlanner:
 				successor_state_trace  = [successor_state] + state_trace
 				successor_action_trace = action_trace + [action]
 				queue.append((successor_state_trace, successor_action_trace, ltl_trace, frozenset.union(frozenset(successor_state.literals), literals_history)))
-		return None, None
+		return [], []
