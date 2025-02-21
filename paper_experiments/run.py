@@ -63,7 +63,7 @@ if __name__ == "__main__":
     with open(args.exp_details, 'r') as f:
         expdetails = json.load(f)
     
-    run(args, expdetails)
+    # run(args, expdetails)
     try:
         cProfile.runctx('run(args, expdetails)', {'args':args, 'run': run, 'expdetails': expdetails}, {}, filename=get_profile_file(args, expdetails))
     except Exception as e:

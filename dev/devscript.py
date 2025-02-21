@@ -1,0 +1,66 @@
+import os
+import argparse
+import cProfile
+import pddlgym
+import time
+import json
+
+from behaviour_planning_simulators.tree_search.shortcuts import GoalPredicateOrderingTreeSearch
+from behaviour_planning_simulators.tree_search.shortcuts import CostBoundTreeSearch
+from behaviour_planning_simulators.tree_search.shortcuts import BehaviourSpaceTreeSearch
+from behaviour_planning_simulators.tree_search.shortcuts import ForbidBehaviourIterativeTreeSearch
+from behaviour_planning_simulators.tree_search.shortcuts import BehaviourCountTreeSearch
+
+from utilities import create_parser, read_planner_details, get_dump_file, get_profile_file, get_error_file
+
+def run(args, expdetails) -> dict:
+    envname = args.env
+
+    env = pddlgym.make(envname)
+    env.env.fix_problem_index(args.index)
+
+    planner_details = read_planner_details(args)
+    dims = [eval(d[0])(eval(d[1], {'env': env, 'envname': envname})) for d in planner_details['dims']]
+    
+    bspace = BehaviourSpaceTreeSearch(env, dims)
+    planner = ForbidBehaviourIterativeTreeSearch(env, planner_details['planner'], bspace)
+    
+    start_time = time.time()
+    plans   = planner.plan(args.k_plans)
+    end_time = time.time()
+
+    # we need to read this from the planner.
+    dims = dims if len(dims) > 0 else [eval(d[0])(eval(d[1], {'env': env, 'envname': envname})) for d in expdetails['behaviour-count-dim']]
+    
+    bspace_counter = BehaviourCountTreeSearch(env, dims, list(map(lambda p: p[0], plans)))
+
+    # Now we need to create a results dictionary.
+    results = {
+        'plan': list(map(lambda e: (str(e[0]), e[1]), bspace_counter.planbehaviourmap)),
+        'behaviour-count': bspace_counter.count(),
+        'env': envname,
+        'planner': planner_details['planner'],
+        'tag': args.tag,
+        'index': args.index,
+        'time_taken': round(end_time - start_time, 2),
+        'k-plans': args.k_plans,
+        'dims' : expdetails['behaviour-count-dim'] if len(planner_details['dims']) == 0 else planner_details['dims']
+    }
+    # Dump the results.
+    with open(get_dump_file(args, expdetails), 'w') as f:
+        json.dump(results, f, indent=4)
+
+    return 0
+
+if __name__ == "__main__":
+    args = create_parser().parse_args()
+    os.makedirs(args.dump_dir, exist_ok=True)
+    os.makedirs(os.path.join(args.dump_dir, 'results'), exist_ok=True)
+    os.makedirs(os.path.join(args.dump_dir, 'profiling'), exist_ok=True)
+    os.makedirs(os.path.join(args.dump_dir, 'errors'), exist_ok=True)
+
+    expdetails = None
+    with open(args.exp_details, 'r') as f:
+        expdetails = json.load(f)
+    
+    run(args, expdetails)
