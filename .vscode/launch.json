@@ -4,7 +4,6 @@
     // For more information, visit: https://go.microsoft.com/fwlink/?linkid=830387
     "version": "0.2.0",
     "configurations": [
-
         {
             "name": "run",
             "type": "debugpy",
@@ -15,11 +14,47 @@
             "args": [
                 "--env", "PDDLEnvDepot-v0",
                 "--index", "0",
-                "--planner", "iwk",
-                "--dump-dir", "${workspaceFolder}/iw1-ale-sandbox/sandbox-dump",
+                "--planner-details", 
+                // "${workspaceFolder}/paper_experiments/exp-details/planners/iw1-diverse.json",
+                "${workspaceFolder}/paper_experiments/exp-details/planners/iw1-k.json",
+                "--tag", 
+                // "iwk-diverse",
+                "iwk-k",
+                "--dump-dir", "${workspaceFolder}/sandbox-dump",
                 "--k-plans", "10",
-                "--use-goal-ordering",
-                "--use-cost"
+                "--exp-details", "${workspaceFolder}/paper_experiments/exp-details/exp-details.json"
+                // "--use-goal-ordering",
+                // "--use-cost"
+            ]
+        },
+        {
+            "name": "generate",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/paper_experiments/generator.py",
+            "console": "integratedTerminal",
+            "justMyCode": false,
+            "args":[
+                "--venv-dir", "${workspaceFolder}/venv",
+                "--sandbox-dir", "${workspaceFolder}/sandbox-dump",
+                "--exp-dir", "${workspaceFolder}/paper_experiments/exp-1"
+            ]
+        },
+        {
+            "name": "debug-slurm",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/paper_experiments/run.py",
+            "console": "integratedTerminal",
+            "justMyCode": false,
+            "args": [
+                "--env", "PDDLEnvBaking-v0", 
+                "--index", "0", 
+                "--planner-details", "${workspaceFolder}/paper_experiments/exp-1/planners/iw1-diverse.json", 
+                "--tag", "iwk1-diverse", 
+                "--k-plans", "5", 
+                "--dump-dir", "${workspaceFolder}/sandbox-dump-default", 
+                "--exp-details", "${workspaceFolder}/paper_experiments/exp-1/exp-details.json"
             ]
         }
     ]

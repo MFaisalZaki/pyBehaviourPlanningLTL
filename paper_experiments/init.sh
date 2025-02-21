@@ -35,8 +35,9 @@ done
 
 rm -fr classical-domains
 
-python3 $(pwd)/paper_experiments/generator.py --parition sturm-part --dump-dir $(pwd)/sandbox-dump --cmds-dir $(pwd)/sandbox-cmds --slurmdumpdir $(pwd)/sandbox-slurmdump --timelimit 00:30:00 --memorylimit 16GB --venv-dir $(pwd)/venv
 
 pip install $(pwd)/behaviour_planning_simulators/.
 
+
+python3 $(pwd)/paper_experiments/generator.py --venv-dir $(pwd)/venv --sandbox-dir $(pwd)/sandbox-dump --exp-dir $(pwd)/paper_experiments/exp-1
 deactivate

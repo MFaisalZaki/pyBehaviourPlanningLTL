@@ -4,3 +4,5 @@ from behaviour_planning_simulators.tree_search.bss.behaviour_features_library.co
 
 from behaviour_planning_simulators.tree_search.bss.behaviour_space.space_encoders.basic import BehaviourSpaceTreeSearch
 from behaviour_planning_simulators.tree_search.fbi.planner.planner import ForbidBehaviourIterativeTreeSearch
+
+from behaviour_planning_simulators.tree_search.bss.behaviour_count.behaviour_count import BehaviourCountTreeSearch

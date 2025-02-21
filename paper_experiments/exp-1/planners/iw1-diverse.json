@@ -1,0 +1,9 @@
+{
+    "planner": "iwk",
+    "tag": "iwk1-diverse",
+    "dims": [
+        ["GoalPredicateOrderingTreeSearch", "env"],
+        ["CostBoundTreeSearch", "50"]
+    ]
+
+}

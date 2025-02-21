@@ -72,7 +72,7 @@ class TreeSearchPlanner:
 			if behaviour is not None and not behaviour.truth(ltl_trace): continue
 			if plans is not None and not plans.truth(ltl_trace): continue
 			if check_goal(state, init_state.goal): 
-				return action_trace, self.bspace.extract_behaviour(action_trace, ltl_trace)
+				return action_trace, self.bspace.extract_behaviour(ltl_trace)
 			if state.literals in visited: continue
 			visited.add(state.literals)
 			successor_states = list(map(lambda a: (a, apply_action(state, a, self.env)), self.env.env.action_space.all_ground_literals(state)))
@@ -103,19 +103,15 @@ class IWKPlanner:
 		visited = set()
 		init_state, info = self.env.reset()
 		queue.append(([init_state], [], [], init_state.literals))
-		while queue:
+		while queue and (get_k_solutions is None or len(collected_solutions) < get_k_solutions):
 			state_trace, action_trace, ltl_trace, literals_history = queue.pop(0)
 			state = state_trace[0]
 			ltl_trace = ltl_trace + [self.bspace.extract_trace(len(state_trace)-1, action_trace, state)]
 			if behaviour is not None and not behaviour.truth(ltl_trace): continue
-			if plans is not None and not plans.truth(ltl_trace): 
-				continue
+			if plans is not None and not plans.truth([ltl_trace[-1]]): continue
 			if check_goal(state, init_state.goal): 
-				if plans is not None: # debug remove later
-					plans.truth(ltl_trace)
-				if get_k_solutions is None: return action_trace, self.bspace.extract_behaviour(action_trace, ltl_trace)
-				collected_solutions.append((action_trace, self.bspace.extract_behaviour(action_trace, ltl_trace)))
-				if len(collected_solutions) >= get_k_solutions: return collected_solutions
+				collected_solutions.append(action_trace)
+				if get_k_solutions is None: break
 			if state.literals in visited: continue
 			visited.add(state.literals)
 			successor_states = list(map(lambda a: (a, apply_action(state, a, self.env)), self.env.env.action_space.all_ground_literals(state)))
@@ -124,4 +120,4 @@ class IWKPlanner:
 				successor_state_trace  = [successor_state] + state_trace
 				successor_action_trace = action_trace + [action]
 				queue.append((successor_state_trace, successor_action_trace, ltl_trace, frozenset.union(frozenset(successor_state.literals), literals_history)))
-		return [], []
+		return collected_solutions

@@ -29,9 +29,9 @@ class ForbidBehaviourIterativeTreeSearch:
         
     def plan(self, required_plancount = sys.maxsize, qbound = 1.0):
         # try to solve the problem.
-        plan, behaviour = self.planner.search(None, None)
+        plan = self.planner.search(None, None)
         if len(plan) == 0: return []
-        self.diverse_plans.append((plan, behaviour))
+        self.diverse_plans.append((plan[0], self.bspace.infer_behaviour(plan[0])))
 
         # self.core(ForbidMode.BEHAVIOUR, required_plancount, qbound) # for debug
         if len(self.bspace.dims) > 0: self.core(ForbidMode.BEHAVIOUR, required_plancount, qbound)
@@ -39,23 +39,29 @@ class ForbidBehaviourIterativeTreeSearch:
         return self.diverse_plans
 
     def core(self, mode, required_plancount, qbound):
-        behaviours = list(map(lambda p: p[1], self.diverse_plans))
+        behaviours = list(map(lambda p: p[1], filter(lambda b: b[1] != '', self.diverse_plans))) #list(map(lambda p: p[1], self.diverse_plans))
         plans_formula = list(map(lambda p: self.bspace.extract_plan(p[0]), self.diverse_plans))
+        forbid_plans = None
         while len(self.diverse_plans) < required_plancount:
             match mode:
                 case ForbidMode.BEHAVIOUR:
                     forbidden_behaviours = LTLfParser()(f'!({" | ".join(behaviours)})') if len(behaviours) > 0 else None
+                    plan = self.planner.search(forbidden_behaviours, forbid_plans)
+                    if len(plan) == 0: break
+                    plan = plan.pop()
+                    behaviour = self.bspace.infer_behaviour(plan)
+                    behaviours    += [f'({behaviour})']
+                    plans_formula += [self.bspace.extract_plan(plan)]
+                    forbid_plans   = LTLfParser()(f'!({" | ".join(plans_formula)})')
+                    self.diverse_plans.append((plan, behaviour))
                 case ForbidMode.PLAN:
-                    forbidden_behaviours = None #LTLfParser()(f'({" | ".join(behaviours)})') if len(behaviours) > 0 else None
-            forbid_plans    = LTLfParser()(f'!({" | ".join(plans_formula)})') if len(plans_formula) > 0 else None
-            plan, behaviour = self.planner.search(forbidden_behaviours, forbid_plans)
-            if len(plan) == 0 or (plan, behaviour) in self.diverse_plans: break
-            behaviours    += [f'({behaviour})']
-            plans_formula += [self.bspace.extract_plan(plan)]
-            # remove duplicates.
-            behaviours     = list(set(behaviours))
-            plans_formula  = list(set(plans_formula))
-            self.diverse_plans.append((plan, behaviour))
+                    forbid_plans = LTLfParser()(f'!({" | ".join(map(lambda p: self.bspace.extract_plan(p[0]), self.diverse_plans))})')
+                    plans = self.planner.search(None, forbid_plans, required_plancount - len(self.diverse_plans))
+                    self.diverse_plans.extend([(p, self.bspace.infer_behaviour(p)) for p in plans if p[0] not in map(lambda p: p[0], self.diverse_plans)])
+                    break
+        pass
+            
+            
     
     def update(self, plans):
         # Make sure that we did not get a repeated plan.
