@@ -10,7 +10,7 @@ class CostBoundTreeSearch(DimensionConstructorTreeSearch):
     def get_domain(self):
         return [i for i in range(self.upper_cost_bound)]
 
-    def extract_ltl(self, t, states_trace):
+    def extract_ltl(self, t, action_trace, states_trace):
         cost_state_ltl = {}
         for i in range(self.upper_cost_bound):
             cost_state_ltl[f"{self._cost_more_than_str}_{i}"] = False
@@ -24,5 +24,5 @@ class CostBoundTreeSearch(DimensionConstructorTreeSearch):
         # We need to make sure that the planner does not exceed the upper cost bound.
         return f"G(!{self._cost_more_than_str}_{len(ltl_trace)} & !{self._cost_more_than_str}_{self.upper_cost_bound})"
 
-    def init_value(self):
-        return f"G(!{self._cost_more_than_str}_{self.upper_cost_bound})"
+    # def init_value(self):
+    #     return f"G(!{self._cost_more_than_str}_{self.upper_cost_bound})"

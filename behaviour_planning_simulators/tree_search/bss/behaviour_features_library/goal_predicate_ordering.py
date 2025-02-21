@@ -13,7 +13,7 @@ class GoalPredicateOrderingTreeSearch(DimensionConstructorTreeSearch):
     def get_domain(self):
         assert False, "This is not implemented yet."
 
-    def extract_ltl(self, t, state):
+    def extract_ltl(self, t, action_trace, state):
         # Extract the literals from state[0] only.
         gp_state_ltl = {}
         for g, gname in self.goal_predicates:
@@ -42,13 +42,13 @@ class GoalPredicateOrderingTreeSearch(DimensionConstructorTreeSearch):
             ret_behaviour_ltl.append(f"(!{b} U {a})")
         return ' & '.join(ret_behaviour_ltl) if len(ret_behaviour_ltl) > 0 else "true"
     
-    def init_value(self):
-        gp_state_ltl = {}
-        for g, gname in self.goal_predicates:
-            if g.is_negative and g.positive in self.init_state.literals:
-                gp_state_ltl[gname] = False 
-            elif not g.is_negative and g not in self.init_state.literals:
-                gp_state_ltl[gname] = False
-            else:
-                gp_state_ltl[gname] = True
-        return f'({" & ".join([gname if gvalue else f"!{gname.lower()}" for gname, gvalue in gp_state_ltl.items()])})'
+    # def init_value(self):
+    #     gp_state_ltl = {}
+    #     for g, gname in self.goal_predicates:
+    #         if g.is_negative and g.positive in self.init_state.literals:
+    #             gp_state_ltl[gname] = False 
+    #         elif not g.is_negative and g not in self.init_state.literals:
+    #             gp_state_ltl[gname] = False
+    #         else:
+    #             gp_state_ltl[gname] = True
+    #     return f'({" & ".join([gname if gvalue else f"!{gname.lower()}" for gname, gvalue in gp_state_ltl.items()])})'

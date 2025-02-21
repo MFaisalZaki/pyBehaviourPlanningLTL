@@ -3,7 +3,8 @@
     "tag": "iwk1-diverse",
     "dims": [
         ["GoalPredicateOrderingTreeSearch", "env"],
-        ["CostBoundTreeSearch", "50"]
+        ["CostBoundTreeSearch", "50"],
+        ["ResourcesTreeSearch", "get_resources_env(envname, env)"]
     ]
 
 }

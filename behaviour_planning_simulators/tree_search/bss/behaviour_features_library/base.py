@@ -13,12 +13,8 @@ class DimensionConstructorTreeSearch:
     def get_domain(self):
         return self.var_domain_values
 
-    def extract_ltl(self, t, states_trace):
+    def extract_ltl(self, t, action_trace, states_trace):
         raise NotImplementedError
 
     def extract_behaviour_ltl(self, ltl_trace):
         raise NotImplementedError
-
-    def init_value(self):
-        raise NotImplementedError
-

@@ -9,6 +9,8 @@ for envname in filter(lambda e: 'PDDL' in e and not 'Test' in e, pddlgym.gym.env
 
 env_details = defaultdict(dict)
 for envname, problem_count in env_list:
+    if envname in ['PDDLEnvManygrid-v0']: 
+        continue
     objectslist = []
     print(f'checking env: {envname}')
     try:
@@ -19,9 +21,14 @@ for envname, problem_count in env_list:
             init_state, info = env.reset()
             objectslist.append(init_state.objects)
         env_details[envname] = defaultdict(dict)
-        env_details[envname]['objects'] = list(frozenset.union(*objectslist))
+        env_details[envname]['objects'] = list(map(str, frozenset.union(*objectslist)))
+        break
     except:
         pass
-    
+
+# Dump this to a file.
+import json
+with open('env_details.json', 'w') as f:
+    json.dump(env_details, f, indent=4)
 
 pass

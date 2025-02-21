@@ -1,17 +1,30 @@
 import os
-import argparse
-import cProfile
 import pddlgym
 import time
 import json
 
 from behaviour_planning_simulators.tree_search.shortcuts import GoalPredicateOrderingTreeSearch
 from behaviour_planning_simulators.tree_search.shortcuts import CostBoundTreeSearch
+from behaviour_planning_simulators.tree_search.shortcuts import ResourcesTreeSearch
 from behaviour_planning_simulators.tree_search.shortcuts import BehaviourSpaceTreeSearch
 from behaviour_planning_simulators.tree_search.shortcuts import ForbidBehaviourIterativeTreeSearch
 from behaviour_planning_simulators.tree_search.shortcuts import BehaviourCountTreeSearch
 
 from utilities import create_parser, read_planner_details, get_dump_file, get_profile_file, get_error_file
+
+
+
+def get_resources_env(envname, env):
+
+    env_object_map = {
+        'PDDLEnvDepot-v0': ['truck0:truck', 'truck1:truck']
+    }
+
+    # reset the env and get the objects inside this env.
+    init_state, _ = env.reset()
+    return list(filter(lambda o: str(o) in env_object_map[envname], init_state.objects))
+
+
 
 def run(args, expdetails) -> dict:
     envname = args.env
@@ -20,7 +33,7 @@ def run(args, expdetails) -> dict:
     env.env.fix_problem_index(args.index)
 
     planner_details = read_planner_details(args)
-    dims = [eval(d[0])(eval(d[1], {'env': env, 'envname': envname})) for d in planner_details['dims']]
+    dims = [eval(d[0])(eval(d[1], {'env': env, 'envname': envname, 'get_resources_env': get_resources_env})) for d in planner_details['dims']]
     
     bspace = BehaviourSpaceTreeSearch(env, dims)
     planner = ForbidBehaviourIterativeTreeSearch(env, planner_details['planner'], bspace)
