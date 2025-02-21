@@ -37,8 +37,8 @@ class GoalPredicateOrderingTreeSearch(DimensionConstructorTreeSearch):
 
         ret_behaviour_ltl = []
         for i in range(len(g_traces)-1):
-            a = g_traces[i][0]
-            b = g_traces[i+1][0]
+            a = g_traces[i][0].lower()
+            b = g_traces[i+1][0].lower()
             ret_behaviour_ltl.append(f"(!{b} U {a})")
         return ' & '.join(ret_behaviour_ltl) if len(ret_behaviour_ltl) > 0 else "true"
     
@@ -51,4 +51,4 @@ class GoalPredicateOrderingTreeSearch(DimensionConstructorTreeSearch):
                 gp_state_ltl[gname] = False
             else:
                 gp_state_ltl[gname] = True
-        return f'({" & ".join([gname if gvalue else f"!{gname}" for gname, gvalue in gp_state_ltl.items()])})'
+        return f'({" & ".join([gname if gvalue else f"!{gname.lower()}" for gname, gvalue in gp_state_ltl.items()])})'

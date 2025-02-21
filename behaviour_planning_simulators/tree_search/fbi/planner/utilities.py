@@ -95,13 +95,16 @@ class IWKPlanner:
 	def __init__(self, env, bspace):
 		self.env = env
 		self.bspace = bspace
+		self.i = None
 
 	def search(self, behaviour, plans, get_k_solutions=None):
-		for i in range(1, 1000):
-			solutions = self.__search_k__(i, behaviour, plans, get_k_solutions)
-			if len(solutions) > 0: 
-				return solutions
-		pass
+		if self.i is None:
+			for i in range(1, 1000):
+				solutions = self.__search_k__(i, behaviour, plans, get_k_solutions)
+				if len(solutions) > 0: 
+					self.i = i
+					return solutions
+		return self.__search_k__(self.i, behaviour, plans, get_k_solutions)
 
 	def __search_k__(self, i, behaviour, plans, get_k_solutions=None):
 		# A bfs state will be a tuple of the state and the action that led to that state.
