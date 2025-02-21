@@ -97,6 +97,13 @@ class IWKPlanner:
 		self.bspace = bspace
 
 	def search(self, behaviour, plans, get_k_solutions=None):
+		for i in range(1, 1000):
+			solutions = self.__search_k__(i, behaviour, plans, get_k_solutions)
+			if len(solutions) > 0: 
+				return solutions
+		pass
+
+	def __search_k__(self, i, behaviour, plans, get_k_solutions=None):
 		# A bfs state will be a tuple of the state and the action that led to that state.
 		queue = []
 		collected_solutions = []
@@ -116,7 +123,7 @@ class IWKPlanner:
 			visited.add(state.literals)
 			successor_states = list(map(lambda a: (a, apply_action(state, a, self.env)), self.env.env.action_space.all_ground_literals(state)))
 			for action, successor_state in successor_states:
-				if len(frozenset(successor_state.literals) - literals_history) == 0: continue
+				if len(frozenset(successor_state.literals) - literals_history) == i: continue
 				successor_state_trace  = [successor_state] + state_trace
 				successor_action_trace = action_trace + [action]
 				queue.append((successor_state_trace, successor_action_trace, ltl_trace, frozenset.union(frozenset(successor_state.literals), literals_history)))
