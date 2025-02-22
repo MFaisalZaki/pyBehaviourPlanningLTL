@@ -57,10 +57,12 @@ class ForbidBehaviourIterativeTreeSearch:
                     if len(plan) == 0: break
                     plan           = plan.pop()
                     behaviour      = self.bspace.infer_behaviour(plan)
+                    # forbid_plans   = LTLfParser()(f'!({" | ".join(plans_formula)})')
+                    # if len(self.diverse_plans) + 1 == 8:
+                    #     pass
+                    if f'({behaviour})' in set(behaviours): break
                     behaviours    += [f'({behaviour})']
                     plans_formula += [self.bspace.extract_plan(plan)]
-                    # forbid_plans   = LTLfParser()(f'!({" | ".join(plans_formula)})')
-                    if f'({behaviour})' in set(map(lambda e:e[-1], self.diverse_plans)): break
                     self.diverse_plans.append((plan, behaviour))
                     print(f'Found {len(self.diverse_plans)} behaviours.')
                     # for development only:

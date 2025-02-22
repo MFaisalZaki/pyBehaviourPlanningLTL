@@ -101,12 +101,14 @@ class IWKPlanner:
 
 	# def search(self, behaviour, plans, get_k_solutions=None):
 	def search(self, behaviourfn, plansfn, get_k_solutions=None):
-		for i in range(1 if self.i is None else self.i, 1000):
-			solutions = self.__search_k__(i, behaviourfn, plansfn, get_k_solutions)
-			if len(solutions) > 0: 
-				self.i = i if self.i is None else self.i
-				return solutions
-		return []
+		if self.i is None:
+			# for i in range(1 if self.i is None else self.i, 1000):
+			for i in range(1, 1000):
+				solutions = self.__search_k__(i, behaviourfn, plansfn, get_k_solutions)
+				if len(solutions) > 0: 
+					self.i = i if self.i is None else self.i
+					return solutions
+		return self.__search_k__(self.i, behaviourfn, plansfn, get_k_solutions)
 
 	# def __search_k__(self, i, behaviour, plans, get_k_solutions=None):
 	def __search_k__(self, i, behaviourfn, plansfn, get_k_solutions=None):
