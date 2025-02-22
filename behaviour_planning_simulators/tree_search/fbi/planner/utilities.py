@@ -92,19 +92,19 @@ class GreedyPlanner(TreeSearchPlanner):
 		super().__init__(env, bspace, GoalCountHeuristic(env), False)
 
 class IWKPlanner:
-	def __init__(self, env, bspace):
+	def __init__(self, env, bspace, max_explored_nodes=10000):
 		self.env = env
 		self.bspace = bspace
 		self.i = None
+		self.max_explored_nodes = max_explored_nodes
 
 	def search(self, behaviour, plans, get_k_solutions=None):
-		if self.i is None:
-			for i in range(1, 1000):
-				solutions = self.__search_k__(i, behaviour, plans, get_k_solutions)
-				if len(solutions) > 0: 
-					self.i = i
-					return solutions
-		return self.__search_k__(self.i, behaviour, plans, get_k_solutions)
+		for i in range(1 if self.i is None else self.i, 1000):
+			solutions = self.__search_k__(i, behaviour, plans, get_k_solutions)
+			if len(solutions) > 0: 
+				self.i = i if self.i is None else self.i
+				return solutions
+		return []
 
 	def __search_k__(self, i, behaviour, plans, get_k_solutions=None):
 		# A bfs state will be a tuple of the state and the action that led to that state.
@@ -113,6 +113,7 @@ class IWKPlanner:
 		visited = set()
 		init_state, info = self.env.reset()
 		queue.append(([init_state], [], [], init_state.literals))
+		explored_nodes = 0
 		while queue and (get_k_solutions is None or len(collected_solutions) < get_k_solutions):
 			state_trace, action_trace, ltl_trace, literals_history = queue.pop(0)
 			state = state_trace[0]
@@ -130,4 +131,6 @@ class IWKPlanner:
 				successor_state_trace  = [successor_state] + state_trace
 				successor_action_trace = action_trace + [action]
 				queue.append((successor_state_trace, successor_action_trace, ltl_trace, frozenset.union(frozenset(successor_state.literals), literals_history)))
+			explored_nodes += 1
+			if explored_nodes > self.max_explored_nodes: break
 		return collected_solutions

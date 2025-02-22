@@ -53,11 +53,15 @@ class ForbidBehaviourIterativeTreeSearch:
                     behaviours    += [f'({behaviour})']
                     plans_formula += [self.bspace.extract_plan(plan)]
                     forbid_plans   = LTLfParser()(f'!({" | ".join(plans_formula)})')
+                    if f'({behaviour})' in set(map(lambda e:e[-1], self.diverse_plans)): break
                     self.diverse_plans.append((plan, behaviour))
                     print(f'Found {len(self.diverse_plans)} behaviours.')
+                    # for development only:
+                    # if len(self.diverse_plans) > 3: break
                 case ForbidMode.PLAN:
                     print(f'Generating the remaining plans: {required_plancount - len(self.diverse_plans)}')
                     forbid_plans = LTLfParser()(f'!({" | ".join(map(lambda p: self.bspace.extract_plan(p[0]), self.diverse_plans))})')
+                    # TODO: We need to think how to force a set of behaviours to be generated.
                     plans = self.planner.search(None, forbid_plans, required_plancount - len(self.diverse_plans))
                     self.diverse_plans.extend([(p, self.bspace.infer_behaviour(p)) for p in plans if p[0] not in map(lambda p: p[0], self.diverse_plans)])
                     break

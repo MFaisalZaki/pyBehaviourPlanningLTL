@@ -65,7 +65,7 @@ def get_resources_env(envname, env):
             ]
         }
     }
-    return []
+    # return []
     if envname not in env_object_map: return []
     # reset the env and get the objects inside this env.
     init_state, _ = env.reset()
