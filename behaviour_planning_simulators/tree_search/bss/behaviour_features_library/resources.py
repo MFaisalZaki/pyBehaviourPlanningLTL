@@ -26,6 +26,6 @@ class ResourcesTreeSearch(DimensionConstructorTreeSearch):
         # remove empty traces
         resource_trace = list(filter(lambda x: len(x) > 0, resource_trace))
         behaviour_ltl = ' & '.join([object if any(trace.get(object, False) for trace in resource_trace) else f'!{object}' for object in self.resourcesliststr])
-        return f"G({behaviour_ltl})"
+        return f"G({behaviour_ltl})" if len(behaviour_ltl) > 0 else "true"
     
     

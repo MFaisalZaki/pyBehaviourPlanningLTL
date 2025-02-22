@@ -56,6 +56,7 @@ class ForbidBehaviourIterativeTreeSearch:
                     self.diverse_plans.append((plan, behaviour))
                     print(f'Found {len(self.diverse_plans)} behaviours.')
                 case ForbidMode.PLAN:
+                    print(f'Generating the remaining plans: {required_plancount - len(self.diverse_plans)}')
                     forbid_plans = LTLfParser()(f'!({" | ".join(map(lambda p: self.bspace.extract_plan(p[0]), self.diverse_plans))})')
                     plans = self.planner.search(None, forbid_plans, required_plancount - len(self.diverse_plans))
                     self.diverse_plans.extend([(p, self.bspace.infer_behaviour(p)) for p in plans if p[0] not in map(lambda p: p[0], self.diverse_plans)])
