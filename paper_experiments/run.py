@@ -1,17 +1,77 @@
 import os
-import argparse
-import cProfile
 import pddlgym
 import time
 import json
+import cProfile
 
 from behaviour_planning_simulators.tree_search.shortcuts import GoalPredicateOrderingTreeSearch
 from behaviour_planning_simulators.tree_search.shortcuts import CostBoundTreeSearch
+from behaviour_planning_simulators.tree_search.shortcuts import ResourcesTreeSearch
 from behaviour_planning_simulators.tree_search.shortcuts import BehaviourSpaceTreeSearch
 from behaviour_planning_simulators.tree_search.shortcuts import ForbidBehaviourIterativeTreeSearch
 from behaviour_planning_simulators.tree_search.shortcuts import BehaviourCountTreeSearch
 
 from utilities import create_parser, read_planner_details, get_dump_file, get_profile_file, get_error_file
+
+
+
+def get_resources_env(envname, env):
+
+    env_object_map = {
+        "PDDLEnvGripper-v0": {
+            "objects": [
+                "right:default",
+                "left:default"
+            ]
+        },
+        "PDDLEnvEasygripper-v0": {
+            "objects": [
+                "left:gripper",
+                "right:gripper"
+            ]
+        },
+        "PDDLEnvDepot-v0": {
+            "objects": [
+                "truck1:truck",
+                "truck0:truck"
+            ]
+        },
+        "PDDLEnvBaking-v0": {
+            "objects": [
+                "oven-0:oven",
+                "oven-1:oven"
+            ]
+        },
+        "PDDLEnvTravel-v0": {
+            "objects": [
+                "car-3:car",
+                "car-1:car",
+                "plane-1:plane",
+                "plane-6:plane",
+                "plane-2:plane",
+                "plane-3:plane",
+                "plane-7:plane",
+                "plane-0:plane",
+                "plane-5:plane",
+                "car-2:car",
+                "plane-4:plane",
+                "plane-8:plane"
+            ]
+        },
+        "PDDLEnvMeetpass-v0": {
+            "objects": [
+                "train1:default",
+                "train2:default"
+            ]
+        }
+    }
+
+    if envname not in env_object_map: return []
+    # reset the env and get the objects inside this env.
+    init_state, _ = env.reset()
+    return list(filter(lambda o: str(o) in env_object_map[envname]["objects"], init_state.objects))
+
+
 
 def run(args, expdetails) -> dict:
     envname = args.env
@@ -20,7 +80,7 @@ def run(args, expdetails) -> dict:
     env.env.fix_problem_index(args.index)
 
     planner_details = read_planner_details(args)
-    dims = [eval(d[0])(eval(d[1], {'env': env, 'envname': envname})) for d in planner_details['dims']]
+    dims = [eval(d[0])(eval(d[1], {'env': env, 'envname': envname, 'get_resources_env': get_resources_env})) for d in planner_details['dims']]
     
     bspace = BehaviourSpaceTreeSearch(env, dims)
     planner = ForbidBehaviourIterativeTreeSearch(env, planner_details['planner'], bspace)
@@ -30,7 +90,7 @@ def run(args, expdetails) -> dict:
     end_time = time.time()
 
     # we need to read this from the planner.
-    dims = dims if len(dims) > 0 else [eval(d[0])(eval(d[1], {'env': env, 'envname': envname})) for d in expdetails['behaviour-count-dim']]
+    dims = dims if len(dims) > 0 else [eval(d[0])(eval(d[1], {'env': env, 'envname': envname, 'get_resources_env': get_resources_env})) for d in expdetails['behaviour-count-dim']]
     
     bspace_counter = BehaviourCountTreeSearch(env, dims, list(map(lambda p: p[0], plans)))
 

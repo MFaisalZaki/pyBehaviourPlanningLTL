@@ -1,9 +1,10 @@
 {
     "behaviour-count-dim": [
         ["GoalPredicateOrderingTreeSearch", "env"],
-        ["CostBoundTreeSearch", "50"]
+        ["CostBoundTreeSearch", "50"],
+        ["ResourcesTreeSearch", "get_resources_env(envname, env)"]
     ],
-    "k": [5, 10, 100, 1000],
+    "k": [1000],
     "timelimit": "00:30:00",
     "memorylimit": "16GB",
     "name": "default"
