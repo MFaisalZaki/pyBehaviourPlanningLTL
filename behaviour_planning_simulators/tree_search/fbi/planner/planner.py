@@ -29,7 +29,8 @@ class ForbidBehaviourIterativeTreeSearch:
         
     def plan(self, required_plancount = sys.maxsize, qbound = 1.0):
         # try to solve the problem.
-        plan = self.planner.search(None, None)
+        # plan = self.planner.search(None, None)
+        plan = self.planner.search(lambda ltl: False, lambda ltl: False)
         if len(plan) == 0: return []
         self.diverse_plans.append((plan[0], self.bspace.infer_behaviour(plan[0])))
 
@@ -41,18 +42,24 @@ class ForbidBehaviourIterativeTreeSearch:
     def core(self, mode, required_plancount, qbound):
         behaviours = list(map(lambda p: p[1], filter(lambda b: b[1] != '', self.diverse_plans))) #list(map(lambda p: p[1], self.diverse_plans))
         plans_formula = list(map(lambda p: self.bspace.extract_plan(p[0]), self.diverse_plans))
-        forbid_plans = None
+        forbid_plans = LTLfParser()(f'!({" | ".join(plans_formula)})')
         while len(self.diverse_plans) < required_plancount:
             match mode:
                 case ForbidMode.BEHAVIOUR:
                     forbidden_behaviours = LTLfParser()(f'!({" | ".join(behaviours)})') if len(behaviours) > 0 else None
-                    plan = self.planner.search(forbidden_behaviours, forbid_plans)
+                    # forbid_plans = LTLfParser()(f'!({" | ".join(map(lambda p: self.bspace.extract_plan(p[0]), self.diverse_plans))})')
+                    forbid_plans = LTLfParser()(f'!({" | ".join(plans_formula)})')
+                    # plan = self.planner.search(forbidden_behaviours, forbid_plans)
+                    # Note that those function should return False in order to represent that the formula is not violated
+                    forbid_behavioursfn = lambda ltl_trace: not forbidden_behaviours.truth(ltl_trace) if len(behaviours) > 0 else False
+                    forbid_plansfn = lambda ltl_trace: not forbid_plans.truth(ltl_trace)
+                    plan = self.planner.search(forbid_behavioursfn, forbid_plansfn)
                     if len(plan) == 0: break
-                    plan = plan.pop()
-                    behaviour = self.bspace.infer_behaviour(plan)
+                    plan           = plan.pop()
+                    behaviour      = self.bspace.infer_behaviour(plan)
                     behaviours    += [f'({behaviour})']
                     plans_formula += [self.bspace.extract_plan(plan)]
-                    forbid_plans   = LTLfParser()(f'!({" | ".join(plans_formula)})')
+                    # forbid_plans   = LTLfParser()(f'!({" | ".join(plans_formula)})')
                     if f'({behaviour})' in set(map(lambda e:e[-1], self.diverse_plans)): break
                     self.diverse_plans.append((plan, behaviour))
                     print(f'Found {len(self.diverse_plans)} behaviours.')
@@ -60,9 +67,13 @@ class ForbidBehaviourIterativeTreeSearch:
                     # if len(self.diverse_plans) > 3: break
                 case ForbidMode.PLAN:
                     print(f'Generating the remaining plans: {required_plancount - len(self.diverse_plans)}')
-                    forbid_plans = LTLfParser()(f'!({" | ".join(map(lambda p: self.bspace.extract_plan(p[0]), self.diverse_plans))})')
+                    forbid_plans     = LTLfParser()(f'!({" | ".join(plans_formula)})')
+                    allow_behaviours = LTLfParser()(' | '.join([f'G({b})' for b in behaviours])) if len(behaviours) > 0 else None
+                    allow_behavioursfn = lambda ltl_trace: allow_behaviours.truth(ltl_trace) if len(behaviours) > 0 else False
+                    forbid_plansfn = lambda ltl_trace: not forbid_plans.truth(ltl_trace)
                     # TODO: We need to think how to force a set of behaviours to be generated.
-                    plans = self.planner.search(None, forbid_plans, required_plancount - len(self.diverse_plans))
+                    plans = self.planner.search(allow_behavioursfn, forbid_plansfn, required_plancount - len(self.diverse_plans))
+                    # plans = self.planner.search(None, forbid_plans, required_plancount - len(self.diverse_plans))
                     self.diverse_plans.extend([(p, self.bspace.infer_behaviour(p)) for p in plans if p[0] not in map(lambda p: p[0], self.diverse_plans)])
                     break
         pass

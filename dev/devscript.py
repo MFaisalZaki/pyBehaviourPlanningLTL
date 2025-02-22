@@ -104,7 +104,8 @@ def run(args, expdetails) -> dict:
         'index': args.index,
         'time_taken': round(end_time - start_time, 2),
         'k-plans': args.k_plans,
-        'dims' : expdetails['behaviour-count-dim'] if len(planner_details['dims']) == 0 else planner_details['dims']
+        'dims' : expdetails['behaviour-count-dim'] if len(planner_details['dims']) == 0 else planner_details['dims'],
+        'dims-domains': bspace_counter.get_dimensions_domains()
     }
     # Dump the results.
     with open(get_dump_file(args, expdetails), 'w') as f:

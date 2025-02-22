@@ -3,13 +3,11 @@ from behaviour_planning_simulators.tree_search.bss.behaviour_features_library.ba
 
 class CostBoundTreeSearch(DimensionConstructorTreeSearch):
     def __init__(self, upper_cost_bound:int):
+        super().__init__("CostDimensionTreeSearch", {'upper_cost_bound': upper_cost_bound})
         self.upper_cost_bound = upper_cost_bound
         self._cost_more_than_str = 'cost_more_than'
-        self.name = "CostDimensionTreeSearch"
+        # self.name = "CostDimensionTreeSearch"
     
-    def get_domain(self):
-        return [i for i in range(self.upper_cost_bound)]
-
     def extract_ltl(self, t, action_trace, states_trace):
         cost_state_ltl = {}
         for i in range(self.upper_cost_bound):
@@ -22,7 +20,6 @@ class CostBoundTreeSearch(DimensionConstructorTreeSearch):
 
     def extract_behaviour_ltl(self, action_trace, ltl_trace):
         # We need to make sure that the planner does not exceed the upper cost bound.
-        return f"G(!{self._cost_more_than_str}_{len(ltl_trace)} & !{self._cost_more_than_str}_{self.upper_cost_bound})"
-
-    # def init_value(self):
-    #     return f"G(!{self._cost_more_than_str}_{self.upper_cost_bound})"
+        ret_behaviour_ltl = f"G(!{self._cost_more_than_str}_{len(ltl_trace)} & !{self._cost_more_than_str}_{self.upper_cost_bound})"
+        self.var_domain_values.add(ret_behaviour_ltl)
+        return ret_behaviour_ltl

@@ -32,3 +32,6 @@ class BehaviourSpaceTreeSearch:
             s = self.__apply_action__(s, action)
             ltl_trace.append(self.extract_trace(t, [], s))
         return self.extract_behaviour(plan, ltl_trace)
+    
+    def get_dimensions_domains(self):
+        return {d.name: list(d.get_domain()) for d in self.dims}

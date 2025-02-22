@@ -12,3 +12,6 @@ class BehaviourCountTreeSearch:
     
     def logs(self):
         return ['There is no logging for bspace']
+    
+    def get_dimensions_domains(self):
+        return self.bspace.get_dimensions_domains()

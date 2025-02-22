@@ -61,6 +61,7 @@ class TreeSearchPlanner:
 		self.add_cost = add_cost
 	
 	def search(self, behaviour, plans):
+		assert False, "This needs to be reimplemented."
 		queue = PriorityQueue()
 		visited = set()
 		init_state, info = self.env.reset()
@@ -98,15 +99,17 @@ class IWKPlanner:
 		self.i = None
 		self.max_explored_nodes = max_explored_nodes
 
-	def search(self, behaviour, plans, get_k_solutions=None):
+	# def search(self, behaviour, plans, get_k_solutions=None):
+	def search(self, behaviourfn, plansfn, get_k_solutions=None):
 		for i in range(1 if self.i is None else self.i, 1000):
-			solutions = self.__search_k__(i, behaviour, plans, get_k_solutions)
+			solutions = self.__search_k__(i, behaviourfn, plansfn, get_k_solutions)
 			if len(solutions) > 0: 
 				self.i = i if self.i is None else self.i
 				return solutions
 		return []
 
-	def __search_k__(self, i, behaviour, plans, get_k_solutions=None):
+	# def __search_k__(self, i, behaviour, plans, get_k_solutions=None):
+	def __search_k__(self, i, behaviourfn, plansfn, get_k_solutions=None):
 		# A bfs state will be a tuple of the state and the action that led to that state.
 		queue = []
 		collected_solutions = []
@@ -118,8 +121,10 @@ class IWKPlanner:
 			state_trace, action_trace, ltl_trace, literals_history = queue.pop(0)
 			state = state_trace[0]
 			ltl_trace = ltl_trace + [self.bspace.extract_trace(len(state_trace)-1, action_trace, state)]
-			if behaviour is not None and not behaviour.truth(ltl_trace): continue
-			if plans is not None and not plans.truth([ltl_trace[-1]]): continue
+			# if behaviour is not None and not behaviour.truth(ltl_trace): continue
+			# if plans is not None and not plans.truth([ltl_trace[-1]]): continue
+			if behaviourfn(ltl_trace):   continue
+			if plansfn([ltl_trace[-1]]): continue
 			if check_goal(state, init_state.goal): 
 				collected_solutions.append(action_trace)
 				if get_k_solutions is None: break
