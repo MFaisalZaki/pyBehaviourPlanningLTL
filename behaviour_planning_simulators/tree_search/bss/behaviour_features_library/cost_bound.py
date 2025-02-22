@@ -20,7 +20,7 @@ class CostBoundTreeSearch(DimensionConstructorTreeSearch):
             cost_state_ltl[f"{self._cost_more_than_str}_{i}"] = True
         return cost_state_ltl
 
-    def extract_behaviour_ltl(self, ltl_trace):
+    def extract_behaviour_ltl(self, action_trace, ltl_trace):
         # We need to make sure that the planner does not exceed the upper cost bound.
         return f"G(!{self._cost_more_than_str}_{len(ltl_trace)} & !{self._cost_more_than_str}_{self.upper_cost_bound})"
 

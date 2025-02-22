@@ -19,8 +19,8 @@ class BehaviourSpaceTreeSearch:
     def extract_trace(self, t, action_trace, state_trace):
         return {**{k: v for d in [d.extract_ltl(t, action_trace, state_trace) for d in self.dims] for k, v in d.items()}, **{self.rename_action(a, i): True for i, a in enumerate(action_trace)}}
     
-    def extract_behaviour(self, ltl_trace):
-        return ' & '.join([d.extract_behaviour_ltl(ltl_trace) for d in self.dims])
+    def extract_behaviour(self, action_trace, ltl_trace):
+        return ' & '.join([d.extract_behaviour_ltl(action_trace, ltl_trace) for d in self.dims])
     
     def extract_plan(self, plan):
         return f"({' & '.join([self.rename_action(a, t) for t, a in enumerate(plan)])})"
@@ -31,4 +31,4 @@ class BehaviourSpaceTreeSearch:
         for t, action in enumerate(plan):
             s = self.__apply_action__(s, action)
             ltl_trace.append(self.extract_trace(t, [], s))
-        return self.extract_behaviour(ltl_trace)
+        return self.extract_behaviour(plan, ltl_trace)

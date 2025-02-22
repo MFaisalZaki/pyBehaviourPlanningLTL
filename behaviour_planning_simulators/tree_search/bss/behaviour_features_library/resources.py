@@ -5,8 +5,7 @@ class ResourcesTreeSearch(DimensionConstructorTreeSearch):
     def __init__(self, resourceslist):
         self.name = "ResourcesTreeSearch"
         self.resourceslist = set(resourceslist)
-        self.objects_history = {f'{self.__rename_object__(str(o))}':False for o in resourceslist}
-        pass
+        self.resourcesliststr = set(map(self.__rename_object__, resourceslist))
 
     def __rename_object__(self, object):
         sanitized_object = re.sub(r'\W+', '_', str(object))
@@ -16,17 +15,17 @@ class ResourcesTreeSearch(DimensionConstructorTreeSearch):
         pass
 
     def extract_ltl(self, t, action_trace, states_trace):
-        if len(action_trace) == 0: return {f'{self.__rename_object__(str(o))}':self.objects_history[self.__rename_object__(str(o))] for o in self.resourceslist}
-        action = action_trace[-1]
-        for object in set.intersection(set(action.variables), self.resourceslist):
-            self.objects_history[self.__rename_object__(str(object))] = True
-        return {f'{self.__rename_object__(str(o))}':self.objects_history[self.__rename_object__(str(o))] for o in self.resourceslist}
-
-    def extract_behaviour_ltl(self, ltl_trace):
-
-        for object, value in self.objects_history.items():
+        if len(action_trace) == 0: return {}
+        if len(set.intersection(set(action_trace[-1].variables), self.resourceslist)) >0:
             pass
-        assert False, "Not implemented yet"
+        return {self.__rename_object__(object):True for object in set.intersection(set(action_trace[-1].variables), self.resourceslist)}
+        return {} if len(action_trace) == 0 else {self.__rename_object__(str(object)):True for object in set.intersection(set(action_trace[-1].variables), self.resourceslist)}
 
+    def extract_behaviour_ltl(self, action_trace, ltl_trace):
+        resource_trace = [self.extract_ltl(t, [a], []) for t, a in enumerate(action_trace)]
+        # remove empty traces
+        resource_trace = list(filter(lambda x: len(x) > 0, resource_trace))
+        behaviour_ltl = ' & '.join([object if any(trace.get(object, False) for trace in resource_trace) else f'!{object}' for object in self.resourcesliststr])
+        return f"G({behaviour_ltl})"
     
     

@@ -25,7 +25,7 @@ class GoalPredicateOrderingTreeSearch(DimensionConstructorTreeSearch):
                 gp_state_ltl[gname] = True
         return gp_state_ltl
 
-    def extract_behaviour_ltl(self, ltl_trace):
+    def extract_behaviour_ltl(self, action_trace, ltl_trace):
         g_traces = []
         for g, gname in self.goal_predicates:
             g_values_trace = list(map(lambda gt: gt[gname], ltl_trace))
