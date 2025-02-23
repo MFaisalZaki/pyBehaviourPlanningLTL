@@ -3,7 +3,7 @@ from enum import Enum
 
 from flloat.parser.ltlf import LTLfParser
 
-from .utilities import AStarPlanner, GreedyPlanner, IWKPlanner
+from .utilities import AStarPlanner, GreedyPlanner, IWKPlanner, simulate_plan, check_goal
 
 
 class ForbidMode(Enum):
@@ -65,7 +65,7 @@ class ForbidBehaviourIterativeTreeSearch:
                     if len(plans) == 0: break
                     self.diverse_plans.extend([(p, self.bspace.infer_behaviour(p)) for p in plans])
                     assert not len(set(filter(lambda b: b != '', map(lambda p: p[1], self.diverse_plans)))) > self.generated_behaviours, 'Found more than the original behaviour generated.'
-                    print(f'Found {len(plans)} plans.')
+                    print(f'Found more {len(plans)} plans.')
                     break
         assert not len(set(map(lambda p: str(p[0]), self.diverse_plans))) < len(self.diverse_plans), 'Repeated plan generated.'
         pass
@@ -84,10 +84,16 @@ class ForbidBehaviourIterativeTreeSearch:
         # TODO: I need to debug the behaviour formula.
         # return self.plans_ltl_formula.truth([ltl_trace[-1]])
         if self.plans_ltl_formula.truth([ltl_trace[-1]]): return True
+        return False
         if self.behaviours_ltl_formula.truth(ltl_trace):
             pass
-        return any([self.behaviours_ltl_formula.truth(ltl_trace), self.plans_ltl_formula.truth([ltl_trace[-1]])])
-            
+        return all([self.behaviours_ltl_formula.truth(ltl_trace), self.plans_ltl_formula.truth([ltl_trace[-1]])])
+    
+    def validate(self, plan):
+        init_state, _ = self.env.reset()
+        states = simulate_plan(self.env, plan)
+        return check_goal(states[-1], init_state.goal)
+        pass
     
     def update(self, plans):
         # Make sure that we did not get a repeated plan.

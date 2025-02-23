@@ -22,4 +22,6 @@ class CostBoundTreeSearch(DimensionConstructorTreeSearch):
         ret_behaviour_ltl  = []
         ret_behaviour_ltl += [f"G(!{self.cost_is_str_prefix}_{self.upper_cost_bound})"] # Make sure that the bound is not exceeded.
         ret_behaviour_ltl += [f"FG({self.plan_final_cost_str_prefix} & {self.cost_is_str_prefix}_{len(action_trace)})"]
-        return ' & '.join(ret_behaviour_ltl)
+        ret_behaviour_ltl = ' & '.join(ret_behaviour_ltl)
+        self.var_domain_values.add(ret_behaviour_ltl)
+        return ret_behaviour_ltl

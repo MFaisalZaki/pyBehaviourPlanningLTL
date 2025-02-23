@@ -26,6 +26,13 @@ def apply_action(state, action, env):
 	elif isinstance(next_state, frozenset): return list(next_state).pop()
 	else: return next_state
 
+def simulate_plan(env, plan):
+	state, info = env.reset()
+	ret_states = [state]
+	for action in plan:
+		state = apply_action(state, action, env)
+		ret_states.append(state)
+	return ret_states
 
 class Heuristic:
 	def __init__(self, env) -> None:
@@ -101,7 +108,7 @@ class IWKPlanner:
 		self.max_explored_nodes = max_explored_nodes
 
 	# def search(self, behaviour, plans, get_k_solutions=None):
-	def search(self, prune_node=lambda ltl: False, get_k_solutions=None):
+	def search(self, prune_node=lambda ltl: False, get_k_solutions=1):
 		if self.i is None:
 			# for i in range(1 if self.i is None else self.i, 1000):
 			for i in range(1, 1000):
@@ -112,34 +119,25 @@ class IWKPlanner:
 		return self.__search_k__(self.i, prune_node, get_k_solutions)
 
 	# def __search_k__(self, i, behaviour, plans, get_k_solutions=None):
-	def __search_k__(self, i, prune_node, get_k_solutions=None):
+	def __search_k__(self, i, prune_node, get_k_solutions):
 		# A bfs state will be a tuple of the state and the action that led to that state.
-		# print(f"Searching for {i} literals.")
 		queue = []
 		collected_solutions = []
 		visited = set()
 		init_state, info = self.env.reset()
 		queue.append(([init_state], [], [], init_state.literals))
-		explored_nodes = 0
-		while len(queue) > 0 and (get_k_solutions is None or len(collected_solutions) < get_k_solutions):
+		while (len(queue) > 0) and (len(collected_solutions) < get_k_solutions):
 			state_trace, action_trace, ltl_trace, literals_history = queue.pop(0)
 			state = state_trace[0]
-			ltl_trace = ltl_trace + [self.bspace.extract_trace(len(state_trace), action_trace, state)]
-			if prune_node(ltl_trace): continue
-			if check_goal(state, init_state.goal):
-				# I think bspace needs to be aware of the plans that are generated since it need to add it into the ltl_trace.
-				# to avoid triggering unsat trace for empty plans.
-				prune_node(ltl_trace) # this is for debugging.
-				collected_solutions.append(action_trace)
-				if get_k_solutions is None: break
 			if state.literals in visited: continue
 			visited.add(state.literals)
+			ltl_trace = ltl_trace + [self.bspace.extract_trace(len(state_trace), action_trace, state)]
+			if prune_node(ltl_trace): continue
+			if check_goal(state, init_state.goal): collected_solutions.append(action_trace)
 			successor_states = list(map(lambda a: (a, apply_action(state, a, self.env)), self.env.env.action_space.all_ground_literals(state)))
 			for action, successor_state in successor_states:
 				if len(frozenset(successor_state.literals) - literals_history) == i: continue
 				successor_state_trace  = [successor_state] + state_trace
 				successor_action_trace = action_trace + [action]
 				queue.append((successor_state_trace, successor_action_trace, ltl_trace, frozenset.union(frozenset(successor_state.literals), literals_history)))
-			explored_nodes += 1
-			# if explored_nodes > self.max_explored_nodes: break
 		return collected_solutions

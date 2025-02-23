@@ -6,6 +6,7 @@ class GoalPredicateOrderingTreeSearch(DimensionConstructorTreeSearch):
         super().__init__("GoalOrderingPredicatesDimensionTreeSearch", None)
         self.init_state, info = env.reset()
         self.goal_predicates = list(map(lambda g:(g, self.__rename__(g._str)), self.init_state.goal.literals))
+        self.initial_values = self.extract_ltl(None, [], self.init_state)
         
     def __rename__(self, predicate):
         return f"seen_{predicate.replace('(','_').replace(')','').replace(':','_').replace(',','_').replace('-','_').replace(':','_')}"
@@ -37,6 +38,9 @@ class GoalPredicateOrderingTreeSearch(DimensionConstructorTreeSearch):
             b = g_traces[i+1][0].lower()
             ret_behaviour_ltl.append(f"(!{b} U {a})")
         ret_behaviour_ltl = ' & '.join(ret_behaviour_ltl) if len(ret_behaviour_ltl) > 0 else "true"
+        # compute initial values.
+        # ret_behaviour_init_ltl = ' & '.join([f"{predicate}" if initvalue else f"!{predicate}" for predicate, initvalue in self.initial_values.items()])
+        # ret_behaviour_ltl = f"({ret_behaviour_ltl} | G({ret_behaviour_init_ltl}))"
         self.var_domain_values.add(ret_behaviour_ltl)
         return ret_behaviour_ltl
     
