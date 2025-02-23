@@ -2,9 +2,8 @@
 from behaviour_planning_simulators.tree_search.bss.behaviour_features_library.base import DimensionConstructorTreeSearch
 
 class GoalPredicateOrderingTreeSearch(DimensionConstructorTreeSearch):
-    def __init__(self, env):
-        super().__init__("GoalOrderingPredicatesDimensionTreeSearch", None)
-        self.init_state, info = env.reset()
+    def __init__(self, additional_information):
+        super().__init__("GoalOrderingPredicatesDimensionTreeSearch", additional_information)
         self.goal_predicates = list(map(lambda g:(g, self.__rename__(g._str)), self.init_state.goal.literals))
         self.initial_values = self.extract_ltl(None, [], self.init_state)
         
@@ -38,10 +37,12 @@ class GoalPredicateOrderingTreeSearch(DimensionConstructorTreeSearch):
             b = g_traces[i+1][0].lower()
             ret_behaviour_ltl.append(f"(!{b} U {a})")
         ret_behaviour_ltl = ' & '.join(ret_behaviour_ltl) if len(ret_behaviour_ltl) > 0 else "true"
+        # ret_behaviour_ltl = f"FG({ret_behaviour_ltl})"
         # compute initial values.
         # ret_behaviour_init_ltl = ' & '.join([f"{predicate}" if initvalue else f"!{predicate}" for predicate, initvalue in self.initial_values.items()])
         # ret_behaviour_ltl = f"({ret_behaviour_ltl} | G({ret_behaviour_init_ltl}))"
         self.var_domain_values.add(ret_behaviour_ltl)
+        self.logs.append([f'behaviour #{len(self.logs)}: {ret_behaviour_ltl}'])
         return ret_behaviour_ltl
     
     def extract_initial_ltl(self):

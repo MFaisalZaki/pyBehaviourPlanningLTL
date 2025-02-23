@@ -6,6 +6,8 @@ class DimensionConstructorTreeSearch:
         self.var_domain_generator = None
         self.var_domain_values = set()
         self.logs = []
+        self.plan_found_str = f"plan_found_{''.join(filter(lambda c: c.isupper(), name))}".lower()
+        self.init_state, _ = self.additional_information['env'].reset()
     
     def __len__(self):
         return len(self.var_domain_values)
