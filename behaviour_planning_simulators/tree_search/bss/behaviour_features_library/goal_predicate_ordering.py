@@ -39,3 +39,7 @@ class GoalPredicateOrderingTreeSearch(DimensionConstructorTreeSearch):
         ret_behaviour_ltl = ' & '.join(ret_behaviour_ltl) if len(ret_behaviour_ltl) > 0 else "true"
         self.var_domain_values.add(ret_behaviour_ltl)
         return ret_behaviour_ltl
+    
+    def extract_initial_ltl(self):
+        return f"({' & '.join([f'{predicate}' if value else f'!{predicate}' for predicate, value in self.extract_ltl(0, [], self.init_state).items()])})"
+        

@@ -26,11 +26,15 @@ class ForbidBehaviourIterativeTreeSearch:
         self.diverse_plans = [] # A List to store the generated plans.
         self.log_msg       = [] # A List to store the log messages.
         self.diverse_plans_actions_sequence = set() # A Set to store the actions sequence of the generated plans.
+
+        self.plans_ltl_formula = None
+        self.behaviours_ltl_formula = None
+        self.generated_behaviours = 0
         
     def plan(self, required_plancount = sys.maxsize, qbound = 1.0):
         # try to solve the problem.
         # plan = self.planner.search(None, None)
-        plan = self.planner.search(lambda ltl: False, lambda ltl: False)
+        plan = self.planner.search()
         if len(plan) == 0: return []
         self.diverse_plans.append((plan[0], self.bspace.infer_behaviour(plan[0])))
 
@@ -40,46 +44,43 @@ class ForbidBehaviourIterativeTreeSearch:
         return self.diverse_plans
 
     def core(self, mode, required_plancount, qbound):
-        behaviours = list(map(lambda p: p[1], filter(lambda b: b[1] != '', self.diverse_plans))) #list(map(lambda p: p[1], self.diverse_plans))
-        plans_formula = list(map(lambda p: self.bspace.extract_plan(p[0]), self.diverse_plans))
-        forbid_plans = LTLfParser()(f'!({" | ".join(plans_formula)})')
         while len(self.diverse_plans) < required_plancount:
+            self.plans_ltl_formula      = LTLfParser()(f'({" | ".join(map(lambda p: self.bspace.extract_plan(p[0]), self.diverse_plans))})')
+            self.behaviours_ltl_formula = LTLfParser()(f'({" | ".join(map(lambda p: p[1], self.diverse_plans))})' if len(self.bspace.dims) > 0 else 'true') 
             match mode:
                 case ForbidMode.BEHAVIOUR:
-                    forbidden_behaviours = LTLfParser()(f'!({" | ".join(behaviours)})') if len(behaviours) > 0 else None
-                    # forbid_plans = LTLfParser()(f'!({" | ".join(map(lambda p: self.bspace.extract_plan(p[0]), self.diverse_plans))})')
-                    forbid_plans = LTLfParser()(f'!({" | ".join(plans_formula)})')
-                    # plan = self.planner.search(forbidden_behaviours, forbid_plans)
-                    # Note that those function should return False in order to represent that the formula is not violated
-                    forbid_behavioursfn = lambda ltl_trace: not forbidden_behaviours.truth(ltl_trace) if len(behaviours) > 0 else False
-                    forbid_plansfn = lambda ltl_trace: not forbid_plans.truth(ltl_trace)
-                    plan = self.planner.search(forbid_behavioursfn, forbid_plansfn)
+                    plan = self.planner.search(self.__prune_node_with_known_behaviour__)
                     if len(plan) == 0: break
-                    plan           = plan.pop()
-                    behaviour      = self.bspace.infer_behaviour(plan)
-                    # forbid_plans   = LTLfParser()(f'!({" | ".join(plans_formula)})')
-                    # if len(self.diverse_plans) + 1 == 8:
-                    #     pass
-                    if f'({behaviour})' in set(behaviours): break
-                    behaviours    += [f'({behaviour})']
-                    plans_formula += [self.bspace.extract_plan(plan)]
-                    self.diverse_plans.append((plan, behaviour))
+                    plan  = plan.pop()
+                    self.diverse_plans.append((plan, self.bspace.infer_behaviour(plan)))
+                    assert not len(set(map(lambda p: p[1], self.diverse_plans))) < len(self.diverse_plans), 'Repeated behaviour generated.'
                     print(f'Found {len(self.diverse_plans)} behaviours.')
-                    # for development only:
-                    # if len(self.diverse_plans) > 3: break
                 case ForbidMode.PLAN:
+                    self.generated_behaviours = len(set(map(lambda p: p[1], self.diverse_plans)))
                     print(f'Generating the remaining plans: {required_plancount - len(self.diverse_plans)}')
-                    forbid_plans     = LTLfParser()(f'!({" | ".join(plans_formula)})')
-                    allow_behaviours = LTLfParser()(' | '.join([f'G({b})' for b in behaviours])) if len(behaviours) > 0 else None
-                    allow_behavioursfn = lambda ltl_trace: allow_behaviours.truth(ltl_trace) if len(behaviours) > 0 else False
-                    forbid_plansfn = lambda ltl_trace: not forbid_plans.truth(ltl_trace)
-                    # TODO: We need to think how to force a set of behaviours to be generated.
-                    plans = self.planner.search(allow_behavioursfn, forbid_plansfn, required_plancount - len(self.diverse_plans))
-                    # plans = self.planner.search(None, forbid_plans, required_plancount - len(self.diverse_plans))
-                    self.diverse_plans.extend([(p, self.bspace.infer_behaviour(p)) for p in plans if p[0] not in map(lambda p: p[0], self.diverse_plans)])
+                    plans = self.planner.search(self.__prune_node_with_unkown_behaviour__, required_plancount - len(self.diverse_plans))
+                    if len(plans) == 0: break
+                    self.diverse_plans.extend([(p, self.bspace.infer_behaviour(p)) for p in plans])
+                    assert not len(set(filter(lambda b: b != '', map(lambda p: p[1], self.diverse_plans)))) > self.generated_behaviours, 'Found more than the original behaviour generated.'
+                    print(f'Found {len(plans)} plans.')
                     break
+        assert not len(set(map(lambda p: str(p[0]), self.diverse_plans))) < len(self.diverse_plans), 'Repeated plan generated.'
         pass
-            
+    
+    def __prune_node_with_known_behaviour__(self, ltl_trace):
+        # To prune a node, it should meet one of the following conditions:
+        # 1. The behaviour is repeated.
+        # 2. The plan is repeated.
+        # Check if the plan is repeated.
+        # We need the full actions to check if the plan is repeated. That is why we are passing the 
+        # last trace only.
+        return any([self.behaviours_ltl_formula.truth(ltl_trace), self.plans_ltl_formula.truth([ltl_trace[-1]])])
+    
+    def __prune_node_with_unkown_behaviour__(self, ltl_trace):
+        # This function makes sure that the planner won't generate a repeated plan or unknown behaviour.
+        # TODO: I need to debug the behaviour formula.
+        return self.plans_ltl_formula.truth([ltl_trace[-1]])
+        return any([not self.behaviours_ltl_formula.truth(ltl_trace), self.plans_ltl_formula.truth([ltl_trace[-1]])])
             
     
     def update(self, plans):

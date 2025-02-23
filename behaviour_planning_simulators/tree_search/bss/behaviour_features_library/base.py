@@ -18,3 +18,6 @@ class DimensionConstructorTreeSearch:
 
     def extract_behaviour_ltl(self, ltl_trace):
         raise NotImplementedError
+    
+    def extract_initial_ltl(self):
+        raise NotImplementedError
