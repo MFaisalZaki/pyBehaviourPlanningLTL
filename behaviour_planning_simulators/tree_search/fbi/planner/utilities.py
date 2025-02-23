@@ -131,8 +131,8 @@ class IWKPlanner:
 			state = state_trace[0]
 			if state.literals in visited: continue
 			visited.add(state.literals)
-			ltl_trace = ltl_trace + [self.bspace.extract_trace(len(state_trace), action_trace, state)]
-			if prune_node(ltl_trace): continue
+			# ltl_trace = ltl_trace + [self.bspace.extract_trace(len(state_trace), action_trace, state)]
+			# if prune_node(ltl_trace): continue
 			if check_goal(state, init_state.goal): 
 				collected_solutions.append(action_trace)
 				if (len(collected_solutions) >= get_k_solutions): break
@@ -141,5 +141,7 @@ class IWKPlanner:
 				if len(frozenset(successor_state.literals) - literals_history) == i: continue
 				successor_state_trace  = [successor_state] + state_trace
 				successor_action_trace = action_trace + [action]
-				queue.append((successor_state_trace, successor_action_trace, ltl_trace, frozenset.union(frozenset(successor_state.literals), literals_history)))
+				successor_ltl_trace    = ltl_trace + [self.bspace.extract_trace(len(state_trace), successor_action_trace, successor_state)]
+				if prune_node(successor_ltl_trace): continue
+				queue.append((successor_state_trace, successor_action_trace, successor_ltl_trace, frozenset.union(frozenset(successor_state.literals), literals_history)))
 		return collected_solutions

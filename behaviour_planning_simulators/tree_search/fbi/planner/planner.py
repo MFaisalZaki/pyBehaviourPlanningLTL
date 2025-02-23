@@ -1,5 +1,6 @@
 import sys
 from enum import Enum
+from itertools import chain
 
 from flloat.parser.ltlf import LTLfParser
 
