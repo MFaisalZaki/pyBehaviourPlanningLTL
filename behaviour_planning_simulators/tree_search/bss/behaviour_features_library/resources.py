@@ -21,6 +21,6 @@ class ResourcesTreeSearch(DimensionConstructorTreeSearch):
         return {object:any(resourcesliststr_history[object]) for object in self.resourcesliststr}
         
     def extract_behaviour_ltl(self, action_trace, ltl_trace):
-        ret_behaviour_ltl = f"F(G({' & '.join([f'{object}' if value else f'!{object}' for object, value in self.extract_ltl(None, action_trace, None).items()])}))"
+        ret_behaviour_ltl = f"FG({' & '.join([f'{object}' if value else f'!{object}' for object, value in self.extract_ltl(None, action_trace, None).items()])})"
         self.var_domain_values.add(ret_behaviour_ltl)
         return ret_behaviour_ltl

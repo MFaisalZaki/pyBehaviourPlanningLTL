@@ -45,18 +45,21 @@ class ForbidBehaviourIterativeTreeSearch:
 
     def core(self, mode, required_plancount, qbound):
         while len(self.diverse_plans) < required_plancount:
-            self.plans_ltl_formula      = LTLfParser()(f'({" | ".join(map(lambda p: self.bspace.extract_plan(p[0]), self.diverse_plans))})')
-            self.behaviours_ltl_formula = LTLfParser()(f'({" | ".join(map(lambda p: p[1], self.diverse_plans))})' if len(self.bspace.dims) > 0 else 'true') 
+            behaviours_formulas     = list(map(lambda p: p[1], self.diverse_plans))
+            self.plans_ltl_formula  = LTLfParser()(f'({" | ".join(map(lambda p: self.bspace.extract_plan(p[0]), self.diverse_plans))})')
             match mode:
                 case ForbidMode.BEHAVIOUR:
+                    self.behaviours_ltl_formula = LTLfParser()(f'({" | ".join(behaviours_formulas)})' if len(self.bspace.dims) > 0 else 'true') 
                     plan = self.planner.search(self.__prune_node_with_known_behaviour__)
                     if len(plan) == 0: break
                     plan  = plan.pop()
                     self.diverse_plans.append((plan, self.bspace.infer_behaviour(plan)))
                     assert not len(set(map(lambda p: p[1], self.diverse_plans))) < len(self.diverse_plans), 'Repeated behaviour generated.'
                     print(f'Found {len(self.diverse_plans)} behaviours.')
+                    # if len(self.diverse_plans) == 2: break # for debug
                 case ForbidMode.PLAN:
-                    self.generated_behaviours = len(set(map(lambda p: p[1], self.diverse_plans)))
+                    self.behaviours_ltl_formula = LTLfParser()(f'({" | ".join(behaviours_formulas)})' if len(self.bspace.dims) > 0 else 'true') 
+                    self.generated_behaviours = len(set(filter(lambda b: b != '', map(lambda p: p[1], self.diverse_plans))))
                     print(f'Generating the remaining plans: {required_plancount - len(self.diverse_plans)}')
                     plans = self.planner.search(self.__prune_node_with_unkown_behaviour__, required_plancount - len(self.diverse_plans))
                     if len(plans) == 0: break
@@ -79,8 +82,11 @@ class ForbidBehaviourIterativeTreeSearch:
     def __prune_node_with_unkown_behaviour__(self, ltl_trace):
         # This function makes sure that the planner won't generate a repeated plan or unknown behaviour.
         # TODO: I need to debug the behaviour formula.
-        return self.plans_ltl_formula.truth([ltl_trace[-1]])
-        return any([not self.behaviours_ltl_formula.truth(ltl_trace), self.plans_ltl_formula.truth([ltl_trace[-1]])])
+        # return self.plans_ltl_formula.truth([ltl_trace[-1]])
+        if self.plans_ltl_formula.truth([ltl_trace[-1]]): return True
+        if self.behaviours_ltl_formula.truth(ltl_trace):
+            pass
+        return any([self.behaviours_ltl_formula.truth(ltl_trace), self.plans_ltl_formula.truth([ltl_trace[-1]])])
             
     
     def update(self, plans):

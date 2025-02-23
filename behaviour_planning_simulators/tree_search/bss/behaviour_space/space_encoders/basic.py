@@ -17,7 +17,8 @@ class BehaviourSpaceTreeSearch:
         else: return next_state
 
     def extract_trace(self, t, action_trace, state_trace):
-        return {**{k: v for d in [d.extract_ltl(t, action_trace, state_trace) for d in self.dims] for k, v in d.items()}, **{self.rename_action(a, i): True for i, a in enumerate(action_trace)}}
+        return {**{k: v for d in [d.extract_ltl(t, action_trace, state_trace) for d in self.dims] for k, v in d.items()}, 
+                **{self.rename_action(a, i): True for i, a in enumerate(action_trace)}}
 
     def extract_plan_trace(self, plan):
         return {self.rename_action(a, i): True for i, a in enumerate(plan)}

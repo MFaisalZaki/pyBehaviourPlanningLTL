@@ -80,6 +80,14 @@
                 // "--use-cost"
             ]
         },
+        {
+            "name": "debug formulas",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/dev/debug_formulas.py",
+            "console": "integratedTerminal",
+            "justMyCode": false,
+        }
     ]
 }
 
