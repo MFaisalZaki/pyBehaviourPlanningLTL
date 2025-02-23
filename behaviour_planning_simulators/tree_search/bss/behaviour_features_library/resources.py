@@ -29,6 +29,7 @@ class ResourcesTreeSearch(DimensionConstructorTreeSearch):
         ret_behaviour_ltl  = [f'{resourceobj}' if ltl_trace[resourceobj] else f'!{resourceobj}' for resourceobj in sorted(self.resourcesliststr)]
         #ret_behaviour_ltl += [f'{self.plan_found_str}' if ltl_trace[self.plan_found_str] else f'!{self.plan_found_str}']
         ret_behaviour_ltl = f"FG({' & '.join(ret_behaviour_ltl)})"
+        # ret_behaviour_ltl = f"({' & '.join(ret_behaviour_ltl)})"
         self.var_domain_values.add(ret_behaviour_ltl)
         self.logs.append([f'behaviour #{len(self.logs)}: {ret_behaviour_ltl}'])
         return ret_behaviour_ltl

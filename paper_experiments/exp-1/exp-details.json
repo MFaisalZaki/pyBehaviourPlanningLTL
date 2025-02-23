@@ -1,8 +1,8 @@
 {
     "behaviour-count-dim": [
-        ["GoalPredicateOrderingTreeSearch", "env"],
-        ["CostBoundTreeSearch", "50"],
-        ["ResourcesTreeSearch", "get_resources_env(envname, env)"]
+        ["GoalPredicateOrderingTreeSearch", "{'env':env}"],
+        ["CostBoundTreeSearch", "{'upper_cost_bound':50, 'env':env}"],
+        ["ResourcesTreeSearch", "{'resourceslist': get_resources_env(envname, env), 'env':env}"]
     ],
     "k": [1000],
     "timelimit": "00:30:00",

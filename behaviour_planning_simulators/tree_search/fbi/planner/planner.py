@@ -45,20 +45,19 @@ class ForbidBehaviourIterativeTreeSearch:
 
     def core(self, mode, required_plancount, qbound):
         while len(self.diverse_plans) < required_plancount:
-            behaviours_formulas     = sorted(map(lambda p: p[1], self.diverse_plans))
-            self.plans_ltl_formula  = self.ltl_parser(f'({" | ".join(map(lambda p: self.bspace.extract_plan(p[0]), self.diverse_plans))})')
+            # behaviours_formulas     = sorted(map(lambda p: p[1], self.diverse_plans))
+            # self.behaviours_formulas    = sorted(map(lambda p: f'F({p[1]})', self.diverse_plans))
+            self.plans_ltl_formula      = self.ltl_parser(f'({" | ".join(map(lambda p: self.bspace.extract_plan(p[0]), self.diverse_plans))})')
+            self.behaviours_ltl_formula = self.ltl_parser(f'({" | ".join(sorted(map(lambda p: f"({p[1]})", self.diverse_plans)))})' if len(self.bspace.dims) > 0 else 'true') 
             match mode:
                 case ForbidMode.BEHAVIOUR:
-                    self.behaviours_ltl_formula = self.ltl_parser(f'({" | ".join(behaviours_formulas)})' if len(self.bspace.dims) > 0 else 'true') 
                     plan = self.planner.search(self.__prune_node_with_known_behaviour__)
                     if len(plan) == 0: break
                     plan  = plan.pop()
                     self.diverse_plans.append((plan, self.bspace.infer_behaviour(plan)))
                     assert not len(set(map(lambda p: p[1], self.diverse_plans))) < len(self.diverse_plans), 'Repeated behaviour generated.'
                     print(f'Found {len(self.diverse_plans)} behaviours.')
-                    
                 case ForbidMode.PLAN:
-                    self.behaviours_ltl_formula = self.ltl_parser(f'({" | ".join(behaviours_formulas)})' if len(self.bspace.dims) > 0 else 'true') 
                     self.generated_behaviours = len(set(filter(lambda b: b != '', map(lambda p: p[1], self.diverse_plans))))
                     print(f'Generating the remaining plans: {required_plancount - len(self.diverse_plans)}')
                     plans = self.planner.search(self.__prune_node_with_unkown_behaviour__, required_plancount - len(self.diverse_plans))
