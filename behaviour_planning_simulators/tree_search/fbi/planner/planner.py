@@ -48,9 +48,9 @@ class ForbidBehaviourIterativeTreeSearch:
         while len(self.diverse_plans) < required_plancount:
             # behaviours_formulas     = sorted(map(lambda p: p[1], self.diverse_plans))
             # self.behaviours_formulas    = sorted(map(lambda p: f'F({p[1]})', self.diverse_plans))
-            self.plans_ltl_formula      = self.ltl_parser(f'({" | ".join(sorted(map(lambda p: self.bspace.extract_plan(p[0]), self.diverse_plans)))})')
+            self.plans_ltl_formula      = self.ltl_parser(f'({" | ".join(map(lambda p: self.bspace.extract_plan(p[0]), self.diverse_plans))})')
             # self.behaviours_ltl_formula = self.ltl_parser(f'({" | ".join(sorted(map(lambda p: f"({p[1]})", self.diverse_plans)))})' if len(self.bspace.dims) > 0 else 'true') 
-            self.behaviours_ltl_formula = [self.ltl_parser(b) for b in sorted(map(lambda p: f"({p[1]})", self.diverse_plans))] if len(self.bspace.dims) > 0 else []
+            self.behaviours_ltl_formula = [self.ltl_parser(b) for b in map(lambda p: f"({p[1]})", self.diverse_plans)] if len(self.bspace.dims) > 0 else []
             match mode:
                 case ForbidMode.BEHAVIOUR:
                     plan = self.planner.search(self.__prune_node_with_known_behaviour__)
