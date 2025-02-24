@@ -87,6 +87,14 @@
             "program": "${workspaceFolder}/dev/debug_formulas.py",
             "console": "integratedTerminal",
             "justMyCode": false,
+        },
+        {
+            "name": "analyze",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/paper_experiments/analyze.py",
+            "console": "integratedTerminal",
+            "justMyCode": false,
         }
     ]
 }
