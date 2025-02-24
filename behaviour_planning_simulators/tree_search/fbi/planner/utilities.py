@@ -101,14 +101,18 @@ class GreedyPlanner(TreeSearchPlanner):
 		super().__init__(env, bspace, GoalCountHeuristic(env), False)
 
 class IWKPlanner:
-	def __init__(self, env, bspace, max_explored_nodes=10000):
+	def __init__(self, env, bspace, incremental_mode=False):
 		self.env = env
 		self.bspace = bspace
 		self.i = None
-		self.max_explored_nodes = max_explored_nodes
+		self.incremental_mode = incremental_mode
 
 	# def search(self, behaviour, plans, get_k_solutions=None):
 	def search(self, prune_node=lambda ltl: False, get_k_solutions=1):
+		_serach_mode = self.__k_loop_incremental__ if self.incremental_mode else self.__k_loop_once__
+		return _serach_mode(prune_node, get_k_solutions)
+
+	def __k_loop_once__(self, prune_node=lambda ltl: False, get_k_solutions=1):
 		if self.i is None:
 			# for i in range(1 if self.i is None else self.i, 1000):
 			for i in range(1, 1000):
@@ -118,7 +122,14 @@ class IWKPlanner:
 					return solutions
 		return self.__search_k__(self.i, prune_node, get_k_solutions)
 
-	# def __search_k__(self, i, behaviour, plans, get_k_solutions=None):
+	def __k_loop_incremental__(self, prune_node=lambda ltl: False, get_k_solutions=1):
+		for i in range(1 if self.i is None else self.i, 1000):
+			solutions = self.__search_k__(i, prune_node, get_k_solutions)
+			if len(solutions) > 0: 
+				self.i = i if self.i is None else self.i
+				return solutions
+		return []
+
 	def __search_k__(self, i, prune_node, get_k_solutions):
 		# A bfs state will be a tuple of the state and the action that led to that state.
 		queue = []
@@ -131,17 +142,17 @@ class IWKPlanner:
 			state = state_trace[0]
 			if state.literals in visited: continue
 			visited.add(state.literals)
-			# ltl_trace = ltl_trace + [self.bspace.extract_trace(len(state_trace), action_trace, state)]
-			# if prune_node(ltl_trace): continue
 			if check_goal(state, init_state.goal): 
 				collected_solutions.append(action_trace)
 				if (len(collected_solutions) >= get_k_solutions): break
 			successor_states = list(map(lambda a: (a, apply_action(state, a, self.env)), self.env.env.action_space.all_ground_literals(state)))
 			for action, successor_state in successor_states:
-				if len(frozenset(successor_state.literals) - literals_history) == i: continue
 				successor_state_trace  = [successor_state] + state_trace
 				successor_action_trace = action_trace + [action]
 				successor_ltl_trace    = ltl_trace + [self.bspace.extract_trace(len(state_trace), successor_action_trace, successor_state)]
+				# Novelty pruning.
+				if len(frozenset(successor_state.literals) - literals_history) == i: continue
+				# Behaviour pruning.
 				if prune_node(successor_ltl_trace): continue
 				queue.append((successor_state_trace, successor_action_trace, successor_ltl_trace, frozenset.union(frozenset(successor_state.literals), literals_history)))
 		return collected_solutions

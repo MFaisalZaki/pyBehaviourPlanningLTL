@@ -1,3 +1,4 @@
+
 from flloat.parser.ltlf import LTLfParser
 
 trace = [
