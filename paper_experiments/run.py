@@ -3,6 +3,7 @@ import pddlgym
 import time
 import json
 import cProfile
+from copy import deepcopy
 
 from behaviour_planning_simulators.tree_search.shortcuts import GoalPredicateOrderingTreeSearch
 from behaviour_planning_simulators.tree_search.shortcuts import CostBoundTreeSearch
@@ -78,21 +79,23 @@ def run(args, expdetails) -> dict:
 
     env = pddlgym.make(envname)
     env.env.fix_problem_index(args.index)
+    env.env.seed(0)
+    _, _ = env.reset()
 
     planner_details = read_planner_details(args)
-    dims = [eval(d[0])(eval(d[1], {'env': env, 'envname': envname, 'get_resources_env': get_resources_env})) for d in planner_details['dims']]
+    dims = [eval(d[0])(eval(d[1], {'env': deepcopy(env), 'envname': envname, 'get_resources_env': get_resources_env})) for d in planner_details['dims']]
     
-    bspace = BehaviourSpaceTreeSearch(env, dims)
-    planner = ForbidBehaviourIterativeTreeSearch(env, planner_details['planner'], bspace)
+    bspace = BehaviourSpaceTreeSearch(deepcopy(env), dims)
+    planner = ForbidBehaviourIterativeTreeSearch(deepcopy(env), planner_details['planner'], bspace)
     
     start_time = time.time()
     plans   = planner.plan(args.k_plans)
     end_time = time.time()
 
     # we need to read this from the planner.
-    dims = dims if len(dims) > 0 else [eval(d[0])(eval(d[1], {'env': env, 'envname': envname, 'get_resources_env': get_resources_env})) for d in expdetails['behaviour-count-dim']]
+    dims = dims if len(dims) > 0 else [eval(d[0])(eval(d[1], {'env': deepcopy(env), 'envname': envname, 'get_resources_env': get_resources_env})) for d in expdetails['behaviour-count-dim']]
     
-    bspace_counter = BehaviourCountTreeSearch(env, dims, list(map(lambda p: p[0], plans)))
+    bspace_counter = BehaviourCountTreeSearch(deepcopy(env), dims, list(map(lambda p: p[0], plans)))
 
     # Now we need to create a results dictionary.
     results = {
