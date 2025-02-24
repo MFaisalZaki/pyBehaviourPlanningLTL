@@ -14,7 +14,7 @@ trace = [
     {"b": True}
 ]
 
-formula = LTLfParser()("G(!a U b) | G(!a & !b)")
+formula = LTLfParser()("F((!a U b))")
 o = [formula.truth(trace[:i+1]) for i in range(len(trace))]
 
 formula = LTLfParser()("cost_is_3 -> G(final_cost)")

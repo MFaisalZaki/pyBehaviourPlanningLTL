@@ -127,6 +127,6 @@ if __name__ == "__main__":
     try:
         cProfile.runctx('run(args, expdetails)', {'args':args, 'run': run, 'expdetails': expdetails}, {}, filename=get_profile_file(args, expdetails))
     except Exception as e:
-        with open(get_error_file(args), 'w') as f:
+        with open(get_error_file(args, expdetails), 'w') as f:
             f.write(str(e))
     pass

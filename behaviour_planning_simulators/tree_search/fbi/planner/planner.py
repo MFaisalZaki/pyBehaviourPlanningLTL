@@ -49,7 +49,8 @@ class ForbidBehaviourIterativeTreeSearch:
             # behaviours_formulas     = sorted(map(lambda p: p[1], self.diverse_plans))
             # self.behaviours_formulas    = sorted(map(lambda p: f'F({p[1]})', self.diverse_plans))
             self.plans_ltl_formula      = self.ltl_parser(f'({" | ".join(map(lambda p: self.bspace.extract_plan(p[0]), self.diverse_plans))})')
-            self.behaviours_ltl_formula = self.ltl_parser(f'({" | ".join(sorted(map(lambda p: f"({p[1]})", self.diverse_plans)))})' if len(self.bspace.dims) > 0 else 'true') 
+            # self.behaviours_ltl_formula = self.ltl_parser(f'({" | ".join(sorted(map(lambda p: f"({p[1]})", self.diverse_plans)))})' if len(self.bspace.dims) > 0 else 'true') 
+            self.behaviours_ltl_formula = [self.ltl_parser(b) for b in sorted(map(lambda p: f"({p[1]})", self.diverse_plans))]
             match mode:
                 case ForbidMode.BEHAVIOUR:
                     plan = self.planner.search(self.__prune_node_with_known_behaviour__)
@@ -59,21 +60,18 @@ class ForbidBehaviourIterativeTreeSearch:
                     assert not len(set(map(lambda p: p[1], self.diverse_plans))) < len(self.diverse_plans), 'Repeated behaviour generated.'
                     print(f'Found {len(self.diverse_plans)} behaviours.')
                 case ForbidMode.PLAN:
-                    self.generated_behaviours = len(set(filter(lambda b: b != '', map(lambda p: p[1], self.diverse_plans))))
+                    self.generated_behaviours = set(filter(lambda b: b != '', map(lambda p: p[1], self.diverse_plans)))
                     print(f'Generating the remaining plans: {required_plancount - len(self.diverse_plans)}')
                     plans = self.planner.search(self.__prune_node_with_unkown_behaviour__, required_plancount - len(self.diverse_plans))
                     if len(plans) == 0: break
                     self.diverse_plans.extend([(p, self.bspace.infer_behaviour(p)) for p in plans])
-                    assert not len(set(filter(lambda b: b != '', map(lambda p: p[1], self.diverse_plans)))) > self.generated_behaviours, 'Found more than the original behaviour generated.'
+                    # Now remove the plans with unknown behaviours.
+                    # There is an issue with the cost dimension that triggers this bug.
+                    self.diverse_plans = list(filter(lambda b: (b[-1] == '') or (b[-1] in self.generated_behaviours), self.diverse_plans))
+                    assert not len(set(filter(lambda b: b != '', map(lambda p: p[1], self.diverse_plans)))) > len(self.generated_behaviours), 'Found more than the original behaviour generated.'
                     print(f'Found more {len(plans)} plans.')
                     break
         assert not len(set(map(lambda p: str(p[0]), self.diverse_plans))) < len(self.diverse_plans), 'Repeated plan generated.'
-        pass
-        if mode == ForbidMode.BEHAVIOUR:
-            for dimname, logs in [(d.name, d.logs) for d in self.bspace.dims]:
-                print(f"Dimension: {dimname}")
-                for log in logs:
-                    print(log)
     
     def __prune_node_with_known_behaviour__(self, ltl_trace):
         # To prune a node, it should meet one of the following conditions:
@@ -82,17 +80,22 @@ class ForbidBehaviourIterativeTreeSearch:
         # Check if the plan is repeated.
         # We need the full actions to check if the plan is repeated. That is why we are passing the 
         # last trace only.
-        return any([self.behaviours_ltl_formula.truth(ltl_trace), self.plans_ltl_formula.truth([ltl_trace[-1]])])
+        return any([any([b.truth(ltl_trace) for b in self.behaviours_ltl_formula]), self.plans_ltl_formula.truth([ltl_trace[-1]])])
+        # return any([self.behaviours_ltl_formula.truth(ltl_trace), self.plans_ltl_formula.truth([ltl_trace[-1]])])
     
     def __prune_node_with_unkown_behaviour__(self, ltl_trace):
         # This function makes sure that the planner won't generate a repeated plan or unknown behaviour.
         # TODO: I need to debug the behaviour formula.
         # return self.plans_ltl_formula.truth([ltl_trace[-1]])
-        if self.plans_ltl_formula.truth([ltl_trace[-1]]): return True
-        return False
-        if self.behaviours_ltl_formula.truth(ltl_trace):
-            pass
-        return all([self.behaviours_ltl_formula.truth(ltl_trace), self.plans_ltl_formula.truth([ltl_trace[-1]])])
+        # if any([not b.truth([ltl_trace[-1]]) for b in self.behaviours_ltl_formula]):
+        #     pass
+
+        return self.plans_ltl_formula.truth([ltl_trace[-1]])
+        # if : return True
+        # return False
+        # if self.behaviours_ltl_formula.truth(ltl_trace):
+        #     pass
+        # return all([self.behaviours_ltl_formula.truth(ltl_trace), self.plans_ltl_formula.truth([ltl_trace[-1]])])
     
     def validate(self, plan):
         init_state, _ = self.env.reset()

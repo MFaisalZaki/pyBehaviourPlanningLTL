@@ -27,7 +27,7 @@ class ResourcesTreeSearch(DimensionConstructorTreeSearch):
         last_state = simulate_plan(self.additional_information['env'], action_trace)[-1]
         ltl_trace  = self.extract_ltl(None, action_trace, last_state)
         ret_behaviour_ltl  = [f'{resourceobj}' if ltl_trace[resourceobj] else f'!{resourceobj}' for resourceobj in sorted(self.resourcesliststr)]
-        #ret_behaviour_ltl += [f'{self.plan_found_str}' if ltl_trace[self.plan_found_str] else f'!{self.plan_found_str}']
+        ret_behaviour_ltl += [f'{self.plan_found_str}' if ltl_trace[self.plan_found_str] else f'!{self.plan_found_str}']
         ret_behaviour_ltl = f"FG({' & '.join(ret_behaviour_ltl)})"
         # ret_behaviour_ltl = f"({' & '.join(ret_behaviour_ltl)})"
         self.var_domain_values.add(ret_behaviour_ltl)
