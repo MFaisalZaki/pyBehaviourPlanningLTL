@@ -145,8 +145,10 @@ class IWKPlanner:
 			if check_goal(state, init_state.goal): 
 				collected_solutions.append(action_trace)
 				if (len(collected_solutions) >= get_k_solutions): break
-			successor_states = list(map(lambda a: (a, apply_action(state, a, self.env)), self.env.env.action_space.all_ground_literals(state)))
-			for action, successor_state in successor_states:
+			# successor_states = list(map(lambda a: (a, apply_action(state, a, self.env)), self.env.env.action_space.all_ground_literals(state)))
+			# [(a, apply_action(state, a, self.env)) for a in sorted(self.env.env.action_space.all_ground_literals(state), key=str)]
+			# for action, successor_state in successor_states:
+			for action, successor_state in [(a, apply_action(state, a, self.env)) for a in sorted(self.env.env.action_space.all_ground_literals(state), key=str)]:
 				successor_state_trace  = [successor_state] + state_trace
 				successor_action_trace = action_trace + [action]
 				successor_ltl_trace    = ltl_trace + [self.bspace.extract_trace(len(state_trace), successor_action_trace, successor_state)]
