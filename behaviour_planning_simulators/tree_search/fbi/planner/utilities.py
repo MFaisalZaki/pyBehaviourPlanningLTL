@@ -1,5 +1,9 @@
+import random
+import math
+from dataclasses import dataclass, field
+from typing import Any, Dict, List, Tuple
 from heapq import heappop, heappush
-
+from tqdm import tqdm
 from pddlgym.core import get_successor_states
 from pddlgym.structs import Literal, LiteralConjunction
 from pddlgym.prolog_interface import PrologInterface
@@ -158,3 +162,251 @@ class IWKPlanner:
 				if prune_node(successor_ltl_trace): continue
 				queue.append((successor_state_trace, successor_action_trace, successor_ltl_trace, frozenset.union(frozenset(successor_state.literals), literals_history)))
 		return collected_solutions
+	
+
+@dataclass()
+class MCTSNode:
+	"""Class representing a node in an MCTS game tree."""
+	state: object = None  # environment state represented by the node
+	num_players: int = 0  # total number of players at this node
+	actions: Tuple = None  # action for each player that led to this state
+	parent: object = None  # parent node (parent is None for the tree root)
+	untried_moves: List = field(default_factory=list)  # list of untried moves for each player
+	child_nodes: Dict = field(default_factory=dict)  # mapping from action sets to visited nodes
+	stats: List[Dict] = None  # wins and visits per action for each player
+	wins: List = None  # list of wins for each player from this node
+	visits: int = 0  # total number of visits to this node    
+	cumulative_rewards: List = None  # cumulative reward for each player at this node
+
+	def __post_init__(self):
+		if self.num_players > 0:
+			if self.stats is None:
+				self.stats = [{} for _ in range(self.num_players)]
+			if self.wins is None:
+				self.wins = [0] * self.num_players
+
+# We need to have a custom MCTS implementation for planning problems.
+class MonteCarlo:
+
+	def __init__(self, env):
+		self.env = env
+		init_state, _ = self.env.reset()
+		# Wrap the self.root_node in a MCTSNode object.
+		self.root_node = MCTSNode(state=init_state, num_players=1,  untried_moves=list(env.env.action_space.all_ground_literals(init_state)))
+		self.goal = self.root_node.state.goal
+		# Make those parameterised later.
+		self.use_heuristic = False
+		self.rollout_depth_limit = 5
+
+	def __check_goal__(self, state):
+		if isinstance(self.goal, Literal):
+			if self.goal.is_negative and self.goal.positive in state.literals:
+				return False
+			if not self.goal.is_negative and self.goal not in state.literals:
+				return False
+			return True
+		if isinstance(self.goal, LiteralConjunction):
+			return all(check_goal(state, lit) for lit in self.goal.literals)
+		prolog_interface = PrologInterface(state.literals, self.goal,
+			max_assignment_count=2,
+			allow_redundant_variables=True)
+		assignments = prolog_interface.run()
+		return len(assignments) > 0
+		
+	def simulate(self, expansion_count = 1):
+		for _ in tqdm(range(expansion_count), disable=False, leave=False):
+			
+			# Select
+			node = self.root_node
+			while node.child_nodes and not node.untried_moves and not self.__check_goal__(node.state):
+				node = self.select_child(node, self.__selector__ucb1_value__)
+			
+			# Expand
+			if not self.__check_goal__(node.state):
+				node = self.expand_node(node)
+
+			# Simulate
+			results = self.simulate_rollout(node, self.rollout_depth_limit, self.use_heuristic)
+
+			# Backpropagate
+			self.backpropagate(node, results)
+	
+	def select_child(self, node, key):
+		action_set = []
+
+		# Select an action with maximum key value for each player
+		for player in range(node.num_players):
+			stats = node.stats[player]
+			action_values = {action: key(action, stats) for action in stats}
+			max_value = max(action_values.values())
+			best_actions = [a for a, v in action_values.items() if v == max_value]
+			action_set.append(random.choice(best_actions))            
+		
+		# This is hacky but we know that we have only one player.
+		if action_set[0] not in node.child_nodes:
+			raise ValueError("Cannot select child of node that is not fully expanded")
+		
+		# Return the child node corresponding to the selected action set
+		return node.child_nodes[action_set[0]]
+		pass
+
+	def expand_node(self, node):
+		if not node.untried_moves or self.__check_goal__(node.state):
+			raise ValueError("Cannot expand fully-expanded or terminal node " + f"(node.untried_moves = {node.untried_moves})")
+		action = self.__pop_random__(node.untried_moves)
+		# child_state = list(get_successor_states(node.state, action, self.env.env.domain)).pop()
+		child_state = apply_action(node.state, action, self.env)
+		parent_rewards = node.cumulative_rewards or 0
+		rewards = parent_rewards + self.__reward__(child_state)
+		untried_actions = list(self.env.env.action_space.all_ground_literals(child_state))
+		child_node = MCTSNode(child_state, actions=action, parent=node, 
+			untried_moves=untried_actions, num_players=1, 
+			cumulative_rewards=rewards)
+		node.child_nodes[action] = child_node
+		return child_node
+
+	def simulate_rollout(self, node, depth_limit, use_heuristic):
+		state = node.state   
+		cumulative_rewards = node.cumulative_rewards
+		depth = 0
+		while not self.__check_goal__(state) and depth < depth_limit:
+			action = self.rollout_policy(state)
+			# state = list(get_successor_states(state, action, self.env.env.domain)).pop()
+			state = apply_action(state, action, self.env)
+			cumulative_rewards = cumulative_rewards + self.__reward__(state)
+			depth += 1
+		
+		if self.__check_goal__(state):
+			return self.__implicit_results__(cumulative_rewards)
+		elif use_heuristic:
+			try:
+				return self.__heuristics__(state)
+			except AttributeError:
+				return self.__implicit_results__(cumulative_rewards)
+		else:
+			return 0
+
+	def rollout_policy(self, state):
+		# get all possible actions from the state and then select one randomly.
+		return self.__pop_random__(list(self.env.env.action_space.all_ground_literals(state)))
+
+	def backpropagate(self, node, player_results):
+		while node:
+			node.wins = [wins + result for wins, result in zip(node.wins, [player_results])]
+			node.visits += 1
+
+			if node.parent:
+				# Update action statistics in parent node
+				for player, stats in enumerate(node.parent.stats):
+					action = node.actions
+					wins, visits = stats[action] if action in stats else [0, 0]
+					stats[action] = wins + player_results, visits + 1
+
+			node = node.parent
+
+	def __selector__ucb1_value__(self, action, stats, exploration_weight=2.0):
+		wins, visits = stats[action]
+		total_visits = sum(visits for _, visits in stats.values())
+		return wins / visits + exploration_weight * math.sqrt(2 * math.log(total_visits) / visits)
+	
+	def __default_policy__(node):
+		pass
+
+	def __heuristics__(self, node):
+		# The simplest heuristic is to return how many goal predicates are acheived in this state.
+		h = len(self.goal.literals) - [p in node.literals for p in self.goal.literals].count(True)
+		return h
+
+	def __pop_random__(self, x):
+		"""Pop a random element from a list, swapping with the last element to ensure O(1) behaviour."""
+		i = random.randrange(len(x))
+		x[i], x[-1] = x[-1], x[i]
+		return x.pop()
+	
+	def __reward__(self, state):
+		if self.__check_goal__(state):
+			pass
+		return 100 if self.__check_goal__(state) else -1
+	
+	def __implicit_results__(self, cumulative_rewards, award_draws=False):
+		max_reward = max(cumulative_rewards)
+		max_reward_count = cumulative_rewards.count(max_reward)
+		max_reward_score = 1 if max_reward_count == 1 else 0.5 if award_draws else 0
+		return [max_reward_score if r == max_reward else 0 for r in cumulative_rewards]
+	
+
+	def extract_plans(self, quality=0.7, k=None, diversity=0.0, player=0, as_nodes=False):
+		def action_value(action, stats):
+			"""Return the value for an action given the specified statistics."""
+			wins, visits = stats[action]
+			assert visits > 0, f"Cannot calculate action value for action with zero visits: '{action}'."
+			return wins / visits
+		def plan_quality(plan, player):
+			if len(plan) < 1:
+				raise ValueError("Quality is undefined, plan length must be greater than zero")
+			
+			quality = 1.0
+			for node in plan:        
+				stats = node.parent.stats[player]
+				selected_action = node.actions
+				max_value = max(action_value(action, stats) for action in stats)
+				if max_value:
+					quality *= action_value(selected_action, stats) / max_value
+				else:
+					return 0.0
+			return quality
+		def plan_diversity(plan, top_plans, player):
+			pass
+
+		"""
+		Return the top k plans in an MCTS tree according to the specified minimum quality.
+		
+		Starting at the root node, a partial plan is generated for each child action for which the 
+		corresponding plan meets the required quality relative to the optimal plan. Each of these plans 
+		is added to the open list, and the process is repeated in best-first order, expanding the 
+		highest-quality plan stem by adding a new partial plan for each child that meets the minimum 
+		quality and diversity requirements. Complete plans that end in a leaf node (terminal or not 
+		fully-expanded) are added to the final list of top plans. The process terminates when k plans 
+		have been found, or when all plans in the open list have been fully expanded. This process is 
+		guaranteed to return the top k plans in order of quality, such that no plan of higher quality 
+		exists outside of the returned set that meets the specified diversity constraint.
+		
+		Args:
+			root_node (MCTSNode): root node of the MCTS tree from which to collect the set of top plans
+			quality (float): minimum plan quality relative to the optimal plan, in the interval [0, 1]
+			k (int): the top k plans to return, or `None` for no limit (default)
+			diversity (float): minimum diversity relative to other top plans, in the interval [0, 1]
+			player (int): index of the player to use when calculating value
+			as_nodes (bool): whether plans are returned as lists of tree nodes instead of actions
+		
+		Returns:
+			[[Any]]: list of plans in order of quality, where each plan is a list of actions if 
+			`as_nodes` is False (default), or MCTSNodes if `as_nodes` is True
+		"""
+		top_plans = []
+		open_list = PriorityQueue()
+		open_list.enqueue_with_priority(0, self.root_node)
+
+		while open_list and (k is None or len(top_plans) < k):
+			plan = open_list.dequeue()
+			node = plan[-1]
+			if node is self.root_node:
+				plan = []
+			expanded = False
+
+			for child in node.child_nodes.values():
+				new_plan = plan + [child]
+				new_plan_quality = plan_quality(new_plan, player)
+				if new_plan_quality >= quality:                
+					open_list.enqueue_with_priority(new_plan_quality, new_plan)
+					expanded = True
+
+			if not expanded and plan and plan_diversity(plan, top_plans, player) >= diversity:
+				top_plans.append(plan)
+
+		if as_nodes:
+			return top_plans
+		else:
+			return [[node.actions[player] for node in plan] for plan in top_plans]
+
+

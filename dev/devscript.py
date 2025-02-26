@@ -81,7 +81,7 @@ def run(args, expdetails) -> dict:
     env.env.fix_problem_index(args.index)
     env.env.seed(0)
 
-    _, _ = env.reset()
+    initstate, _ = env.reset()
 
     planner_details = read_planner_details(args)
     dims = [eval(d[0])(eval(d[1], {'env': deepcopy(env), 'envname': envname, 'get_resources_env': get_resources_env})) for d in planner_details['dims']]

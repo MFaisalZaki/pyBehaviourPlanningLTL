@@ -95,6 +95,14 @@
             "program": "${workspaceFolder}/paper_experiments/analyze.py",
             "console": "integratedTerminal",
             "justMyCode": false,
+        },
+        {
+            "name": "dev-mcts",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/dev/dev-mcts.py",
+            "console": "integratedTerminal",
+            "justMyCode": false,
         }
     ]
 }
