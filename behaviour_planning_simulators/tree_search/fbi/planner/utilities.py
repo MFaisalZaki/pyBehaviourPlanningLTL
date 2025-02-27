@@ -1,6 +1,7 @@
 import random
 import math
 import heapq
+from copy import deepcopy
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Tuple
 from heapq import heappop, heappush
@@ -38,6 +39,13 @@ def simulate_plan(env, plan):
 		state = apply_action(state, action, env)
 		ret_states.append(state)
 	return ret_states
+
+@dataclass()
+class TreeNode:
+	state: object  = None
+	action: object = None
+	all_child_nodes:Dict = field(default_factory=dict)  # mapping from action sets to visited nodes
+	after_novelty_pruning_child_nodes:Dict = field(default_factory=dict)  # mapping from action sets to visited nodes
 
 class Heuristic:
 	def __init__(self, env) -> None:
@@ -107,7 +115,8 @@ class GreedyPlanner(TreeSearchPlanner):
 class IWKPlanner:
 	def __init__(self, env):
 		self.env = env
-		self.i = None
+		self.i   = None
+		self.root_node = None
 
 	# def search(self, behaviour, plans, get_k_solutions=None):
 	def plan(self, prune_node=lambda ltl: False, factor_state=lambda t, state_trace, actions_list: {}, get_k_solutions=1, incremental_mode=False):
@@ -138,21 +147,33 @@ class IWKPlanner:
 		collected_solutions = []
 		visited = set()
 		init_state, info = self.env.reset()
+		self.root_node = TreeNode(state=init_state.literals)
 		queue.append(([init_state], [], [], init_state.literals))
 		while (len(queue) > 0):
 			state_trace, action_trace, ltl_trace, literals_history = queue.pop(0)
 			state = state_trace[0]
 			if state.literals in visited: continue
 			visited.add(state.literals)
+			
+			# First locate the node in the tree.
+			node = self.root_node
+			for a in action_trace:
+				assert a in node.all_child_nodes.keys(), 'This should not happen.'
+				node = node.all_child_nodes[a]
+			
 			if check_goal(state, init_state.goal): 
 				collected_solutions.append(action_trace)
 				if (len(collected_solutions) >= get_k_solutions): break
+			
 			for action, successor_state in [(a, apply_action(state, a, self.env)) for a in sorted(self.env.env.action_space.all_ground_literals(state), key=str)]:
+				node.all_child_nodes[action] = TreeNode(state=successor_state.literals, action=action)
 				successor_state_trace  = [successor_state] + state_trace
 				successor_action_trace = action_trace + [action]
 				successor_ltl_trace    = ltl_trace + [factor_state(len(state_trace), successor_action_trace, successor_state)] #[self.bspace.extract_trace(len(state_trace), successor_action_trace, successor_state)]
 				# Novelty pruning.
-				if len(frozenset(successor_state.literals) - literals_history) == i: continue
+				if len(frozenset(successor_state.literals) - literals_history) == i: 
+					node.after_novelty_pruning_child_nodes[action] = TreeNode(state=successor_state.literals, action=action)
+					continue
 				# Behaviour pruning.
 				if prune_node(successor_ltl_trace): continue
 				queue.append((successor_state_trace, successor_action_trace, successor_ltl_trace, frozenset.union(frozenset(successor_state.literals), literals_history)))

@@ -93,8 +93,12 @@ def run(args, expdetails) -> dict:
             dims = []
             planner = IWKPlanner(deepcopy(env))
             plans = planner.plan(get_k_solutions=args.k_plans)
-        case '':
-            pass
+        case 'iw-pre-gen':
+            dims = []
+            planner = IWKPlanner(deepcopy(env))
+            #contruct the tree.
+            planner.plan(get_k_solutions=args.k_plans)
+            plans = []
         case _:
             raise ValueError(f"Unknown planner tag: {planner_details['tag']}")
     end_time = time.time()
