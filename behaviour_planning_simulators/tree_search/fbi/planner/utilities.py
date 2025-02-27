@@ -164,6 +164,32 @@ class IWKPlanner:
 		return collected_solutions
 	
 
+class PQueue:
+	"""
+	A queue that provides access to items in priority order.
+	
+	The queue is implemented using a heap structure, where the item at the top of the heap has the 
+	highest priority. Item ordering is stable: when multiple items have the same priority, 
+	insertion order is used to break ties.
+	"""
+
+	def __init__(self):
+		self._items = []
+		self._entry_count = 0
+
+	def push(self, item, priority):
+		heapq.heappush(self._items, (-priority, self._entry_count, item))
+		self._entry_count += 1
+	
+	def pop(self, with_priority=False):
+		"""Return the highest-priority item or (item, priority) if `with_priority` is True."""
+		priority, _, item = heapq.heappop(self._items)
+		return (item, -priority) if with_priority else item
+	
+	def __len__(self):
+		return len(self._items)
+
+
 @dataclass()
 class MCTSNode:
 	"""Class representing a node in an MCTS game tree."""
@@ -184,7 +210,7 @@ class MCTSNode:
 				self.stats = [{} for _ in range(self.num_players)]
 			if self.wins is None:
 				self.wins = [0] * self.num_players
-
+	
 # We need to have a custom MCTS implementation for planning problems.
 class MonteCarlo:
 
@@ -355,8 +381,22 @@ class MonteCarlo:
 				else:
 					return 0.0
 			return quality
-		def plan_diversity(plan, top_plans, player):
-			pass
+		
+		def state_set_distance(x, y):
+			"""
+			Calculate the state set distance between two plans.
+			
+			Returns a float in the range [0, 1] indicating the distance between the specified plans in 
+			terms of the states appearing in either plan. The distance is calculated as the fraction of 
+			unique states in x that do not appear in y. A distance of 1.0 indicates that no states from x 
+			are shared with y, while a distance of 0.0 indicates that all states from x appear in y.
+			"""
+			x = set(node.state.literals for node in x)
+			y = set(node.state.literals for node in y)
+			return abs(len(x - y)) / len(x)
+		
+		def plan_diversity(plan, plan_set, player):
+			return min(state_set_distance(plan, x) for x in plan_set) if plan_set else 1.0
 
 		"""
 		Return the top k plans in an MCTS tree according to the specified minimum quality.
@@ -384,11 +424,11 @@ class MonteCarlo:
 			`as_nodes` is False (default), or MCTSNodes if `as_nodes` is True
 		"""
 		top_plans = []
-		open_list = PriorityQueue()
-		open_list.enqueue_with_priority(0, self.root_node)
+		open_list = PQueue()
+		open_list.push([self.root_node], 0)
 
 		while open_list and (k is None or len(top_plans) < k):
-			plan = open_list.dequeue()
+			plan = open_list.pop()
 			node = plan[-1]
 			if node is self.root_node:
 				plan = []
@@ -398,7 +438,7 @@ class MonteCarlo:
 				new_plan = plan + [child]
 				new_plan_quality = plan_quality(new_plan, player)
 				if new_plan_quality >= quality:                
-					open_list.enqueue_with_priority(new_plan_quality, new_plan)
+					open_list.push(new_plan, new_plan_quality)
 					expanded = True
 
 			if not expanded and plan and plan_diversity(plan, top_plans, player) >= diversity:
@@ -407,6 +447,6 @@ class MonteCarlo:
 		if as_nodes:
 			return top_plans
 		else:
-			return [[node.actions[player] for node in plan] for plan in top_plans]
+			return [[node.actions for node in plan] for plan in top_plans]
 
 
