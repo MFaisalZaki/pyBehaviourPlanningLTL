@@ -103,6 +103,14 @@
             "program": "${workspaceFolder}/dev/dev-mcts.py",
             "console": "integratedTerminal",
             "justMyCode": false,
+        },
+        {
+            "name": "gameboy-mario",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/dev/gameboy/main.py",
+            "console": "integratedTerminal",
+            "justMyCode": false,
         }
     ]
 }
