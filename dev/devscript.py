@@ -11,6 +11,7 @@ from behaviour_planning_simulators.tree_search.shortcuts import ResourcesTreeSea
 from behaviour_planning_simulators.tree_search.shortcuts import BehaviourSpaceTreeSearch
 from behaviour_planning_simulators.tree_search.shortcuts import ForbidBehaviourIterativeTreeSearch
 from behaviour_planning_simulators.tree_search.shortcuts import BehaviourCountTreeSearch
+from behaviour_planning_simulators.tree_search.fbi.planner.utilities import IWKPlanner
 
 from utilities import create_parser, read_planner_details, get_dump_file, get_profile_file, get_error_file
 
@@ -80,18 +81,35 @@ def run(args, expdetails) -> dict:
     env = pddlgym.make(envname)
     env.env.fix_problem_index(args.index)
     env.env.seed(0)
-
     initstate, _ = env.reset()
 
     planner_details = read_planner_details(args)
-    dims = [eval(d[0])(eval(d[1], {'env': deepcopy(env), 'envname': envname, 'get_resources_env': get_resources_env})) for d in planner_details['dims']]
-    
-    bspace = BehaviourSpaceTreeSearch(deepcopy(env), dims)
-    planner = ForbidBehaviourIterativeTreeSearch(deepcopy(env), planner_details['planner'], bspace)
     
     start_time = time.time()
-    plans   = planner.plan(args.k_plans)
+    match planner_details['planner']:
+        case 'iwk':
+            dims = [eval(d[0])(eval(d[1], {'env': deepcopy(env), 'envname': envname, 'get_resources_env': get_resources_env})) for d in planner_details['dims']]
+            planner = ForbidBehaviourIterativeTreeSearch(deepcopy(env), planner_details['planner'], BehaviourSpaceTreeSearch(deepcopy(env), dims))
+            plans   = planner.plan(args.k_plans)
+        case 'topk-iw':
+            dims = []
+            planner = IWKPlanner(deepcopy(env), BehaviourSpaceTreeSearch(deepcopy(env), dims))
+            plans = planner.search(get_k_solutions=args.k_plans)
+            plans = [(p, '') for p in plans] # we need this to be consistent with the other planners.
+        case '':
+            pass
+        case _:
+            raise ValueError(f"Unknown planner tag: {planner_details['tag']}")
     end_time = time.time()
+    
+    
+    
+    
+    
+    
+    
+    
+    
 
     # we need to read this from the planner.
     dims = dims if len(dims) > 0 else [eval(d[0])(eval(d[1], {'env': deepcopy(env), 'envname': envname, 'get_resources_env': get_resources_env})) for d in expdetails['behaviour-count-dim']]
