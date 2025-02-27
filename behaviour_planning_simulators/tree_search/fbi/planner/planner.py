@@ -15,15 +15,9 @@ class ForbidMode(Enum):
 class ForbidBehaviourIterativeTreeSearch:
     def __init__(self, env, planner, bspace):
 
-        plannermap = {
-            "astar": AStarPlanner,
-            "greedy": GreedyPlanner,
-            "iwk": IWKPlanner
-        }
-        
         self.env = env
         self.bspace = bspace
-        self.planner = plannermap[planner](deepcopy(env), self.bspace)
+        self.planner = planner
 
         self.diverse_plans = [] # A List to store the generated plans.
         self.log_msg       = [] # A List to store the log messages.
@@ -37,23 +31,21 @@ class ForbidBehaviourIterativeTreeSearch:
         
     def plan(self, required_plancount = sys.maxsize, qbound = 1.0):
         # try to solve the problem.
-        plan = self.planner.search()
+        plan = self.planner.plan()
         if len(plan) == 0: return []
         self.diverse_plans.append((plan[0], self.bspace.infer_behaviour(plan[0])))
         if len(self.bspace.dims) > 0: self.core(ForbidMode.BEHAVIOUR, required_plancount, qbound)
         if len(self.diverse_plans) < required_plancount: self.core(ForbidMode.PLAN, required_plancount, qbound)
+        return list(map(lambda e:e[0], self.diverse_plans))
         return self.diverse_plans
 
     def core(self, mode, required_plancount, qbound):
         while len(self.diverse_plans) < required_plancount:
-            # behaviours_formulas     = sorted(map(lambda p: p[1], self.diverse_plans))
-            # self.behaviours_formulas    = sorted(map(lambda p: f'F({p[1]})', self.diverse_plans))
             self.plans_ltl_formula      = self.ltl_parser(f'({" | ".join(map(lambda p: self.bspace.extract_plan(p[0]), self.diverse_plans))})')
-            # self.behaviours_ltl_formula = self.ltl_parser(f'({" | ".join(sorted(map(lambda p: f"({p[1]})", self.diverse_plans)))})' if len(self.bspace.dims) > 0 else 'true') 
             self.behaviours_ltl_formula = [self.ltl_parser(b) for b in map(lambda p: f"({p[1]})", self.diverse_plans)] if len(self.bspace.dims) > 0 else []
             match mode:
                 case ForbidMode.BEHAVIOUR:
-                    plan = self.planner.search(self.__prune_node_with_known_behaviour__)
+                    plan = self.planner.plan(self.__prune_node_with_known_behaviour__, self.__factor_state_bspace__)
                     if len(plan) == 0: break
                     plan  = plan.pop()
                     self.diverse_plans.append((plan, self.bspace.infer_behaviour(plan)))
@@ -62,7 +54,7 @@ class ForbidBehaviourIterativeTreeSearch:
                 case ForbidMode.PLAN:
                     self.generated_behaviours = set(filter(lambda b: b != '', map(lambda p: p[1], self.diverse_plans)))
                     print(f'Generating the remaining plans: {required_plancount - len(self.diverse_plans)}')
-                    plans = self.planner.search(self.__prune_node_with_unkown_behaviour__, required_plancount - len(self.diverse_plans))
+                    plans = self.planner.plan(self.__prune_node_with_unkown_behaviour__, self.__factor_state_bspace__, required_plancount - len(self.diverse_plans))
                     if len(plans) == 0: break
                     self.diverse_plans.extend([(p, self.bspace.infer_behaviour(p)) for p in plans])
                     # Now remove the plans with unknown behaviours.
@@ -92,6 +84,9 @@ class ForbidBehaviourIterativeTreeSearch:
             return not any([b.truth(ltl_trace) for b in self.behaviours_ltl_formula])
         # don't prune the node since we don't have enough information to prune it.
         return False
+    
+    def __factor_state_bspace__(self, t, states_trace, actions_list):
+        return self.bspace.extract_trace(t, states_trace, actions_list)
         
     def validate(self, plan):
         init_state, _ = self.env.reset()

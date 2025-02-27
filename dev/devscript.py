@@ -15,8 +15,6 @@ from behaviour_planning_simulators.tree_search.fbi.planner.utilities import IWKP
 
 from utilities import create_parser, read_planner_details, get_dump_file, get_profile_file, get_error_file
 
-
-
 def get_resources_env(envname, env):
 
     env_object_map = {
@@ -83,19 +81,18 @@ def run(args, expdetails) -> dict:
     env.env.seed(0)
     initstate, _ = env.reset()
 
-    planner_details = read_planner_details(args)
-    
+    planner, planner_details = read_planner_details(args, env)
+
     start_time = time.time()
     match planner_details['planner']:
         case 'iwk':
             dims = [eval(d[0])(eval(d[1], {'env': deepcopy(env), 'envname': envname, 'get_resources_env': get_resources_env})) for d in planner_details['dims']]
-            planner = ForbidBehaviourIterativeTreeSearch(deepcopy(env), planner_details['planner'], BehaviourSpaceTreeSearch(deepcopy(env), dims))
+            planner = ForbidBehaviourIterativeTreeSearch(deepcopy(env), planner, BehaviourSpaceTreeSearch(deepcopy(env), dims))
             plans   = planner.plan(args.k_plans)
         case 'topk-iw':
             dims = []
-            planner = IWKPlanner(deepcopy(env), BehaviourSpaceTreeSearch(deepcopy(env), dims))
-            plans = planner.search(get_k_solutions=args.k_plans)
-            plans = [(p, '') for p in plans] # we need this to be consistent with the other planners.
+            planner = IWKPlanner(deepcopy(env))
+            plans = planner.plan(get_k_solutions=args.k_plans)
         case '':
             pass
         case _:
@@ -103,18 +100,10 @@ def run(args, expdetails) -> dict:
     end_time = time.time()
     
     
-    
-    
-    
-    
-    
-    
-    
-
     # we need to read this from the planner.
     dims = dims if len(dims) > 0 else [eval(d[0])(eval(d[1], {'env': deepcopy(env), 'envname': envname, 'get_resources_env': get_resources_env})) for d in expdetails['behaviour-count-dim']]
     
-    bspace_counter = BehaviourCountTreeSearch(deepcopy(env), dims, list(map(lambda p: p[0], plans)))
+    bspace_counter = BehaviourCountTreeSearch(deepcopy(env), dims, plans)
 
     # Now we need to create a results dictionary.
     results = {

@@ -1,5 +1,6 @@
 import random
 import math
+import heapq
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Tuple
 from heapq import heappop, heappush
@@ -66,9 +67,8 @@ class PriorityQueue:
 		return heappop(self._elements)
 
 class TreeSearchPlanner:
-	def __init__(self, env, bspace, hfn, add_cost=False):
+	def __init__(self, env, hfn, add_cost=False):
 		self.env = env
-		self.bspace = bspace
 		self.hfn = hfn
 		self.add_cost = add_cost
 	
@@ -97,44 +97,42 @@ class TreeSearchPlanner:
 		return None, None
 
 class AStarPlanner(TreeSearchPlanner):
-	def __init__(self, env, bspace):
-		super().__init__(env, bspace, GoalCountHeuristic(env), True)
+	def __init__(self, env):
+		super().__init__(env, GoalCountHeuristic(env), True)
 
 class GreedyPlanner(TreeSearchPlanner):
 	def __init__(self, env, bspace):
-		super().__init__(env, bspace, GoalCountHeuristic(env), False)
+		super().__init__(env, GoalCountHeuristic(env), False)
 
 class IWKPlanner:
-	def __init__(self, env, bspace, incremental_mode=False):
+	def __init__(self, env):
 		self.env = env
-		self.bspace = bspace
 		self.i = None
-		self.incremental_mode = incremental_mode
 
 	# def search(self, behaviour, plans, get_k_solutions=None):
-	def search(self, prune_node=lambda ltl: False, get_k_solutions=1):
-		_serach_mode = self.__k_loop_incremental__ if self.incremental_mode else self.__k_loop_once__
-		return _serach_mode(prune_node, get_k_solutions)
+	def plan(self, prune_node=lambda ltl: False, factor_state=lambda t, state_trace, actions_list: {}, get_k_solutions=1, incremental_mode=False):
+		_serach_mode = self.__k_loop_incremental__ if incremental_mode else self.__k_loop_once__
+		return _serach_mode(prune_node, factor_state, get_k_solutions)
 
-	def __k_loop_once__(self, prune_node=lambda ltl: False, get_k_solutions=1):
+	def __k_loop_once__(self, prune_node, factor_state, get_k_solutions):
 		if self.i is None:
 			# for i in range(1 if self.i is None else self.i, 1000):
 			for i in range(1, 1000):
-				solutions = self.__search_k__(i, prune_node, get_k_solutions)
+				solutions = self.__search_k__(i, prune_node, factor_state, get_k_solutions)
 				if len(solutions) > 0: 
 					self.i = i if self.i is None else self.i
 					return solutions
-		return self.__search_k__(self.i, prune_node, get_k_solutions)
+		return self.__search_k__(self.i, prune_node, factor_state, get_k_solutions)
 
-	def __k_loop_incremental__(self, prune_node=lambda ltl: False, get_k_solutions=1):
+	def __k_loop_incremental__(self, prune_node, factor_state, get_k_solutions):
 		for i in range(1 if self.i is None else self.i, 1000):
-			solutions = self.__search_k__(i, prune_node, get_k_solutions)
+			solutions = self.__search_k__(i, prune_node, factor_state, get_k_solutions)
 			if len(solutions) > 0: 
 				self.i = i if self.i is None else self.i
 				return solutions
 		return []
 
-	def __search_k__(self, i, prune_node, get_k_solutions):
+	def __search_k__(self, i, prune_node, factor_state, get_k_solutions):
 		# A bfs state will be a tuple of the state and the action that led to that state.
 		queue = []
 		collected_solutions = []
@@ -149,13 +147,10 @@ class IWKPlanner:
 			if check_goal(state, init_state.goal): 
 				collected_solutions.append(action_trace)
 				if (len(collected_solutions) >= get_k_solutions): break
-			# successor_states = list(map(lambda a: (a, apply_action(state, a, self.env)), self.env.env.action_space.all_ground_literals(state)))
-			# [(a, apply_action(state, a, self.env)) for a in sorted(self.env.env.action_space.all_ground_literals(state), key=str)]
-			# for action, successor_state in successor_states:
 			for action, successor_state in [(a, apply_action(state, a, self.env)) for a in sorted(self.env.env.action_space.all_ground_literals(state), key=str)]:
 				successor_state_trace  = [successor_state] + state_trace
 				successor_action_trace = action_trace + [action]
-				successor_ltl_trace    = ltl_trace + [self.bspace.extract_trace(len(state_trace), successor_action_trace, successor_state)]
+				successor_ltl_trace    = ltl_trace + [factor_state(len(state_trace), successor_action_trace, successor_state)] #[self.bspace.extract_trace(len(state_trace), successor_action_trace, successor_state)]
 				# Novelty pruning.
 				if len(frozenset(successor_state.literals) - literals_history) == i: continue
 				# Behaviour pruning.
@@ -362,15 +357,16 @@ class MonteCarlo:
 	
 
 	def extract_plans(self, quality=0.7, k=None, diversity=0.0, player=0, as_nodes=False):
+		
 		def action_value(action, stats):
 			"""Return the value for an action given the specified statistics."""
 			wins, visits = stats[action]
 			assert visits > 0, f"Cannot calculate action value for action with zero visits: '{action}'."
 			return wins / visits
+		
 		def plan_quality(plan, player):
 			if len(plan) < 1:
 				raise ValueError("Quality is undefined, plan length must be greater than zero")
-			
 			quality = 1.0
 			for node in plan:        
 				stats = node.parent.stats[player]
