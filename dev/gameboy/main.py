@@ -118,6 +118,8 @@ pass
 #for now I know that the cursor is at the right place.
 # so let's apply this action.
 
+
+
 current_state = construct_state(pyboy)
 pyboy.button_press('a')
 pyboy.button_press('right')
