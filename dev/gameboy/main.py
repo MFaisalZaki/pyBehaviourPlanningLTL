@@ -1,7 +1,7 @@
 import os
 
-import gymnasium as gym
-from gymnasium import spaces
+# import gymnasium as gym
+# from gymnasium import spaces
 import numpy as np
 from pyboy import PyBoy
 
@@ -91,18 +91,91 @@ os.makedirs(save_states_path, exist_ok=True)
 
 pass
 
+def construct_state(pyboy):
+    state_predicates = set()
+    for idx, sprite in enumerate(filter(lambda s: s.on_screen, map(lambda i: pyboy.get_sprite(i), range(0, 40)))):
+        state_predicates.add(f'box-at({idx}, {sprite.x}, {sprite.y})')
+    return state_predicates
+
+
 pyboy = PyBoy(rom_path)
+
+# start the game.
+pyboy.tick(600)
+pyboy.button("start")
+pyboy.tick(600)
+
+
+init_state = construct_state(pyboy)
+pass
+
+
+# while pyboy.tick():
+#     pass
+
+# now let's apply an action and keep looping until the action effect is done.
+
+#for now I know that the cursor is at the right place.
+# so let's apply this action.
+
+current_state = construct_state(pyboy)
+pyboy.button_press('a')
+pyboy.button_press('right')
+while True:
+    state_1 = construct_state(pyboy)
+    pyboy.tick(60,False)
+    state_2 = construct_state(pyboy)
+    if state_1 == state_2:
+        break
+
+pyboy.tick(1, True)
+pass
+
+# with open(os.path.join(save_states_path, 'level-1.state'), 'wb') as f:
+#     pyboy.save_state(f)
+# pyboy.stop(False)
+
+# pyboy = PyBoy(rom_path)
 # with open(os.path.join(save_states_path, 'level-1.state'), 'rb') as f:
 #     pyboy.load_state(f)
 # pyboy.tick(60)
+
+
+
 pass
+
+# pyboy.button_press('a')
+
+# We need a successor function that receives a state and an action and returns the next state.
+# Also, we need to define what are our actions would be. 
+# Also, we need to abstract the state representation. I want to have it as FOL predciates.
+# 
+
+
+
+init_state = construct_state(pyboy)
+
+# actions_to_apply = ['a','right']
+actions_to_apply = []#[(pyboy.button_press, 'a'), (pyboy.button_press, 'left')]
+cleared_actions  = []
 while pyboy.tick():
+    if len(actions_to_apply) > 0:
+        action = actions_to_apply.pop(0)
+        action[0](action[1])
+        cleared_actions.append(action[1])
+    else:
+        for b in cleared_actions:
+            pyboy.button_release(b)
     pass
+
+
+
 # save state 
 with open(os.path.join(save_states_path, 'level-1.state'), 'wb') as f:
     pyboy.save_state(f)
-pyboy.stop()
+pyboy.stop(False)
 
+pass
 # Try this plan:
 # Press A and rigth.
 # Press A and left.

@@ -111,6 +111,14 @@
             "program": "${workspaceFolder}/dev/gameboy/main.py",
             "console": "integratedTerminal",
             "justMyCode": false,
+        },
+        {
+            "name": "nes-puzznic",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/dev/nes/main.py",
+            "console": "integratedTerminal",
+            "justMyCode": false,
         }
     ]
 }
