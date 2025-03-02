@@ -6,6 +6,19 @@ import numpy as np
 from pyboy import PyBoy
 
 import io
+from enum import Enum
+
+class Actions(Enum):
+    IDLE = 0
+    LEFT_MOVE_PRESS = 1
+    RIGHT_MOVE_PRESS = 2
+    UP_MOVE_PRESS = 3
+    DOWN_MOVE_PRESS = 4
+    LEFT_HOLD_PRESS = 5
+    RIGHT_HOLD_PRESS = 6
+    UP_HOLD_PRESS = 7
+    DOWN_HOLD_PRESS = 8
+    RELEASE = 9
 
 rom_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'gameboy', 'patched-super-mario.gba')
 rom_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'gameboy', 'puzznic.gb')
@@ -15,81 +28,10 @@ sandbox_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'gameboy'
 os.makedirs(save_states_path, exist_ok=True)
 
 
-
-# matrix_shape = (16, 20)
-
-
-# class GenericPyBoyEnv(gym.Env):
-
-#     def __init__(self, pyboy, debug=False):
-#         super().__init__()
-#         self.pyboy = pyboy
-#         self._fitness=0
-#         self._previous_fitness=0
-#         self.debug = debug
-
-#         if not self.debug:
-#             self.pyboy.set_emulation_speed(0)
-
-#         self.actions = ['','a', 'b', 'left', 'right', 'up', 'down', 'start', 'select']
-
-#         self.action_space = spaces.Discrete(len(self.actions))
-#         self.observation_space = spaces.Box(low=0, high=255, shape=matrix_shape, dtype=np.uint8)
-
-#         self.pyboy.game_wrapper.start_game()
-
-#     def step(self, action):
-#         assert self.action_space.contains(action), "%r (%s) invalid" % (action, type(action))
-
-#         # Move the agent
-#         if action == 0:
-#             pass
-#         else:
-#             self.pyboy.button(self.actions[action])
-
-#         # Consider disabling renderer when not needed to improve speed:
-#         # self.pyboy.tick(1, False)
-#         self.pyboy.tick(1)
-
-#         done = self.pyboy.game_wrapper.game_over
-
-#         self._calculate_fitness()
-#         reward=self._fitness-self._previous_fitness
-
-#         observation=self.pyboy.game_area()
-#         info = {}
-#         truncated = False
-
-#         return observation, reward, done, truncated, info
-
-#     def _calculate_fitness(self):
-#         self._previous_fitness=self._fitness
-
-#         # NOTE: Only some game wrappers will provide a score
-#         # If not, you'll have to investigate how to score the game yourself
-#         self._fitness=self.pyboy.game_wrapper.score
-
-#     def reset(self, **kwargs):
-#         self.pyboy.game_wrapper.reset_game()
-#         self._fitness=0
-#         self._previous_fitness=0
-
-#         observation=self.pyboy.game_area()
-#         info = {}
-#         return observation, info
-
-#     def render(self, mode='human'):
-#         pass
-
-#     def close(self):
-#         self.pyboy.stop()
-
-
-# puzznic_pyboy = GenericPyBoyEnv(PyBoy(rom_path), False)
-
-# obs, info = puzznic_pyboy.reset()
-
 pass
+
+def get_successor_state(pyboy, current_state, actionslist):
+    pass
 
 def construct_state(pyboy):
     state_predicates = set()
@@ -97,40 +39,107 @@ def construct_state(pyboy):
         state_predicates.add(f'box-at({idx}, {sprite.x}, {sprite.y})')
     return state_predicates
 
+def apply_actions(pyboy, actionslist):
+    # TODO: We need to save the state before applying the actions.
+    for action, actionmode_fn in actionslist:
+        actionmode_fn(action)
+    while True:
+        state_1 = construct_state(pyboy)
+        pyboy.tick(60,False)
+        state_2 = construct_state(pyboy)
+        if state_1 == state_2:
+            break
+    pyboy.tick(1, True)
+    return construct_state(pyboy)
 
-pyboy = PyBoy(rom_path)
 
-# start the game.
-pyboy.tick(600)
-pyboy.button("start")
-pyboy.tick(600)
+pyboy = PyBoy(rom_path, sound_volume=0)
 
+while pyboy.tick():
+    if pyboy.memory[0xC048:0xC04B] == [88, 48, 172]: # wait for the start menu
+        pyboy.button("start")
+    if pyboy.memory[0xC000] != 0: # wait for the level to start.
+        break
+
+# Save this state.
+current_state = io.BytesIO()
+current_state.seek(0)
+pyboy.save_state(current_state)
+pyboy.tick(60, True)
+pass
+# Apply the actions.
+apply_actions(pyboy, [('a', pyboy.button_press), ('right', pyboy.button_press)])
+# Copy the new state.
+new_state = io.BytesIO()
+new_state.seek(0)
+pyboy.save_state(new_state)
+pyboy.tick(60, True)
+pass
+# restore the original state.
+current_state.seek(0)
+pyboy.load_state(current_state)
+pyboy.tick(60, True)
+pass
+
+while pyboy.tick():
+    pass
+
+# ('0xc8f9', '0xc0')
+# ('0xc8fa', '0x82')
+# ('0xcaef', '0x92')
+
+# 4C 60 24 10 4C 68 26 10 1C 14 44 00 1C 1C 46 00 2C 14 48
+# 4C 6C 24 10 4C 74 26 10 1C 14 44 00 1C 1C 46 00 2C 14 48
+# 4C 60 24 10 4C 68 26 10 1C 14 44 00 1C 1C 46 00 2C 14 48
+# 4C 60 24 10 4C 68 26 10 1C 14 44 00 1C 1C 46 00 00 14 48
+# 70 6C 24 10 70 74 26 10 1C 14 44 00 1C 1C 46 00 00 14 48
+
+
+# 70 60 24 10 70 68 26 10 1C 14 2C 00 1C 1C 2E 00 2C 14 48
+
+# 4C 60 24 10 4C 68 26 10 1C 14 2C 00 1C 1C 2E 00 2C 14 30
+# 70 6C 24 10 70 74 26 10 1C 14 30 00 1C 1C 32 00 00 14 30
+
+# 64 84 24 10 64 8C 26 10 1C 14 40 00 1C 1C 42 00 2C 14 44
+
+# 88 60 24 10 88 68 26 10 1C 14 40 00 1C 1C 42 00 2C 14 44
+# 70 6C 24 10 70 74 26 10 1C 14 40 00 1C 1C 42 00 2C 14 44
+
+pass
+
+# [36, 38, 68, 70, 72, 74, 172]
+# [36, 38, 68, 70, 72, 74, 172]
+
+
+# # start the game.
+# pyboy.tick(600, False)
+# 
+# pyboy.tick(600, True)
+
+
+pass
+
+while pyboy.tick():
+    print(pyboy.memory[0xFE48])
+
+addr_value = [(hex(addr).upper(), pyboy.memory[addr]) for addr in range(0xC000, 0xDFF1)]
+
+    
+
+
+
+
+
+
+
+# new_state = apply_actions(pyboy, [('a', pyboy.button_press), ('right', pyboy.button_press)])
 
 init_state = construct_state(pyboy)
 pass
 
 
-# while pyboy.tick():
-#     pass
-
-# now let's apply an action and keep looping until the action effect is done.
-
-#for now I know that the cursor is at the right place.
-# so let's apply this action.
 
 
-
-current_state = construct_state(pyboy)
-pyboy.button_press('a')
-pyboy.button_press('right')
-while True:
-    state_1 = construct_state(pyboy)
-    pyboy.tick(60,False)
-    state_2 = construct_state(pyboy)
-    if state_1 == state_2:
-        break
-
-pyboy.tick(1, True)
 pass
 
 # with open(os.path.join(save_states_path, 'level-1.state'), 'wb') as f:
