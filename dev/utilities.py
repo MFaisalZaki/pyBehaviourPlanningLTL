@@ -22,12 +22,10 @@ def get_error_file(args, expdetails):
     return os.path.join(args.dump_dir, 'errors', f"{args.tag}_{args.env}_{args.index}_{args.k_plans}_{'_'.join(map(lambda d:d[0], expdetails['behaviour-count-dim']))}.txt")
 
 def read_planner_details(args, env):
-    from behaviour_planning_simulators.tree_search.fbi.planner.utilities import IWKPlanner, AStarPlanner, GreedyPlanner
+    from behaviour_planning_simulators.tree_search.fbi.planner.utilities import IWiPlanner
     plannermap = {
-        "astar": AStarPlanner,
-        "greedy": GreedyPlanner,
-        "iwk": IWKPlanner,
-        "topk-iw": IWKPlanner
+        "iwk": IWiPlanner,
+        "topk-iw": IWiPlanner
     }
     import json
     with open(args.planner_details, 'r') as f:

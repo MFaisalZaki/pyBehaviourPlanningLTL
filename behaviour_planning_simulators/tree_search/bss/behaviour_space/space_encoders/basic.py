@@ -32,9 +32,8 @@ class BehaviourSpaceTreeSearch:
     def infer_behaviour(self, plan):
         s, _ = self.env.reset()
         ltl_trace = [self.extract_trace(0, [], s)]
-        for t, action in enumerate(plan):
-            s = self.__apply_action__(s, action)
-            ltl_trace.append(self.extract_trace(t, [], s))
+        for t, state in list(enumerate(self.env.simulate(plan)))[1:]:
+            ltl_trace.append(self.extract_trace(t, [], state))
         return self.extract_behaviour(plan, ltl_trace)
     
     def get_dimensions_domains(self):

@@ -5,9 +5,6 @@ from copy import deepcopy
 
 from flloat.parser.ltlf import LTLfParser
 
-from .utilities import AStarPlanner, GreedyPlanner, IWKPlanner, simulate_plan, check_goal
-
-
 class ForbidMode(Enum):
     BEHAVIOUR = 1
     PLAN      = 2
@@ -89,18 +86,7 @@ class ForbidBehaviourIterativeTreeSearch:
         return self.bspace.extract_trace(t, states_trace, actions_list)
         
     def validate(self, plan):
-        init_state, _ = self.env.reset()
-        return check_goal(simulate_plan(self.env, plan)[-1], init_state.goal)
-    
-    def update(self, plans):
-        # Make sure that we did not get a repeated plan.
-        for plan, behaviour in plans:
-            planstr = '->'.join(map(str,plan))
-            if planstr in self.diverse_plans_actions_sequence:
-                self.log_msg.append('Repeated plan generated.')
-                return
-            self.diverse_plans_actions_sequence.add(planstr)
-            self.diverse_plans.append((plan, str(behaviour)))
+        return self.env.validate(plan)
     
     def logs(self):
         ret_logs = {}

@@ -6,40 +6,76 @@ from dataclasses import dataclass, field
 from typing import Any, Dict, List, Tuple
 from heapq import heappop, heappush
 from tqdm import tqdm
-from pddlgym.core import get_successor_states
-from pddlgym.structs import Literal, LiteralConjunction
-from pddlgym.prolog_interface import PrologInterface
 from flloat.parser.ltlf import LTLfParser
 
-def check_goal(state, goal):
-	if isinstance(goal, Literal):
-		if goal.is_negative and goal.positive in state.literals:
-			return False
-		if not goal.is_negative and goal not in state.literals:
-			return False
-		return True
-	if isinstance(goal, LiteralConjunction):
-		return all(check_goal(state, lit) for lit in goal.literals)
-	prolog_interface = PrologInterface(state.literals, goal,
-		max_assignment_count=2,
-		allow_redundant_variables=True)
-	assignments = prolog_interface.run()
-	return len(assignments) > 0
+class IWiPlanner:
+	def __init__(self, env):
+		self.env = env
+		self.i   = None
+		self.root_node = None
 
-def apply_action(state, action, env):
-	next_state = get_successor_states(state, action, env.env.domain)
-	if isinstance(next_state, list): return next_state.pop()
-	elif isinstance(next_state, frozenset): return list(next_state).pop()
-	else: return next_state
+	def plan(self, prune_node=lambda ltl: False, factor_state=lambda t, state_trace, actions_list: {}, get_k_solutions=1, incremental_mode=False):
+		_serach_mode = self.__k_loop_incremental__ if incremental_mode else self.__k_loop_once__
+		return _serach_mode(prune_node, factor_state, get_k_solutions)
 
-def simulate_plan(env, plan):
-	state, info = env.reset()
-	ret_states = [state]
-	for action in plan:
-		state = apply_action(state, action, env)
-		ret_states.append(state)
-	return ret_states
+	def __k_loop_once__(self, prune_node, factor_state, get_k_solutions):
+		if self.i is None:
+			# for i in range(1 if self.i is None else self.i, 1000):
+			for i in range(1, 1000):
+				solutions = self.__bfs__(i, prune_node, factor_state, get_k_solutions)
+				if len(solutions) > 0: 
+					self.i = i if self.i is None else self.i
+					return solutions
+		return self.__bfs__(self.i, prune_node, factor_state, get_k_solutions)
 
+	def __k_loop_incremental__(self, prune_node, factor_state, get_k_solutions):
+		for i in range(1 if self.i is None else self.i, 1000):
+			solutions = self.__bfs__(i, prune_node, factor_state, get_k_solutions)
+			if len(solutions) > 0: 
+				self.i = i if self.i is None else self.i
+				return solutions
+		return []
+
+	def __bfs__(self, i, prune_node, factor_state, get_k_solutions):
+		# A bfs state will be a tuple of the state and the action that led to that state.
+		queue = []
+		collected_solutions = []
+		visited = set()
+		init_state, info = self.env.reset()
+		self.root_node = TreeNode(state=init_state.literals)
+		queue.append(([init_state], [], [], init_state.literals))
+		while (len(queue) > 0):
+			state_trace, action_trace, ltl_trace, literals_history = queue.pop(0)
+			state = state_trace[0]
+			if state.literals in visited: continue
+			visited.add(state.literals)
+			
+			# First locate the node in the tree.
+			node = self.root_node
+			for a in action_trace:
+				assert a in node.all_child_nodes.keys(), 'This should not happen.'
+				node = node.all_child_nodes[a]
+			
+			# if check_goal(state, init_state.goal): 
+			if self.env.is_goal(state):
+				collected_solutions.append(action_trace)
+				if (len(collected_solutions) >= get_k_solutions): break
+			
+			# for action, successor_state in [(a, apply_action(state, a, self.env)) for a in sorted(self.env.env.action_space.all_ground_literals(state), key=str)]:
+			for action, successor_state in self.env.successors(state):
+				node.all_child_nodes[action] = TreeNode(state=successor_state.literals, action=action)
+				successor_state_trace  = [successor_state] + state_trace
+				successor_action_trace = action_trace + [action]
+				successor_ltl_trace    = ltl_trace + [factor_state(len(state_trace), successor_action_trace, successor_state)] #[self.bspace.extract_trace(len(state_trace), successor_action_trace, successor_state)]
+				# Novelty pruning.
+				if len(frozenset(successor_state.literals) - literals_history) == i: 
+					node.after_novelty_pruning_child_nodes[action] = TreeNode(state=successor_state.literals, action=action)
+					continue
+				# Behaviour pruning.
+				if prune_node(successor_ltl_trace): continue
+				queue.append((successor_state_trace, successor_action_trace, successor_ltl_trace, frozenset.union(frozenset(successor_state.literals), literals_history)))
+		return collected_solutions
+	
 @dataclass()
 class TreeNode:
 	state: object  = None
@@ -112,73 +148,6 @@ class GreedyPlanner(TreeSearchPlanner):
 	def __init__(self, env, bspace):
 		super().__init__(env, GoalCountHeuristic(env), False)
 
-class IWKPlanner:
-	def __init__(self, env):
-		self.env = env
-		self.i   = None
-		self.root_node = None
-
-	# def search(self, behaviour, plans, get_k_solutions=None):
-	def plan(self, prune_node=lambda ltl: False, factor_state=lambda t, state_trace, actions_list: {}, get_k_solutions=1, incremental_mode=False):
-		_serach_mode = self.__k_loop_incremental__ if incremental_mode else self.__k_loop_once__
-		return _serach_mode(prune_node, factor_state, get_k_solutions)
-
-	def __k_loop_once__(self, prune_node, factor_state, get_k_solutions):
-		if self.i is None:
-			# for i in range(1 if self.i is None else self.i, 1000):
-			for i in range(1, 1000):
-				solutions = self.__search_k__(i, prune_node, factor_state, get_k_solutions)
-				if len(solutions) > 0: 
-					self.i = i if self.i is None else self.i
-					return solutions
-		return self.__search_k__(self.i, prune_node, factor_state, get_k_solutions)
-
-	def __k_loop_incremental__(self, prune_node, factor_state, get_k_solutions):
-		for i in range(1 if self.i is None else self.i, 1000):
-			solutions = self.__search_k__(i, prune_node, factor_state, get_k_solutions)
-			if len(solutions) > 0: 
-				self.i = i if self.i is None else self.i
-				return solutions
-		return []
-
-	def __search_k__(self, i, prune_node, factor_state, get_k_solutions):
-		# A bfs state will be a tuple of the state and the action that led to that state.
-		queue = []
-		collected_solutions = []
-		visited = set()
-		init_state, info = self.env.reset()
-		self.root_node = TreeNode(state=init_state.literals)
-		queue.append(([init_state], [], [], init_state.literals))
-		while (len(queue) > 0):
-			state_trace, action_trace, ltl_trace, literals_history = queue.pop(0)
-			state = state_trace[0]
-			if state.literals in visited: continue
-			visited.add(state.literals)
-			
-			# First locate the node in the tree.
-			node = self.root_node
-			for a in action_trace:
-				assert a in node.all_child_nodes.keys(), 'This should not happen.'
-				node = node.all_child_nodes[a]
-			
-			if check_goal(state, init_state.goal): 
-				collected_solutions.append(action_trace)
-				if (len(collected_solutions) >= get_k_solutions): break
-			
-			for action, successor_state in [(a, apply_action(state, a, self.env)) for a in sorted(self.env.env.action_space.all_ground_literals(state), key=str)]:
-				node.all_child_nodes[action] = TreeNode(state=successor_state.literals, action=action)
-				successor_state_trace  = [successor_state] + state_trace
-				successor_action_trace = action_trace + [action]
-				successor_ltl_trace    = ltl_trace + [factor_state(len(state_trace), successor_action_trace, successor_state)] #[self.bspace.extract_trace(len(state_trace), successor_action_trace, successor_state)]
-				# Novelty pruning.
-				if len(frozenset(successor_state.literals) - literals_history) == i: 
-					node.after_novelty_pruning_child_nodes[action] = TreeNode(state=successor_state.literals, action=action)
-					continue
-				# Behaviour pruning.
-				if prune_node(successor_ltl_trace): continue
-				queue.append((successor_state_trace, successor_action_trace, successor_ltl_trace, frozenset.union(frozenset(successor_state.literals), literals_history)))
-		return collected_solutions
-	
 
 class PQueue:
 	"""

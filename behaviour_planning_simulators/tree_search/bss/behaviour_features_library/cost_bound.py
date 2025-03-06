@@ -1,6 +1,5 @@
 
 from behaviour_planning_simulators.tree_search.bss.behaviour_features_library.base import DimensionConstructorTreeSearch
-from behaviour_planning_simulators.tree_search.fbi.planner.utilities import check_goal
 
 class CostBoundTreeSearch(DimensionConstructorTreeSearch):
     def __init__(self, additional_infomation:int):
@@ -12,7 +11,7 @@ class CostBoundTreeSearch(DimensionConstructorTreeSearch):
         cost_state_ltl = {}
         cost_state_ltl[f"{self.cost_is_str_prefix}_{self.upper_cost_bound}"] = len(action_trace) >= self.upper_cost_bound
         cost_state_ltl[f"{self.cost_is_str_prefix}_{len(action_trace)}"]     = True #len(action_trace) != 0
-        cost_state_ltl[f"{self.plan_found_str}"]                             = check_goal(states_trace, self.init_state.goal)
+        cost_state_ltl[f"{self.plan_found_str}"]                             = self.env.is_goal(states_trace)
         return cost_state_ltl
 
     def extract_behaviour_ltl(self, action_trace, ltl_trace):

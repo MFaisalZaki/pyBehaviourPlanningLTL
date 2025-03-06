@@ -11,7 +11,9 @@ from behaviour_planning_simulators.tree_search.shortcuts import ResourcesTreeSea
 from behaviour_planning_simulators.tree_search.shortcuts import BehaviourSpaceTreeSearch
 from behaviour_planning_simulators.tree_search.shortcuts import ForbidBehaviourIterativeTreeSearch
 from behaviour_planning_simulators.tree_search.shortcuts import BehaviourCountTreeSearch
-from behaviour_planning_simulators.tree_search.fbi.planner.utilities import IWKPlanner
+from behaviour_planning_simulators.tree_search.fbi.planner.utilities import IWiPlanner
+
+from planiverse.simulator.simulator import Simulator
 
 from utilities import create_parser, read_planner_details, get_dump_file, get_profile_file, get_error_file
 
@@ -81,6 +83,8 @@ def run(args, expdetails) -> dict:
     env.env.seed(0)
     initstate, _ = env.reset()
 
+    env = Simulator(env)
+
     planner, planner_details = read_planner_details(args, env)
 
     start_time = time.time()
@@ -91,11 +95,11 @@ def run(args, expdetails) -> dict:
             plans   = planner.plan(args.k_plans)
         case 'topk-iw':
             dims = []
-            planner = IWKPlanner(deepcopy(env))
+            planner = IWiPlanner(deepcopy(env))
             plans = planner.plan(get_k_solutions=args.k_plans)
         case 'iw-pre-gen':
             dims = []
-            planner = IWKPlanner(deepcopy(env))
+            planner = IWiPlanner(deepcopy(env))
             #contruct the tree.
             planner.plan(get_k_solutions=args.k_plans)
             plans = []

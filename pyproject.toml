@@ -18,6 +18,7 @@ tqdm = "^4.66.5"
 pylogics = "^0.2.1"
 pyboy = "^2.5.1"
 gymnasium = "^1.1.0"
+planiverse = {git = "https://github.com/MFaisalZaki/Planiverse.git"}
 
 [build-system]
 requires = ["poetry-core"]
