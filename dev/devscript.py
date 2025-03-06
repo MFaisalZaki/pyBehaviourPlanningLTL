@@ -14,6 +14,7 @@ from behaviour_planning_simulators.tree_search.shortcuts import BehaviourCountTr
 from behaviour_planning_simulators.tree_search.fbi.planner.utilities import IWiPlanner
 
 from planiverse.simulator.simulator import Simulator
+from planiverse.problems.retro_games.puzznic import PuzznicGame
 
 from utilities import create_parser, read_planner_details, get_dump_file, get_profile_file, get_error_file
 
@@ -78,10 +79,14 @@ def get_resources_env(envname, env):
 def run(args, expdetails) -> dict:
     envname = args.env
 
+    # This is how to use the pddlgym.
     env = pddlgym.make(envname)
     env.env.fix_problem_index(args.index)
     env.env.seed(0)
     initstate, _ = env.reset()
+
+    # this is how puzznic is used.
+    env = PuzznicGame("""######\n#12c0#\n###00#\n#0000#\n#2001#\n##21##\n######""")
 
     env = Simulator(env)
 
