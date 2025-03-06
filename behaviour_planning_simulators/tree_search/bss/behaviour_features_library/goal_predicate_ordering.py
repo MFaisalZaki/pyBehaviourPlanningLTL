@@ -4,7 +4,7 @@ from behaviour_planning_simulators.tree_search.bss.behaviour_features_library.ba
 class GoalPredicateOrderingTreeSearch(DimensionConstructorTreeSearch):
     def __init__(self, additional_information):
         super().__init__("GoalOrderingPredicatesDimensionTreeSearch", additional_information)
-        self.goal_predicates = list(map(lambda g:(g, self.__rename__(g._str)), self.init_state.goal.literals))
+        self.goal_predicates = list(map(lambda g:(g, self.__rename__(g._str)), self.env.goal().literals))
         self.initial_values = self.extract_ltl(None, [], self.init_state)
         
     def __rename__(self, predicate):

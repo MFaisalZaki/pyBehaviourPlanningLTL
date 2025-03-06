@@ -73,6 +73,7 @@ class IWiPlanner:
 					continue
 				# Behaviour pruning.
 				if prune_node(successor_ltl_trace): continue
+				if self.env.is_terminal(successor_state): continue
 				queue.append((successor_state_trace, successor_action_trace, successor_ltl_trace, frozenset.union(frozenset(successor_state.literals), literals_history)))
 		return collected_solutions
 	
