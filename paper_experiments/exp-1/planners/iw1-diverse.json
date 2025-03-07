@@ -2,8 +2,6 @@
     "planner": "iwk",
     "tag": "iwk1-diverse",
     "dims": [
-        ["GoalPredicateOrderingTreeSearch", "{'env':env}"],
-        ["CostBoundTreeSearch", "{'upper_cost_bound':50, 'env':env}"],
-        ["ResourcesTreeSearch", "{'resourceslist': get_resources_env(envname, env), 'env':env}"]
+        ["CostBoundTreeSearch", "{'upper_cost_bound':50, 'env':env}"]
     ]
 }
