@@ -17,6 +17,7 @@ from planiverse.simulator.simulator import Simulator
 from planiverse.problems.retro_games.puzznic import PuzznicGame
 
 from utilities import create_parser, read_planner_details, get_dump_file, get_profile_file, get_error_file
+from other_dims import ScoreTreeSearch
 
 def get_resources_env(envname, env):
 
