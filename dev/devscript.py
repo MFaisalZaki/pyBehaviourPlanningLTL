@@ -87,8 +87,8 @@ def run(args, expdetails) -> dict:
     initstate, _ = env.reset()
 
     # this is how puzznic is used.
-    env = PuzznicGame("""######\n#12c0#\n###00#\n#0000#\n#2001#\n##21##\n######""")
-
+    # env = PuzznicGame("""######\n#12c0#\n###00#\n#0000#\n#2001#\n##21##\n######""")
+    env = PuzznicGame("""#######\n#  c ##\n#  1  #\n#  2  #\n# 13  #\n# 24  #\n#243 3#\n#######""")
     env = Simulator(env)
 
     planner, planner_details = read_planner_details(args, env)
