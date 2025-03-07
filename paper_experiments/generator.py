@@ -22,6 +22,8 @@ def get_planners(dir):
     ret_planners = []
     for plannerfile in os.listdir(os.path.join(dir, 'planners')):
         file = os.path.join(dir, 'planners', plannerfile)
+        if not os.path.isfile(file): continue
+        if not file.endswith('.json'): continue
         with open(file, 'r') as f:
             plannerdata = json.load(f)
             ret_planners.append((plannerdata['tag'], plannerdata, file))
