@@ -16,79 +16,24 @@ from behaviour_planning_simulators.tree_search.fbi.planner.utilities import IWiP
 from planiverse.simulator.simulator import Simulator
 from planiverse.problems.retro_games.puzznic import PuzznicGame
 
-from utilities import create_parser, read_planner_details, get_dump_file, get_profile_file, get_error_file
+from utilities import create_parser, read_planner_details, get_dump_file, get_profile_file, get_error_file, get_resources_env
 from other_dims import ScoreTreeSearch
-
-def get_resources_env(envname, env):
-
-    env_object_map = {
-        "PDDLEnvGripper-v0": {
-            "objects": [
-                "right:default",
-                "left:default"
-            ]
-        },
-        "PDDLEnvEasygripper-v0": {
-            "objects": [
-                "left:gripper",
-                "right:gripper"
-            ]
-        },
-        "PDDLEnvDepot-v0": {
-            "objects": [
-                "truck1:truck",
-                "truck0:truck"
-            ]
-        },
-        "PDDLEnvBaking-v0": {
-            "objects": [
-                "oven-0:oven",
-                "oven-1:oven"
-            ]
-        },
-        "PDDLEnvTravel-v0": {
-            "objects": [
-                "car-3:car",
-                "car-1:car",
-                "plane-1:plane",
-                "plane-6:plane",
-                "plane-2:plane",
-                "plane-3:plane",
-                "plane-7:plane",
-                "plane-0:plane",
-                "plane-5:plane",
-                "car-2:car",
-                "plane-4:plane",
-                "plane-8:plane"
-            ]
-        },
-        "PDDLEnvMeetpass-v0": {
-            "objects": [
-                "train1:default",
-                "train2:default"
-            ]
-        }
-    }
-    # return []
-    if envname not in env_object_map: return []
-    # reset the env and get the objects inside this env.
-    init_state, _ = env.reset()
-    return list(filter(lambda o: str(o) in env_object_map[envname]["objects"], init_state.objects))
-
 
 
 def run(args, expdetails) -> dict:
     envname = args.env
 
-    # This is how to use the pddlgym.
-    env = pddlgym.make(envname)
-    env.env.fix_problem_index(args.index)
-    env.env.seed(0)
-    initstate, _ = env.reset()
+    if envname in ['puzznic']:
+        env = PuzznicGame()
+        env.fix_index(args.index)
+        _, _ = env.reset()
+    else:
+        # This is how to use the pddlgym.
+        env = pddlgym.make(envname)
+        env.env.fix_problem_index(args.index)
+        env.env.seed(0)
+        initstate, _ = env.reset()
 
-    # this is how puzznic is used.
-    # env = PuzznicGame("""######\n#12c0#\n###00#\n#0000#\n#2001#\n##21##\n######""")
-    env = PuzznicGame("""#######\n#  c ##\n#  1  #\n#  2  #\n# 13  #\n# 24  #\n#243 3#\n#######""")
     env = Simulator(env)
 
     planner, planner_details = read_planner_details(args, env)

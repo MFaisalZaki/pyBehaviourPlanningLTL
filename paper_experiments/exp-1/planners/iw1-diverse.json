@@ -2,6 +2,7 @@
     "planner": "iwk",
     "tag": "iwk1-diverse",
     "dims": [
+        ["CostBoundTreeSearch", "{'upper_cost_bound':50, 'env':env}"],
         ["ScoreTreeSearch", "{'env':env}"]
     ]
 }
