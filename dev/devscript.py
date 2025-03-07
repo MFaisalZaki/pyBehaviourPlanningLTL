@@ -11,7 +11,7 @@ from behaviour_planning_simulators.tree_search.shortcuts import ResourcesTreeSea
 from behaviour_planning_simulators.tree_search.shortcuts import BehaviourSpaceTreeSearch
 from behaviour_planning_simulators.tree_search.shortcuts import ForbidBehaviourIterativeTreeSearch
 from behaviour_planning_simulators.tree_search.shortcuts import BehaviourCountTreeSearch
-from behaviour_planning_simulators.tree_search.fbi.planner.utilities import IWiPlanner
+from behaviour_planning_simulators.tree_search.fbi.planner.utilities import IWiPlanner, MonteCarlo
 
 from planiverse.simulator.simulator import Simulator
 from planiverse.problems.retro_games.puzznic import PuzznicGame
@@ -36,6 +36,12 @@ def run(args, expdetails) -> dict:
 
     env = Simulator(env)
 
+    # let's try the mcts.
+    # planner = MonteCarlo(deepcopy(env))
+    # planner.simulate(10000)
+    # planner.extract_plans(diversity=0.3, k=1000)
+    
+    
     planner, planner_details = read_planner_details(args, env)
 
     start_time = time.time()

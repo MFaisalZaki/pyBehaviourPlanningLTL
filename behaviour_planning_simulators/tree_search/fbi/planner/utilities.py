@@ -204,37 +204,21 @@ class MonteCarlo:
 		self.env = env
 		init_state, _ = self.env.reset()
 		# Wrap the self.root_node in a MCTSNode object.
-		self.root_node = MCTSNode(state=init_state, num_players=1,  untried_moves=list(env.env.action_space.all_ground_literals(init_state)))
-		self.goal = self.root_node.state.goal
+		self.root_node = MCTSNode(state=init_state, num_players=1,  untried_moves=env.get_actions())
 		# Make those parameterised later.
 		self.use_heuristic = False
 		self.rollout_depth_limit = 5
-
-	def __check_goal__(self, state):
-		if isinstance(self.goal, Literal):
-			if self.goal.is_negative and self.goal.positive in state.literals:
-				return False
-			if not self.goal.is_negative and self.goal not in state.literals:
-				return False
-			return True
-		if isinstance(self.goal, LiteralConjunction):
-			return all(check_goal(state, lit) for lit in self.goal.literals)
-		prolog_interface = PrologInterface(state.literals, self.goal,
-			max_assignment_count=2,
-			allow_redundant_variables=True)
-		assignments = prolog_interface.run()
-		return len(assignments) > 0
 		
 	def simulate(self, expansion_count = 1):
 		for _ in tqdm(range(expansion_count), disable=False, leave=False):
 			
 			# Select
 			node = self.root_node
-			while node.child_nodes and not node.untried_moves and not self.__check_goal__(node.state):
+			while node.child_nodes and not node.untried_moves and not node.state.is_goal():
 				node = self.select_child(node, self.__selector__ucb1_value__)
 			
 			# Expand
-			if not self.__check_goal__(node.state):
+			if not node.state.is_goal():
 				node = self.expand_node(node)
 
 			# Simulate
@@ -263,14 +247,14 @@ class MonteCarlo:
 		pass
 
 	def expand_node(self, node):
-		if not node.untried_moves or self.__check_goal__(node.state):
+		if not node.untried_moves or node.state.is_goal():
 			raise ValueError("Cannot expand fully-expanded or terminal node " + f"(node.untried_moves = {node.untried_moves})")
 		action = self.__pop_random__(node.untried_moves)
 		# child_state = list(get_successor_states(node.state, action, self.env.env.domain)).pop()
-		child_state = apply_action(node.state, action, self.env)
+		child_state = self.env.simulator._compute_successor_state_(node.state, action) #apply_action(node.state, action, self.env)
 		parent_rewards = node.cumulative_rewards or 0
 		rewards = parent_rewards + self.__reward__(child_state)
-		untried_actions = list(self.env.env.action_space.all_ground_literals(child_state))
+		untried_actions = self.env.get_actions()
 		child_node = MCTSNode(child_state, actions=action, parent=node, 
 			untried_moves=untried_actions, num_players=1, 
 			cumulative_rewards=rewards)
@@ -281,14 +265,14 @@ class MonteCarlo:
 		state = node.state   
 		cumulative_rewards = node.cumulative_rewards
 		depth = 0
-		while not self.__check_goal__(state) and depth < depth_limit:
+		while not state.is_goal() and depth < depth_limit:
 			action = self.rollout_policy(state)
 			# state = list(get_successor_states(state, action, self.env.env.domain)).pop()
-			state = apply_action(state, action, self.env)
+			state = self.env.simulator._compute_successor_state_(state, action) #apply_action(state, action, self.env)
 			cumulative_rewards = cumulative_rewards + self.__reward__(state)
 			depth += 1
 		
-		if self.__check_goal__(state):
+		if state.is_goal(): 
 			return self.__implicit_results__(cumulative_rewards)
 		elif use_heuristic:
 			try:
@@ -300,7 +284,7 @@ class MonteCarlo:
 
 	def rollout_policy(self, state):
 		# get all possible actions from the state and then select one randomly.
-		return self.__pop_random__(list(self.env.env.action_space.all_ground_literals(state)))
+		return self.__pop_random__(self.env.get_actions())
 
 	def backpropagate(self, node, player_results):
 		while node:
@@ -336,9 +320,7 @@ class MonteCarlo:
 		return x.pop()
 	
 	def __reward__(self, state):
-		if self.__check_goal__(state):
-			pass
-		return 100 if self.__check_goal__(state) else -1
+		return 100 if state.is_goal() else -1
 	
 	def __implicit_results__(self, cumulative_rewards, award_draws=False):
 		max_reward = max(cumulative_rewards)
@@ -346,7 +328,6 @@ class MonteCarlo:
 		max_reward_score = 1 if max_reward_count == 1 else 0.5 if award_draws else 0
 		return [max_reward_score if r == max_reward else 0 for r in cumulative_rewards]
 	
-
 	def extract_plans(self, quality=0.7, k=None, diversity=0.0, player=0, as_nodes=False):
 		
 		def action_value(action, stats):
