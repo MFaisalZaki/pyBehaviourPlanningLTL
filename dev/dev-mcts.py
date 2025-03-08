@@ -2,7 +2,7 @@
 from planiverse.simulator.simulator import Simulator
 from planiverse.problems.retro_games.puzznic import PuzznicGame
 
-from ext_mcts import mcts, extract_plans
+from ext_mcts import mcts, extract_plans, BFS
 
 def done(player, state):
     return state.is_goal()
@@ -39,8 +39,9 @@ setattr(env, 'player_ids', range(0,1))
 setattr(env, 'reward', reward)
 setattr(env, 'heuristics', heuristics)
 
-root_node = mcts(model=env, iterations=10000, rollout_depth_limit=10)
+# root_node = mcts(model=env, iterations=10000, rollout_depth_limit=10)
 # TODO: Construct the tree using BFS.
 
+root_node = BFS(env, 1000)
 diverse_plans = extract_plans(root_node, k=10, quality=0.0, diversity=0.1)
 pass

@@ -405,6 +405,7 @@ def extract_plans(root_node, quality=0.7, k=None, diversity=0.0, player=0, as_no
         expanded = False
 
         for child in node.child_nodes.values():
+        # for child, child_node in node.child_nodes.items():
             new_plan = plan + [child]
             new_plan_quality = plan_quality(new_plan, player)
             if new_plan_quality >= quality:                
@@ -561,3 +562,46 @@ def generate_mcts_graph(root_node, env=None, player=0, path=None, selected_nodes
         graph.draw(path, prog=layout)
 
     return graph
+
+
+from behaviour_planning_simulators.tree_search.fbi.planner.utilities import TreeNode
+
+def BFS(env, depth):
+    # A bfs state will be a tuple of the state and the action that led to that state.
+    queue = []
+    collected_solutions = []
+    visited = set()
+    init_state, info = env.reset()
+    root_node = TreeNode(state=init_state.literals)
+    queue.append(([init_state], []))
+    
+    while (len(queue) > 0):
+        state_trace, action_trace = queue.pop(0)
+
+        if len(action_trace) >= depth: continue
+
+        state = state_trace[0]
+        if state.literals in visited: continue
+        visited.add(state.literals)
+        
+        # First locate the node in the tree.
+        node = root_node
+        for a in action_trace:
+            assert a in node.child_nodes.keys(), 'This should not happen.'
+            node = node.child_nodes[a]
+        
+        # if check_goal(state, init_state.goal): 
+        if env.is_goal(state):
+            collected_solutions.append(action_trace)
+            # if (len(collected_solutions) >= get_k_solutions): break
+        
+        # for action, successor_state in [(a, apply_action(state, a, self.env)) for a in sorted(self.env.env.action_space.all_ground_literals(state), key=str)]:
+        for action, successor_state in env.successors(state):
+            node.child_nodes[action] = TreeNode(state=successor_state.literals, action=action)
+            successor_state_trace  = [successor_state] + state_trace
+            successor_action_trace = action_trace + [action]
+            if env.is_terminal(successor_state): continue
+            queue.append((successor_state_trace, successor_action_trace))
+    return root_node
+
+
