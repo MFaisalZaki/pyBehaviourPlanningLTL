@@ -36,16 +36,12 @@ def run(args, expdetails) -> dict:
 
     env = Simulator(env)
 
-    # let's try the mcts.
-    # planner = MonteCarlo(deepcopy(env))
-    # planner.simulate(10000)
-    # planner.extract_plans(diversity=0.3, k=1000)
-    
-    
     planner, planner_details = read_planner_details(args, env)
 
     start_time = time.time()
-    match planner_details['planner']:
+    # match planner_details['planner']:
+    # let's try the mcts.
+    match 'mcts-pre-gen':
         case 'iwk':
             dims = [eval(d[0])(eval(d[1], {'env': deepcopy(env), 'envname': envname, 'get_resources_env': get_resources_env})) for d in planner_details['dims']]
             planner = ForbidBehaviourIterativeTreeSearch(deepcopy(env), planner, BehaviourSpaceTreeSearch(deepcopy(env), dims))
@@ -54,11 +50,13 @@ def run(args, expdetails) -> dict:
             dims = []
             planner = IWiPlanner(deepcopy(env))
             plans = planner.plan(get_k_solutions=args.k_plans)
-        case 'iw-pre-gen':
+        case 'mcts-pre-gen':
             dims = []
-            planner = IWiPlanner(deepcopy(env))
-            #contruct the tree.
-            planner.plan(get_k_solutions=args.k_plans)
+    
+            planner = MonteCarlo(deepcopy(env))
+            planner.simulate(1000)
+            planner.extract_plans(diversity=0.3, k=100)
+            
             plans = []
         case _:
             raise ValueError(f"Unknown planner tag: {planner_details['tag']}")

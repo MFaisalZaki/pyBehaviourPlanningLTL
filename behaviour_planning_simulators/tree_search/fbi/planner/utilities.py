@@ -320,7 +320,10 @@ class MonteCarlo:
 		return x.pop()
 	
 	def __reward__(self, state):
-		return 100 if state.is_goal() else -1
+		# lets compare if the curosr has changed a box position. If yes then return a +5 reward, 100 for a goal state, -1 for all other states.
+		if state.grid == state.prev_grid: return -1
+		if state.is_goal(): return 100
+		return 5
 	
 	def __implicit_results__(self, cumulative_rewards, award_draws=False):
 		max_reward = max(cumulative_rewards)
