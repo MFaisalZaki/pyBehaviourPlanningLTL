@@ -69,10 +69,8 @@ def read_results(directory):
             # parse the json
             data = json.load(f)
             if not data['env'] in ret_results: ret_results[data['env']] = defaultdict(dict)
-            for k in k_range:
-                if not k in ret_results[data['env']]: ret_results[data['env']][k] = defaultdict(dict)
-                if not data['tag'] in ret_results[data['env']][k]: 
-                    ret_results[data['env']][k][data['tag']] = compute_bc(data['plan'], k)
+            if not data['index'] in ret_results[data['env']]: ret_results[data['env']][data['index']] = defaultdict(dict)
+            ret_results[data['env']][data['index']][data['tag']] = len(set(map(lambda b: b[-1], data['plan'])))
     return ret_results
 
 
@@ -82,14 +80,28 @@ os.makedirs(dumpresultsdir, exist_ok=True)
 
 results = read_results(resultsdir)
 
-k_coverage = compute_coverage(results)
-# dump coverage to csv file
-with open(os.path.join(dumpresultsdir, 'coverage.csv'), 'w') as f:
-    f.write(k_coverage)
+# serialse the results.
+diverse_planner = []
+for game, game_results in results.items():
+    for level, level_results in game_results.items():
+        if len(level_results) < 2: continue
+        for planner, planner_results in level_results.items():
+            diverse_planner.append((game, level+1, planner, planner_results))
+diverse_planner = sorted(diverse_planner, key=lambda o:o[1])
 
-behaviour_count = compute_behaviour_count(results)
-with open(os.path.join(dumpresultsdir, 'behaviour_count.csv'), 'w') as f:
-    f.write(behaviour_count)
+with open(os.path.join(dumpresultsdir, 'scores.csv'), 'w') as f:
+    f.write('\n'.join(['game,level,planner,solutions'] + [','.join(map(str, entry)) for entry in diverse_planner]))
+    
+pass
+
+# k_coverage = compute_coverage(results)
+# # dump coverage to csv file
+# with open(os.path.join(dumpresultsdir, 'coverage.csv'), 'w') as f:
+#     f.write(k_coverage)
+
+# behaviour_count = compute_behaviour_count(results)
+# with open(os.path.join(dumpresultsdir, 'behaviour_count.csv'), 'w') as f:
+#     f.write(behaviour_count)
 
 pass
  
