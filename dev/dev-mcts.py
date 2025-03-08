@@ -29,6 +29,15 @@ env.fix_index(0)
 _, _ = env.reset()
 env = Simulator(env)
 
+# simulate this plan.
+plan = ['left', 'right-hold', 'down', 'down', 'left', 'left', 'down', 'right-hold', 'right', 'up', 'up', 'up', 'left', 'left', 'right-hold', 'right-hold']
+for s in env.simulate(plan):
+    print(s)
+
+
+pass
+
+
 
 setattr(env, 'num_players', 1)
 setattr(env, 'state', env.simulator.state)

@@ -53,8 +53,8 @@ class IWiPlanner:
 			# First locate the node in the tree.
 			node = self.root_node
 			for a in action_trace:
-				assert a in node.all_child_nodes.keys(), 'This should not happen.'
-				node = node.all_child_nodes[a]
+				assert a in node.child_nodes.keys(), 'This should not happen.'
+				node = node.child_nodes[a]
 			
 			# if check_goal(state, init_state.goal): 
 			if self.env.is_goal(state):
@@ -63,7 +63,7 @@ class IWiPlanner:
 			
 			# for action, successor_state in [(a, apply_action(state, a, self.env)) for a in sorted(self.env.env.action_space.all_ground_literals(state), key=str)]:
 			for action, successor_state in self.env.successors(state):
-				node.all_child_nodes[action] = TreeNode(state=successor_state.literals, action=action)
+				node.child_nodes[action] = TreeNode(state=successor_state.literals, action=action)
 				successor_state_trace  = [successor_state] + state_trace
 				successor_action_trace = action_trace + [action]
 				successor_ltl_trace    = ltl_trace + [factor_state(len(state_trace), successor_action_trace, successor_state)] #[self.bspace.extract_trace(len(state_trace), successor_action_trace, successor_state)]
@@ -81,7 +81,7 @@ class IWiPlanner:
 class TreeNode:
 	state: object  = None
 	action: object = None
-	all_child_nodes:Dict = field(default_factory=dict)  # mapping from action sets to visited nodes
+	child_nodes:Dict = field(default_factory=dict)  # mapping from action sets to visited nodes
 	after_novelty_pruning_child_nodes:Dict = field(default_factory=dict)  # mapping from action sets to visited nodes
 
 class Heuristic:
