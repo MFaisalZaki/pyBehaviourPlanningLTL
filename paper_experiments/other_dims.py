@@ -11,7 +11,7 @@ class ScoreTreeSearch(DimensionConstructorTreeSearch):
         # cost_state_ltl[f"{self.cost_is_str_prefix}_{self.upper_cost_bound}"] = len(action_trace) >= self.upper_cost_bound
         # cost_state_ltl[f"{self.cost_is_str_prefix}_{len(action_trace)}"]     = True #len(action_trace) != 0
         score_state_ltl[f"{self.plan_found_str}"]                             = self.env.is_goal(states_trace)
-        score_state_ltl[f"{self.score_is}_{str(states_trace.score).replace('.','_')}"]               = True
+        score_state_ltl[f"{self.score_is}_{str(sum(states_trace.score)).replace('.','_')}"]               = True
         return score_state_ltl
 
     def extract_behaviour_ltl(self, action_trace, ltl_trace):

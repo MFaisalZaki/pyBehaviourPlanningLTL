@@ -29,11 +29,31 @@ env.fix_index(0)
 _, _ = env.reset()
 env = Simulator(env)
 
-# simulate this plan.
-plan = ['left', 'right-hold', 'down', 'down', 'left', 'left', 'down', 'right-hold', 'right', 'up', 'up', 'up', 'left', 'left', 'right-hold', 'right-hold']
-for s in env.simulate(plan):
-    print(s)
+# # simulate this plan.
+# plan1 = ['left', 'right-hold', 'left', 'left', 'right-hold', 'right-hold', 'down', 'down', 'down', 'left-hold']
+# plan2 = ['left', 'right-hold', 'down', 'down', 'down', 'left-hold', 'left', 'up', 'up', 'up', 'right-hold', 'right-hold']
+# plan3 = ['left', 'right-hold', 'left', 'left', 'right-hold', 'right-hold', 'left', 'left', 'down', 'down', 'down', 'right-hold', 'left']
 
+# plan4 = ['left', 'right-hold', 'down', 'down', 'down', 'left-hold', 'right', 'right', 'right-hold', 'left', 'left', 'left', 'up', 'up', 'up',     'right-hold', 'right-hold']
+# #       [0,      0,            60.0,   60.0,    60.0,   60.0,        140.0,   140.0,   140.0,        140.0,  140.0,  140.0,  140.0, 140.0, 140.0, 140.0, 200.0, 280.0]
+# #       [0,      0,            60.0,   60.0,    60.0,   60.0,        140.0,   140.0,   140.0,        150.0, 150.0, 150.0, 150.0, 150.0, 150.0, 150.0, 210.0, 230.0]
+
+        
+# plan5 = ['left', 'right-hold', 'down', 'down', 'down', 'left-hold', 'right', 'right', 'right-hold', 'left', 'left', 'left', 'up', 'up', 'up', 'right-hold', 'right-hold']
+
+# plans = [plan1, plan2, plan3, plan4, plan5]
+
+# for plan in plans:
+#     print(env.validate(plan))
+
+
+for i, s in enumerate(env.simulate(['left', 'right-hold', 'down', 'down', 'down', 'left-hold', 'right', 'right', 'right-hold', 'left', 'left', 'left', 'up', 'up', 'up', 'right-hold', 'right-hold'])):
+    print(i)
+    print(s)
+    print("-------")
+
+# print(env.validate(['left', 'right-hold', 'left', 'left', 'right-hold', 'down', 'down', 'down', 'down', 'right', 'right-hold']))
+# print(env.validate(['left', 'right-hold', 'left', 'left', 'right-hold', 'down', 'down', 'down', 'down', 'down', 'left']))
 
 pass
 
