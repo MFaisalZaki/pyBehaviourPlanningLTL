@@ -25,3 +25,20 @@ class ScoreTreeSearch(DimensionConstructorTreeSearch):
         self.var_domain_values.add(ret_behaviour_ltl)
         self.logs.append([f'behaviour #{len(self.logs)}: {ret_behaviour_ltl}'])
         return ret_behaviour_ltl
+
+
+    
+class MatchedBoxesTreeSearch(DimensionConstructorTreeSearch):
+    def __init__(self, additional_infomation:int):
+        super().__init__("MatchedBoxesTreeSearch", additional_infomation)
+        from planiverse.problems.retro_games.puzznic import Box
+        self.all_boxes = list(filter(lambda o: isinstance(o, Box), [item for sublist in self.init_state.grid for item in sublist]))
+        pass
+    
+    def extract_ltl(self, t, action_trace, states_trace):
+        if len(list(filter(lambda o: 'cleared(box-' in o, states_trace.literals))) > 0:
+            pass
+        return {}
+
+    def extract_behaviour_ltl(self, action_trace, ltl_trace):
+        pass

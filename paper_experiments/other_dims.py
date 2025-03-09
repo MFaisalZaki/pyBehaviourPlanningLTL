@@ -25,3 +25,13 @@ class ScoreTreeSearch(DimensionConstructorTreeSearch):
         self.var_domain_values.add(ret_behaviour_ltl)
         self.logs.append([f'behaviour #{len(self.logs)}: {ret_behaviour_ltl}'])
         return ret_behaviour_ltl
+    
+class MatchedBoxesTreeSearch(DimensionConstructorTreeSearch):
+    def __init__(self, additional_infomation:int):
+        super().__init__("MatchedBoxesTreeSearch", additional_infomation)
+    
+    def extract_ltl(self, t, action_trace, states_trace):
+        pass
+
+    def extract_behaviour_ltl(self, action_trace, ltl_trace):
+        pass
