@@ -106,7 +106,10 @@ def main():
         # 'infer_behaviour',
         # 'generate_summary_file'
         # 'planner.py:51(plan)'
-        'puzznic.py:318(_compute_successor_state_)'
+        '_compute_successor_state_',
+        'is_terminal',
+        '_check_and_remove_matches_',
+        '_apply_gravity_'
     ]
 
     for function_name in function_names:
@@ -120,7 +123,7 @@ def main():
 
     functions_execution_time = []
     for file in files:
-        values = sort_functions_by_cumulative_time(file, 0.5)
+        values = sort_functions_by_cumulative_time(file, 50)
         if len(values) == 0: continue
         functions_execution_time.append((os.path.basename(file), values))
         # functions = sort_functions_by_cumulative_time(file)

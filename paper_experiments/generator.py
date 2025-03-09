@@ -15,7 +15,7 @@ def get_envs():
     return list(filter(lambda e: 'PDDL' in e and not 'Test' in e, pddlgym.gym.envs.registry.keys()))
 
 def get_problems_count(envname):
-    if envname in ['puzznic'] : return (envname, 33)
+    if envname in ['puzznic'] : return (envname, 50)
     return (envname, len(pddlgym.make(envname).env.problems))
 
 def get_planners(dir):
