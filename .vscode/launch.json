@@ -13,7 +13,7 @@
             "justMyCode": false,
             "args": [
                 "--env", "puzznic",
-                "--index", "0",
+                "--index", "1",
                 "--planner-details", 
                 "${workspaceFolder}/paper_experiments/exp-1/planners/iw1-diverse.json",
                 // "${workspaceFolder}/paper_experiments/exp-1/planners/iw1-k.json",
@@ -67,7 +67,7 @@
             "args": [
                 // "--env", "PDDLEnvDepot-v0",
                 "--env", "puzznic",
-                "--index", "0",
+                "--index", "1",
                 "--planner-details", 
                 "${workspaceFolder}/paper_experiments/exp-1/planners/iw1-diverse.json",
                 // "${workspaceFolder}/paper_experiments/exp-1/planners/iw1-k.json",
