@@ -18,20 +18,25 @@ from planiverse.problems.retro_games.puzznic import PuzznicGame
 from planiverse.problems.real_world_problems.cyber_security_network_attack.network_attack import EnvNASim
 
 from utilities import create_parser, read_planner_details, get_dump_file, get_profile_file, get_error_file, get_resources_env
-from other_dims import ScoreTreeSearch, MatchedBoxesTreeSearch
+from other_dims import ScoreTreeSearch, MatchedBoxesTreeSearch, CompromisedHostsTreeSearch
 
 
 def run(args, expdetails) -> dict:
     envname = args.env
 
+    domain_dims = []
+
     if envname in ['puzznic']:
         env = PuzznicGame()
         env.fix_index(args.index)
         _, _ = env.reset()
+        domain_dims += [["ScoreTreeSearch", "{'env':env}"], ["MatchedBoxesTreeSearch", "{'env':env}"]]
+
     elif envname in ['nasim']:
         env = EnvNASim()
         env.fix_index(args.index)
         _, _ = env.reset()
+        domain_dims += [["CompromisedHostsTreeSearch", "{'env':env}"]]
     else:
         # This is how to use the pddlgym.
         env = pddlgym.make(envname)
@@ -48,7 +53,7 @@ def run(args, expdetails) -> dict:
     # let's try the mcts.
     # match 'mcts-pre-gen':
         case 'iwk':
-            dims = [eval(d[0])(eval(d[1], {'env': deepcopy(env), 'envname': envname, 'get_resources_env': get_resources_env})) for d in planner_details['dims']]
+            dims = [eval(d[0])(eval(d[1], {'env': deepcopy(env), 'envname': envname, 'get_resources_env': get_resources_env})) for d in domain_dims]
             planner = ForbidBehaviourIterativeTreeSearch(deepcopy(env), planner, BehaviourSpaceTreeSearch(deepcopy(env), dims))
             plans   = planner.plan(args.k_plans)
         case 'topk-iw':
@@ -57,11 +62,9 @@ def run(args, expdetails) -> dict:
             plans = planner.plan(get_k_solutions=args.k_plans)
         case 'mcts-pre-gen':
             dims = []
-    
             planner = MonteCarlo(deepcopy(env))
             planner.simulate(1000)
             planner.extract_plans(diversity=0.3, k=100)
-            
             plans = []
         case _:
             raise ValueError(f"Unknown planner tag: {planner_details['tag']}")
@@ -69,7 +72,7 @@ def run(args, expdetails) -> dict:
     
     
     # we need to read this from the planner.
-    dims = dims if len(dims) > 0 else [eval(d[0])(eval(d[1], {'env': deepcopy(env), 'envname': envname, 'get_resources_env': get_resources_env})) for d in expdetails['behaviour-count-dim']]
+    dims = dims if len(dims) > 0 else [eval(d[0])(eval(d[1], {'env': deepcopy(env), 'envname': envname, 'get_resources_env': get_resources_env})) for d in domain_dims]
     
     bspace_counter = BehaviourCountTreeSearch(deepcopy(env), dims, plans)
 
