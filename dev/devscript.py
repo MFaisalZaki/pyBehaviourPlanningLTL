@@ -15,6 +15,7 @@ from behaviour_planning_simulators.tree_search.fbi.planner.utilities import IWiP
 
 from planiverse.simulator.simulator import Simulator
 from planiverse.problems.retro_games.puzznic import PuzznicGame
+from planiverse.problems.real_world_problems.cyber_security_network_attack.network_attack import EnvNASim
 
 from utilities import create_parser, read_planner_details, get_dump_file, get_profile_file, get_error_file, get_resources_env
 from other_dims import ScoreTreeSearch, MatchedBoxesTreeSearch
@@ -25,6 +26,10 @@ def run(args, expdetails) -> dict:
 
     if envname in ['puzznic']:
         env = PuzznicGame()
+        env.fix_index(args.index)
+        _, _ = env.reset()
+    elif envname in ['nasim']:
+        env = EnvNASim()
         env.fix_index(args.index)
         _, _ = env.reset()
     else:

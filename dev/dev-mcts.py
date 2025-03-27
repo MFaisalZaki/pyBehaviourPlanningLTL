@@ -2,6 +2,26 @@
 from planiverse.simulator.simulator import Simulator
 from planiverse.problems.retro_games.puzznic import PuzznicGame
 
+
+
+
+import nasim
+env = nasim.make_benchmark("tiny")
+env.reset()
+
+env.step(0)
+
+
+
+
+
+
+pass
+
+
+
+
+
 from ext_mcts import mcts, extract_plans, BFS
 
 def done(player, state):
