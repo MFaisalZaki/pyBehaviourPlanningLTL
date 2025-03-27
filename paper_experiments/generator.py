@@ -11,12 +11,15 @@ def create_parser():
     return parser
 
 def get_envs():
-    return list(['puzznic']) # fixing the envs for now
+    # return list(['nasim']) # fixing the envs for now
+    return list(['puzznic', 'nasim']) # fixing the envs for now
     return list(filter(lambda e: 'PDDL' in e and not 'Test' in e, pddlgym.gym.envs.registry.keys()))
 
 def get_problems_count(envname):
     if envname in ['puzznic'] : return (envname, 50)
-    return (envname, len(pddlgym.make(envname).env.problems))
+    if envname in ['nasim'] : return (envname, 18)
+    assert False, f"Unknown environment {envname}"
+    # return (envname, len(pddlgym.make(envname).env.problems))
 
 def get_planners(dir):
     ret_planners = []
