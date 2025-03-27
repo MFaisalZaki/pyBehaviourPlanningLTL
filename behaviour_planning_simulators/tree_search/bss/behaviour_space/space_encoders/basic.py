@@ -8,7 +8,7 @@ class BehaviourSpaceTreeSearch:
     
     def rename_action(self, action, t):
         sanitized_action = re.sub(r'\W+', '_', str(action))
-        return f"{sanitized_action}{str(t)}"
+        return f"{sanitized_action}{str(t)}".lower()
     
     def __apply_action__(self, state, action):
         next_state = get_successor_states(state, action, self.env.env.domain)

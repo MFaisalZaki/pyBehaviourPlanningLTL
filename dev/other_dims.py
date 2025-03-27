@@ -61,13 +61,11 @@ class CompromisedHostsTreeSearch(DimensionConstructorTreeSearch):
         super().__init__("CompromisedHostsTreeSearch", additional_infomation)
     
     def extract_ltl(self, t, action_trace, states_trace):
-        if len({p:True for p in filter(lambda p:'compromised' in p, states_trace.literals)}) > 0: 
-            pass
-        return {p:True for p in filter(lambda p:'compromised' in p, states_trace.literals)}
+        return {p:True for p in filter(lambda p:'compromised_host_' in p, states_trace.literals)}
         
     def extract_behaviour_ltl(self, action_trace, ltl_trace):
         matched_keys_t = []
-        for key in filter(lambda k: 'compromised' in k, ltl_trace[-1].keys()):
+        for key in filter(lambda k: 'compromised_host_' in k, ltl_trace[-1].keys()):
             for t, trace in enumerate(ltl_trace):
                 if not key in trace: continue
                 if not trace[key]: continue
