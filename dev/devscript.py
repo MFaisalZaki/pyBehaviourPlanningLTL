@@ -16,6 +16,7 @@ from behaviour_planning_simulators.tree_search.fbi.planner.utilities import IWiP
 from planiverse.simulator.simulator import Simulator
 from planiverse.problems.retro_games.puzznic import PuzznicGame
 from planiverse.problems.real_world_problems.cyber_security_network_attack.network_attack import EnvNASim
+from planiverse.problems.real_world_problems.climate_policy.earth_simulation import WorldSimulatorEnv
 
 from utilities import create_parser, read_planner_details, get_dump_file, get_profile_file, get_error_file, get_resources_env
 from other_dims import ScoreTreeSearch, MatchedBoxesTreeSearch, CompromisedHostsTreeSearch
@@ -31,12 +32,15 @@ def run(args, expdetails) -> dict:
         env.fix_index(args.index)
         _, _ = env.reset()
         domain_dims += [["ScoreTreeSearch", "{'env':env}"], ["MatchedBoxesTreeSearch", "{'env':env}"]]
-
     elif envname in ['nasim']:
         env = EnvNASim()
         env.fix_index(args.index)
         _, _ = env.reset()
         domain_dims += [["CompromisedHostsTreeSearch", "{'env':env}"]]
+    elif envname in ['earth-simulator']:
+        env = WorldSimulatorEnv()
+        _, _ = env.reset()
+        domain_dims += []
     else:
         # This is how to use the pddlgym.
         env = pddlgym.make(envname)

@@ -1,17 +1,27 @@
 
+import jax
+
 from planiverse.simulator.simulator import Simulator
 from planiverse.problems.retro_games.puzznic import PuzznicGame
+from planiverse.problems.real_world_problems.climate_policy.earth_simulation import WorldSimulatorEnv
+
+
+
+reward_type='PB'
 
 
 
 
-import nasim
-env = nasim.make_benchmark("tiny")
-env.reset()
 
-env.step(0)
+# env = cG_LAGTPKS_Environment(initial_state_parameters, pars, reward_type)
+env = WorldSimulatorEnv()
 
 
+state, _ = env.reset()
+
+successor_states = env.successors(state)
+
+# ret = env.step(0)
 
 
 
