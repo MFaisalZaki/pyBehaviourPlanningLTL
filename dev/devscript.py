@@ -16,7 +16,7 @@ from behaviour_planning_simulators.tree_search.fbi.planner.utilities import IWiP
 from planiverse.simulator.simulator import Simulator
 from planiverse.problems.retro_games.puzznic import PuzznicGame
 from planiverse.problems.real_world_problems.cyber_security_network_attack.network_attack import EnvNASim
-from planiverse.problems.real_world_problems.climate_policy.earth_simulation import WorldSimulatorEnv
+from planiverse.problems.real_world_problems.epidemic_control.environment import PandemicEnv
 
 from utilities import create_parser, read_planner_details, get_dump_file, get_profile_file, get_error_file, get_resources_env
 from other_dims import ScoreTreeSearch, MatchedBoxesTreeSearch, CompromisedHostsTreeSearch
@@ -37,8 +37,10 @@ def run(args, expdetails) -> dict:
         env.fix_index(args.index)
         _, _ = env.reset()
         domain_dims += [["CompromisedHostsTreeSearch", "{'env':env}"]]
-    elif envname in ['earth-simulator']:
-        env = WorldSimulatorEnv()
+    elif envname in ['pandemic']:
+        # TODO: Convert this cofiguration into a problem instance and use the set_index to select the problem instance.
+        env = PandemicEnv()
+        env.fix_index(args.index)
         _, _ = env.reset()
         domain_dims += []
     else:
