@@ -69,7 +69,7 @@
                 // "--env", "puzznic",
                 // "--env", "nasim",
                 "--env", "pandemic",
-                "--index", "0",
+                "--index", "1",
                 // "--index", "4",
                 "--planner-details", 
                 "${workspaceFolder}/paper_experiments/exp-1/planners/iw1-diverse.json",
