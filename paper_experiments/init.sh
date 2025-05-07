@@ -9,31 +9,31 @@ pip install pddlgym
 pip install pylogics
 # pip install git+https://github.com/ImparaAI/monte-carlo-tree-search.git
 
-git apply patches/register_envs.patch
+# git apply patches/register_envs.patch
 
-# clone pddl files.
-git clone https://github.com/AI-Planning/classical-domains.git 
+# # clone pddl files.
+# git clone https://github.com/AI-Planning/classical-domains.git 
 
-# List of domains to process
-declare -a domains=("rovers" "satellite" "logistics98" "zenotravel")
+# # List of domains to process
+# declare -a domains=("rovers" "satellite" "logistics98" "zenotravel")
 
-# Source and destination base paths
-src_base="$(pwd)/classical-domains/classical"
-dest_base="$(pwd)/venv/lib/$(python -c 'import sys; print(f"python{sys.version_info.major}.{sys.version_info.minor}")')/site-packages/pddlgym/pddl"
+# # Source and destination base paths
+# src_base="$(pwd)/classical-domains/classical"
+# dest_base="$(pwd)/venv/lib/$(python -c 'import sys; print(f"python{sys.version_info.major}.{sys.version_info.minor}")')/site-packages/pddlgym/pddl"
 
-# Loop through each domain and move + rename
-for domain in "${domains[@]}"; do
-    src_dir="${src_base}/${domain}"
-    dest_dir="${dest_base}"
+# # Loop through each domain and move + rename
+# for domain in "${domains[@]}"; do
+#     src_dir="${src_base}/${domain}"
+#     dest_dir="${dest_base}"
 
-    # Move and rename domain.pddl file
-    $(pwd)/paper_experiments/scripts/move_and_rename.sh "$src_dir" "$dest_dir"
+#     # Move and rename domain.pddl file
+#     $(pwd)/paper_experiments/scripts/move_and_rename.sh "$src_dir" "$dest_dir"
 
-    # Move the renamed domain file to the final destination
-    mv "${dest_dir}/${domain}/${domain}.pddl" "${dest_dir}/"
-done
+#     # Move the renamed domain file to the final destination
+#     mv "${dest_dir}/${domain}/${domain}.pddl" "${dest_dir}/"
+# done
 
-rm -fr classical-domains
+# rm -fr classical-domains
 
 
 pip install .
