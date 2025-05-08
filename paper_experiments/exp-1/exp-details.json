@@ -2,7 +2,7 @@
     "behaviour-count-dim": [
         ["ScoreTreeSearch", "{'env':env}"]
     ],
-    "k": [1000],
+    "k": [2,5,10,100,1000],
     "timelimit": "00:30:00",
     "memorylimit": "16GB",
     "name": "default"

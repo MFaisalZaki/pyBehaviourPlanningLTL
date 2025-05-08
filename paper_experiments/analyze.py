@@ -80,6 +80,11 @@ os.makedirs(dumpresultsdir, exist_ok=True)
 
 results = read_results(resultsdir)
 
+
+
+
+
+
 # serialse the results.
 diverse_planner = []
 for game, game_results in results.items():
