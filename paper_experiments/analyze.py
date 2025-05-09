@@ -12,13 +12,13 @@ from scipy.stats import ttest_ind
 
 
 planner_name_map = {
-    'iwk1-k': 'IW(i)_k',
+    'iwk1-k': 'FBI_TS_naive',
     'iwk1-diverse': 'FBI_TS'
 }
 
 color_map = {
     'FBI_TS': '#1f77b4',  # blue
-    'IW(i)_k': '#d62728'  # red,
+    'FBI_TS_naive': '#d62728'  # red,
 }
 
 plt.rcParams.update({
@@ -92,7 +92,7 @@ for env in sorted(envs):
         f.write('\n'.join(rows))
 
     fig, axes = plt.subplots(1, 4, figsize=(20, 5), sharey=False)
-    sorted_order = ['FBI_TS', 'IW(i)_k']
+    sorted_order = ['FBI_TS', 'FBI_TS_naive']
     # Plot each group in a subplot
     
     for ax, (group_name, planners) in zip(axes, samples_planners_groups.items()):
