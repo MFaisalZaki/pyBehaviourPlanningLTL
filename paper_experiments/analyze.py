@@ -5,60 +5,35 @@ from collections import defaultdict
 from itertools import combinations
 import numpy as np
 from scipy import stats
+import seaborn as sns
+import matplotlib.pyplot as plt
+import pandas as pd
+from scipy.stats import ttest_ind
 
 
-# k_range = [2, 5, 10, 100, 1000]
+planner_name_map = {
+    'iwk1-k': 'IW(i)_k',
+    'iwk1-diverse': 'FBI_TS'
+}
 
-# def compute_bc(plans, k):
-#     return len(set(map(lambda b: b[-1], plans[:k]))) if k <= len(plans) else 0
+color_map = {
+    'FBI_TS': '#1f77b4',  # blue
+    'IW(i)_k': '#d62728'  # red,
+}
 
-# def searlise_dict(results):
-#     raw_details = set()
-#     for env, envdetails in results.items():
-#         for k, kdetails in envdetails.items():
-#             for tag, behaviour_count in kdetails.items():
-#                 raw_details.add((k, tag, env, behaviour_count))
-#     return raw_details
-
-
-# def compute_coverage(results):
-#     raw_details = searlise_dict(results)
-#     # remove unsolved problems
-#     raw_details = list(filter(lambda o: o[3] > 0, raw_details))
-#     planners = sorted(set(map(lambda o:o[1], raw_details)))
-#     rows = [f'k, {" , ".join(planners)}']
-#     for k in sorted(set(map(lambda o: o[0], raw_details))):
-#         coverage = " , ".join(map(str, [len(list(filter(lambda o: o[0] == k and o[1] == planner, raw_details))) for planner in planners]))
-#         rows.append(f'{k}, {coverage}')
-#     return '\n'.join(rows)
-
-# def compute_behaviour_count(results):
-#     raw_details = searlise_dict(results)
-#     raw_details = list(filter(lambda o: o[3] > 0, raw_details))
-#     planners = sorted(set(map(lambda o:o[1], raw_details)))
-#     rows = [f'k, CI, {" , ".join(planners)}, pvalue']
-#     for k in sorted(set(map(lambda o: o[0], raw_details))):
-#         # first get entries for k == 2.
-#         k_raw_details = list(filter(lambda o: o[0] == k, raw_details))
-#         planners_raw_solved = []
-#         for planner in planners:
-#             planners_raw_solved.append(list(filter(lambda o: o[0] == k and o[1] == planner, k_raw_details)))
-
-#         common_instances = set.intersection(*[set([o[2] for o in planner_raw]) for planner_raw in planners_raw_solved])
-#         planners_common_raw_solved = []
-#         for planner_raw_solved in planners_raw_solved:
-#             planners_common_raw_solved.append(list(filter(lambda o: o[2] in common_instances, planner_raw_solved)))
-
-#         # we need to compute statistical significance.
-#         statstical_raw_results = [list(map(lambda oo: oo[-1], filter(lambda o: o[2] in common_instances, planner_raw_solved))) for planner_raw_solved in planners_raw_solved]
-
-
-#         behaviour_count = " , ".join(map(str,[sum(map(lambda o:o[-1], planner_raw)) for planner_raw in planners_common_raw_solved]))
-#         rows.append(f'{k}, {len(common_instances)}, {behaviour_count}, {str(stats.ttest_rel(*statstical_raw_results).pvalue)}')
-    
-#     return '\n'.join(rows)
+plt.rcParams.update({
+    'font.size': 16,
+    'axes.titlesize': 16,
+    'axes.labelsize': 16,
+    'xtick.labelsize': 16,
+    'ytick.labelsize': 16,
+    'legend.fontsize': 16,
+    'figure.titlesize': 16
+})
 
 def read_results(directory):
+    buggy_instances = ['puzznic-6']
+
     ret_results = []
     # for every file in the directory
     for filename in os.listdir(directory):
@@ -68,7 +43,9 @@ def read_results(directory):
         with open(filepath, 'r') as f:
             # parse the json
             data = json.load(f)
-            ret_results.append((data['tag'], data['env'], f"{data['env']}-{data['index']}", data['k-plans'], len(data['plan']),  data['behaviour-count'])) 
+            if f"{data['env']}-{data['index']}" in buggy_instances: continue
+
+            ret_results.append((planner_name_map[data['tag']], data['env'], f"{data['env']}-{data['index']}", data['k-plans'], len(data['plan']),  data['behaviour-count'])) 
     return ret_results
 
 
@@ -82,18 +59,64 @@ planners = set(map(lambda r: r[0], results))
 envs = set(map(lambda r: r[1], results))
 k_values = set(map(lambda r: r[3], results))
 
-for env in envs:
-    for k in k_values:
-        all_planners_results = {planner:list(filter(lambda r: r[0] == planner and r[1] == env and r[3] == k and r[4] >= k, results)) for planner in planners}
+for env in sorted(envs):
+    planners_groups = {}
+    samples_planners_groups = {}
+    for k in sorted(k_values):
+        all_planners_results = {planner:list(filter(lambda r: r[0] == planner and r[1] == env and r[3] == k, results)) for planner in planners}
         
         common_instances = set.intersection(*sorted([set(map(lambda r: r[2], planner_results)) for planner_results in all_planners_results.values()], key=lambda x: len(x), reverse=True))
 
-        filtered_planners_results = {planner:sorted(filter(lambda r: r[2] in common_instances, planner_results), key=lambda o: o[2]) for planner, planner_results in all_planners_results.items()}
+        filtered_planners_results = {
+            planner:(sorted(filter(lambda r: r[2] in common_instances, planner_results), key=lambda o: o[2]), len(all_planners_results[planner])) for planner, planner_results in all_planners_results.items()
+        }
+        planners_groups[f'k={k}'] = filtered_planners_results
+
+    rows = ['k, planner, coverage, common_instances, behaviour_count, satistical_significance']
+    for key in planners_groups.keys():
+        k = int(key.split('=')[1])
+        values = sorted([(planner, 
+                          str(sum(map(lambda o: o[-1], planners_groups[key][planner][0]))), 
+                          str(len(list(map(lambda o: o[-1], planners_groups[key][planner][0])))), 
+                          str(planners_groups[key][planner][1]),
+                          list(map(lambda o: o[-1], sorted(planners_groups[key][planner][0], key=lambda o:o[2])))) for planner in planners_groups[key].keys()], key=lambda o:o[0])
+        
+        samples_planners_groups[key] = {v[0]:v[-1] for v in values}
+        
+        
+        res = ttest_ind(values[0][-1], values[1][-1])
+        rows += [f"{k}, {planner}, {coverage}, {common_instances}, {behaviour_count}, {res.pvalue < 0.05}" for planner, behaviour_count, common_instances, coverage, _ in values]
+    
+    with open(os.path.join(dumpresultsdir, f'{env}.csv'), 'w') as f:
+        f.write('\n'.join(rows))
+
+    fig, axes = plt.subplots(1, 4, figsize=(20, 5), sharey=False)
+    sorted_order = ['FBI_TS', 'IW(i)_k']
+    # Plot each group in a subplot
+    
+    for ax, (group_name, planners) in zip(axes, samples_planners_groups.items()):
+        df = pd.DataFrame([(label, val) for label, values in planners.items() for val in values],
+                        columns=['Planner', 'Value'])
+        sns.violinplot(x='Planner', y='Value', data=df, ax=ax, palette=color_map, order=sorted_order, cut=0, inner='box')
+        ax.set_title(group_name)
+        ax.set_xlabel('')
+        ax.grid(True)
+
+    # Styling
+    axes[0].set_ylabel("Behaviour Count")
+    for ax in axes[1:]:
+        ax.set_ylabel("")
+
+    plt.tight_layout()
+    plt.savefig(os.path.join(dumpresultsdir, f"{env}-k-{k}-grouped.pdf"), bbox_inches='tight', dpi=600)
+
+    pass
 
 
-        # list(planners_results.values())
-        pass
+    pass
 
+# [3, 9, 4, 1, 1, 7, 1, 2, 3, 2, 1, 5, 4, 2, 8, 2, 4]
+# [3, 9, 4, 1, 1, 7, 1, 2, 3, 2, 1, 5, 4, 2, 9, 2, 4]
 
 
 # serialse the results.
