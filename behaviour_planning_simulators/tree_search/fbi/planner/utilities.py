@@ -49,7 +49,7 @@ class IWiPlanner:
 			state = state_trace[0]
 			if state.literals in visited: continue
 			visited.add(state.literals)
-			
+
 			# First locate the node in the tree.
 			node = self.root_node
 			for a in action_trace:
@@ -68,7 +68,7 @@ class IWiPlanner:
 				successor_action_trace = action_trace + [action]
 				successor_ltl_trace    = ltl_trace + [factor_state(len(state_trace), successor_action_trace, successor_state)] #[self.bspace.extract_trace(len(state_trace), successor_action_trace, successor_state)]
 				# Novelty pruning.
-				if len(frozenset(successor_state.literals) - literals_history) == i: 
+				if len(frozenset(successor_state.literals) - literals_history) < i: # I need to check this with the authors. 
 					node.after_novelty_pruning_child_nodes[action] = TreeNode(state=successor_state.literals, action=action)
 					continue
 				# Behaviour pruning.

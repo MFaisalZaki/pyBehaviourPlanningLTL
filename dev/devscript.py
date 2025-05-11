@@ -19,7 +19,7 @@ from planiverse.problems.real_world_problems.cyber_security_network_attack.netwo
 from planiverse.problems.real_world_problems.epidemic_control.environment import EpiEnv
 
 from utilities import create_parser, read_planner_details, get_dump_file, get_profile_file, get_error_file, get_resources_env
-from other_dims import ScoreTreeSearch, MatchedBoxesTreeSearch, CompromisedHostsTreeSearch
+from other_dims import ScoreTreeSearch, MatchedBoxesTreeSearch, CompromisedHostsTreeSearch, InterventionsDeployedTreeSearch, InfectionUtilityTreeSearch, InterventionsCostsTreeSearch
 
 
 def run(args, expdetails) -> dict:
@@ -39,10 +39,10 @@ def run(args, expdetails) -> dict:
         domain_dims += [["CompromisedHostsTreeSearch", "{'env':env}"]]
     elif envname in ['pandemic']:
         # TODO: Convert this cofiguration into a problem instance and use the set_index to select the problem instance.
-        env = EpiEnv()
+        env = EpiEnv(10, 21) # for development now.
         env.fix_index(args.index)
-        _, _ = env.reset()
-        domain_dims += []
+        _, _ = env.reset() # fix the horizon and the vaccine delay time.
+        domain_dims += [["InterventionsDeployedTreeSearch", "{'env':env}"], ["InfectionUtilityTreeSearch", "{'env':env}", "InterventionsCostsTreeSearch", "{'env':env}"]]
     else:
         # This is how to use the pddlgym.
         env = pddlgym.make(envname)
@@ -65,7 +65,7 @@ def run(args, expdetails) -> dict:
             plans   = planner.plan(args.k_plans)
         case 'topk-iw':
             dims = []
-            planner = IWiPlanner(env)
+            planner = IWiPlanner(env) # make sure that the planner generates optimal plans, or this should be removed from the analysis.
             plans = planner.plan(get_k_solutions=args.k_plans)
         case 'mcts-pre-gen':
             dims = []

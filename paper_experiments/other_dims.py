@@ -1,3 +1,5 @@
+from itertools import chain
+import numpy as np
 
 from behaviour_planning_simulators.tree_search.bss.behaviour_features_library.base import DimensionConstructorTreeSearch
 
@@ -84,3 +86,66 @@ class CompromisedHostsTreeSearch(DimensionConstructorTreeSearch):
         self.var_domain_values.add(ret_behaviour_ltl)
         self.logs.append([f'behaviour #{len(self.logs)}: {ret_behaviour_ltl}'])
         return ret_behaviour_ltl
+
+
+class InterventionsDeployedTreeSearch(DimensionConstructorTreeSearch):
+    def __init__(self, additional_infomation:int):
+        super().__init__("InterventionsDeployedTreeSearch", additional_infomation)
+    
+    def extract_ltl(self, t, action_trace, states_trace):
+        return {i:True for i in set(map(lambda e:e.split(' = ')[0].replace(' ','_').lower() ,chain.from_iterable([list(filter(lambda e: not '0.0' in e ,a.split(' ^ '))) for a in action_trace])))}
+        
+    def extract_behaviour_ltl(self, action_trace, ltl_trace):
+        key = ' & '.join(set(map(lambda e:e.replace(' = ','_').replace('.','_').replace(' ','_').lower() ,chain.from_iterable([list(filter(lambda e: not '0.0' in e ,a.split(' ^ '))) for a in action_trace]))))
+        ret_behaviour_ltl  = []
+        # ret_behaviour_ltl += [f"G(!{self.cost_is_str_prefix}_{self.upper_cost_bound})"] # Make sure that the bound is not exceeded.
+        # ret_behaviour_ltl += [f"FG(!{self.cost_is_str_prefix}_{self.upper_cost_bound} & {self.cost_is_str_prefix}_{len(action_trace)} & {self.plan_found_str})"]
+        ret_behaviour_ltl += [f"FG({key} & {self.plan_found_str})"]
+        ret_behaviour_ltl = ' & '.join(ret_behaviour_ltl)
+        self.var_domain_values.add(ret_behaviour_ltl)
+        self.logs.append([f'behaviour #{len(self.logs)}: {ret_behaviour_ltl}'])
+        return ret_behaviour_ltl
+
+class InfectionUtilityTreeSearch(DimensionConstructorTreeSearch):
+    def __init__(self, additional_infomation:int):
+        super().__init__("InfectionUtilityTreeSearch", additional_infomation)
+    
+    def extract_ltl(self, t, action_trace, states_trace):
+        _static = self.env.simulator.epi.static
+        initial_infection = list(filter(lambda o: o[0] == 'I', [(_static.get_property_name('compartment', i), int(np.sum(self.init_state.state.obs.current_comp[i]))) for i in range(_static.compartment_count)])).pop()
+        current_infection = list(filter(lambda o: o[0] == 'I', [(_static.get_property_name('compartment', i), int(np.sum(states_trace.state.obs.current_comp[i]))) for i in range(_static.compartment_count)])).pop()
+        return {f'infection_factor_{current_infection[1]/initial_infection[1]}'.replace(".","_"):True}
+        
+    def extract_behaviour_ltl(self, action_trace, ltl_trace):
+        key = list(filter(lambda k: 'infection_factor' in k, ltl_trace[-1].keys())).pop()
+        ret_behaviour_ltl  = []
+        # ret_behaviour_ltl += [f"G(!{self.cost_is_str_prefix}_{self.upper_cost_bound})"] # Make sure that the bound is not exceeded.
+        # ret_behaviour_ltl += [f"FG(!{self.cost_is_str_prefix}_{self.upper_cost_bound} & {self.cost_is_str_prefix}_{len(action_trace)} & {self.plan_found_str})"]
+        ret_behaviour_ltl += [f"FG({key} & {self.plan_found_str})"]
+        ret_behaviour_ltl = ' & '.join(ret_behaviour_ltl)
+        self.var_domain_values.add(ret_behaviour_ltl)
+        self.logs.append([f'behaviour #{len(self.logs)}: {ret_behaviour_ltl}'])
+        return ret_behaviour_ltl
+
+class InterventionsCostsTreeSearch(DimensionConstructorTreeSearch):
+    def __init__(self, additional_infomation:int):
+        super().__init__("InterventionsCostsTreeSearch", additional_infomation)
+    
+    def extract_ltl(self, t, action_trace, states_trace):
+        pass
+        return {}
+        return {i:True for i in set(map(lambda e:e.split(' = ')[0].replace(' ','_').lower() ,chain.from_iterable([list(filter(lambda e: not '0.0' in e ,a.split(' ^ '))) for a in action_trace])))}
+        
+    def extract_behaviour_ltl(self, action_trace, ltl_trace):
+        
+        return {}
+        key = ' & '.join(set(map(lambda e:e.replace(' = ','_').replace('.','_').replace(' ','_').lower() ,chain.from_iterable([list(filter(lambda e: not '0.0' in e ,a.split(' ^ '))) for a in action_trace]))))
+        ret_behaviour_ltl  = []
+        # ret_behaviour_ltl += [f"G(!{self.cost_is_str_prefix}_{self.upper_cost_bound})"] # Make sure that the bound is not exceeded.
+        # ret_behaviour_ltl += [f"FG(!{self.cost_is_str_prefix}_{self.upper_cost_bound} & {self.cost_is_str_prefix}_{len(action_trace)} & {self.plan_found_str})"]
+        ret_behaviour_ltl += [f"FG({key} & {self.plan_found_str})"]
+        ret_behaviour_ltl = ' & '.join(ret_behaviour_ltl)
+        self.var_domain_values.add(ret_behaviour_ltl)
+        self.logs.append([f'behaviour #{len(self.logs)}: {ret_behaviour_ltl}'])
+        return ret_behaviour_ltl
+    
