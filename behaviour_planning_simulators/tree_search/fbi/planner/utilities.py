@@ -26,7 +26,9 @@ class IWiPlanner:
 				if len(solutions) > 0: 
 					self.i = i if self.i is None else self.i
 					return solutions
-		return self.__bfs__(self.i, prune_node, factor_state, get_k_solutions)
+			return []
+		else:
+			return self.__bfs__(self.i, prune_node, factor_state, get_k_solutions)
 
 	def __k_loop_incremental__(self, prune_node, factor_state, get_k_solutions):
 		for i in range(1 if self.i is None else self.i, 1000):
