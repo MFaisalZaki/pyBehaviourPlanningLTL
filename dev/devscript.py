@@ -39,7 +39,7 @@ def run(args, expdetails) -> dict:
         domain_dims += [["CompromisedHostsTreeSearch", "{'env':env}"]]
     elif envname in ['pandemic']:
         # TODO: Convert this cofiguration into a problem instance and use the set_index to select the problem instance.
-        env = EpiEnv(10, 170) # for development now.
+        env = EpiEnv(10, 100) # for development now.
         env.fix_index(args.index)
         _, _ = env.reset() # fix the horizon and the vaccine delay time.
         domain_dims += [["InterventionsDeployedTreeSearch", "{'env':env}"], ["InfectionUtilityTreeSearch", "{'env':env}", "InterventionsCostsTreeSearch", "{'env':env}"]]
@@ -79,7 +79,7 @@ def run(args, expdetails) -> dict:
     
     
     # we need to read this from the planner.
-    dims = dims if len(dims) > 0 else [eval(d[0])(eval(d[1], {'env': deepcopy(env), 'envname': envname, 'get_resources_env': get_resources_env})) for d in domain_dims]
+    dims = [eval(d[0])(eval(d[1], {'env': env, 'envname': envname, 'get_resources_env': get_resources_env})) for d in domain_dims]
     
     bspace_counter = BehaviourCountTreeSearch(env, dims, plans)
 

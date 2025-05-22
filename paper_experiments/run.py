@@ -79,7 +79,7 @@ def run(args, expdetails) -> dict:
     
     
     # we need to read this from the planner.
-    dims = dims if len(dims) > 0 else [eval(d[0])(eval(d[1], {'env': deepcopy(env), 'envname': envname, 'get_resources_env': get_resources_env})) for d in domain_dims]
+    dims = [eval(d[0])(eval(d[1], {'env': env, 'envname': envname, 'get_resources_env': get_resources_env})) for d in domain_dims]
     
     bspace_counter = BehaviourCountTreeSearch(env, dims, plans)
 
