@@ -1,0 +1,8 @@
+podman build -t behaviour_planning_ltl .
+
+podman run -it --rm behaviour_planning_ltl /bin/bash
+
+podman run --rm -v $(pwd)/sandbox-test:/app/sandbox-dump-default behaviour_planning_ltl --env nasim --index 1 --planner-details /app/paper_experiments/exp-1/planners/iw1-diverse.json --tag iwk1-diverse --k-plans 2 --dump-dir /app/sandbox-dump-default --exp-details /app/paper_experiments/exp-1/exp-details.json
+
+
+

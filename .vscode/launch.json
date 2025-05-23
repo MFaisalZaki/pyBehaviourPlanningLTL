@@ -41,6 +41,18 @@
             ]
         },
         {
+            "name": "generate-podman",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/paper_experiments/generator_podman.py",
+            "console": "integratedTerminal",
+            "justMyCode": false,
+            "args":[
+                "--sandbox-dir", "${workspaceFolder}/sandbox-dump",
+                "--exp-dir", "${workspaceFolder}/paper_experiments/exp-1"
+            ]
+        },
+        {
             "name": "debug-slurm",
             "type": "debugpy",
             "request": "launch",
