@@ -78,10 +78,10 @@
             "justMyCode": false,
             "args": [
                 // "--env", "PDDLEnvDepot-v0",
-                // "--env", "puzznic",
+                "--env", "puzznic",
                 // "--env", "nasim",
-                "--env", "pandemic",
-                "--index", "5",
+                // "--env", "pandemic",
+                "--index", "0",
                 // "--index", "10",
                 "--planner-details", 
                 // "${workspaceFolder}/paper_experiments/exp-1/planners/iw1-diverse.json",

@@ -19,7 +19,7 @@ from planiverse.problems.real_world_problems.cyber_security_network_attack.netwo
 from planiverse.problems.real_world_problems.epidemic_control.environment import EpiEnv
 
 from utilities import create_parser, read_planner_details, get_dump_file, get_profile_file, get_error_file, get_resources_env
-from other_dims import ScoreTreeSearch, MatchedBoxesTreeSearch, CompromisedHostsTreeSearch, InterventionsDeployedTreeSearch, InfectionUtilityTreeSearch, InterventionsCostsTreeSearch
+from other_dims import ScoreTreeSearch, MatchedBoxesTreeSearch, CompromisedHostsTreeSearch, InterventionsDeployedTreeSearch, InfectionUtilityTreeSearch
 
 
 def run(args, expdetails) -> dict:
