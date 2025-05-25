@@ -78,9 +78,9 @@
             "justMyCode": false,
             "args": [
                 // "--env", "PDDLEnvDepot-v0",
-                "--env", "puzznic",
+                // "--env", "puzznic",
                 // "--env", "nasim",
-                // "--env", "pandemic",
+                "--env", "pandemic",
                 "--index", "0",
                 // "--index", "10",
                 "--planner-details", 

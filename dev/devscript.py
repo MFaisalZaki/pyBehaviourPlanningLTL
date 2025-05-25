@@ -42,7 +42,7 @@ def run(args, expdetails) -> dict:
         env = EpiEnv(10, 40) # for development now.
         env.fix_index(args.index)
         _, _ = env.reset() # fix the horizon and the vaccine delay time.
-        domain_dims += [["InterventionsDeployedTreeSearch", "{'env':env}"], ["InfectionUtilityTreeSearch", "{'env':env}", "InterventionsCostsTreeSearch", "{'env':env}"]]
+        domain_dims += [["InterventionsDeployedTreeSearch", "{'env':env}"], ["InfectionUtilityTreeSearch", "{'env':env}"]]
     else:
         # This is how to use the pddlgym.
         env = pddlgym.make(envname)
