@@ -85,7 +85,7 @@ def run(args, expdetails) -> dict:
 
     # Now we need to create a results dictionary.
     results = {
-        'plan': list(map(lambda e: (str(e[0]), e[1]), bspace_counter.planbehaviourmap)),
+        'plan': list(map(lambda e: (' | '.join([str(a) for a in e[0]]), e[1]), bspace_counter.planbehaviourmap)),
         'behaviour-count': bspace_counter.count(),
         'env': envname,
         'planner': planner_details['planner'],
