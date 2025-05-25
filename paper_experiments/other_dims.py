@@ -1,7 +1,11 @@
-from itertools import chain
 import numpy as np
 
+from itertools import chain
+from collections import defaultdict
+
 from behaviour_planning_simulators.tree_search.bss.behaviour_features_library.base import DimensionConstructorTreeSearch
+
+
 
 class ScoreTreeSearch(DimensionConstructorTreeSearch):
     def __init__(self, additional_infomation:int):
@@ -93,9 +97,30 @@ class InterventionsDeployedTreeSearch(DimensionConstructorTreeSearch):
         super().__init__("InterventionsDeployedTreeSearch", additional_infomation)
     
     def extract_ltl(self, t, action_trace, states_trace):
+        # return {i:True for i in map(lambda itv: f'{itv.name} = {itv.cpv_list[0]}', filter(lambda a: a.cpv_list[0] > 0, action_trace[t-1].itvs))}
+        return {i:True for i in map(lambda itv: f'{itv.name} = {itv.cpv_list[0]}', action_trace[t-1].itvs)}
+    
+    # filter(lambda a: a.cpv_list[0] > 0, )
+        return {}
         return {i:True for i in set(map(lambda e:e.split(' = ')[0].replace(' ','_').lower() ,chain.from_iterable([list(filter(lambda e: not '0.0' in e ,a.split(' ^ '))) for a in action_trace])))}
         
     def extract_behaviour_ltl(self, action_trace, ltl_trace):
+        itvs_rngs = defaultdict(list)
+        # for itv in filter(lambda a: a.cpv_list[0] > 0, chain.from_iterable([a.itvs for a in action_trace])):
+        for itv in filter(lambda a: a.cpv_list[0] >= 0, chain.from_iterable([a.itvs for a in action_trace])):
+            itvs_rngs[itv.name].append(itv.cpv_list[0])
+        
+        for k, v in itvs_rngs.items():
+            itvs_rngs[k] = [min(v), max(v)]
+
+        key = ' & '.join(map(lambda itv: f'{itv}_min_{itvs_rngs[itv][0]}_max_{itvs_rngs[itv][1]}'.lower().replace('.','_').replace(' ', '_'), itvs_rngs.keys()))
+        ret_behaviour_ltl  = []
+        ret_behaviour_ltl += [f"FG({key} & {self.plan_found_str})"]
+        ret_behaviour_ltl = ' & '.join(ret_behaviour_ltl)
+        self.var_domain_values.add(ret_behaviour_ltl)
+        self.logs.append([f'behaviour #{len(self.logs)}: {ret_behaviour_ltl}'])
+        return ret_behaviour_ltl
+        return {}
         key = ' & '.join(set(map(lambda e:e.replace(' = ','_').replace('.','_').replace(' ','_').lower() ,chain.from_iterable([list(filter(lambda e: not '0.0' in e ,a.split(' ^ '))) for a in action_trace]))))
         ret_behaviour_ltl  = []
         # ret_behaviour_ltl += [f"G(!{self.cost_is_str_prefix}_{self.upper_cost_bound})"] # Make sure that the bound is not exceeded.

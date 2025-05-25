@@ -39,7 +39,7 @@ def run(args, expdetails) -> dict:
         domain_dims += [["CompromisedHostsTreeSearch", "{'env':env}"]]
     elif envname in ['pandemic']:
         # TODO: Convert this cofiguration into a problem instance and use the set_index to select the problem instance.
-        env = EpiEnv(30, 178) # for development now.
+        env = EpiEnv(60, 365)
         env.fix_index(args.index)
         _, _ = env.reset() # fix the horizon and the vaccine delay time.
         domain_dims += [["InterventionsDeployedTreeSearch", "{'env':env}"], ["InfectionUtilityTreeSearch", "{'env':env}", "InterventionsCostsTreeSearch", "{'env':env}"]]
@@ -93,7 +93,7 @@ def run(args, expdetails) -> dict:
         'index': args.index,
         'time_taken': round(end_time - start_time, 2),
         'k-plans': args.k_plans,
-        'dims' : expdetails['behaviour-count-dim'] if len(planner_details['dims']) == 0 else planner_details['dims'],
+        'dims' : [d.__class__.__name__ for d in dims],
         'dims-domains': bspace_counter.get_dimensions_domains()
     }
     # Dump the results.
