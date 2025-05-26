@@ -21,6 +21,7 @@ RUN pip install pylogics
 RUN pip install .
 
 # RUN python $(pwd)/paper_experiments/generator.py --venv-dir $(pwd)/venv --sandbox-dir $(pwd)/sandbox-dump --exp-dir $(pwd)/paper_experiments/exp-1
+RUN python3 $(pwd)/paper_experiments/generator_podman.py --sandbox-dir $(pwd)/sandbox-dump --exp-dir $(pwd)/paper_experiments/exp-1
 
 # Set default command to run the app
 ENTRYPOINT ["python", "/app/paper_experiments/run.py"]

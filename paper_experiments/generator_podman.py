@@ -87,7 +87,7 @@ if __name__ == "__main__":
 
                         # 
 
-                        podman_cmd = f"podman run --rm -v {args.sandbox_dir}:/app/sandbox-dump-default behaviour_planning_ltl {cmd}"
+                        podman_cmd = f"podman run --rm -v {args.sandbox_dir}:/app/sandbox-dump-default:z behaviour_planning_ltl {cmd}"
 
                         f.write(get_slurm_command(podman_cmd, f"{envname}_{plannertag}_{i}_{k}", timelimit, memorylimit, slurmdumpdir))
                     created_files.append(cmdfile)
