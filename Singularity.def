@@ -1,0 +1,35 @@
+Bootstrap: docker
+From: python:3.12-slim
+
+%environment
+    export PYTHONUNBUFFERED=1
+    export PYTHONDONTWRITEBYTECODE=1
+
+%labels
+    Maintainer YourName
+
+%files
+    . /app
+
+%post
+    apt-get update && apt-get install -y \
+        zlib1g-dev libjpeg-dev libfreetype6-dev \
+        libpng-dev libtiff5-dev libopenjp2-7 \
+        gcc g++ git python3-tk
+
+    cd /app
+
+    pip install tqdm
+    pip install flloat
+    pip install numpy
+    pip install pddlgym
+    pip install pylogics
+    pip install .
+
+    # Run the setup/generation script
+    python3 /app/paper_experiments/generator_podman.py \
+        --sandbox-dir /app/sandbox-dump \
+        --exp-dir /app/paper_experiments/exp-1
+
+%runscript
+    exec python /app/paper_experiments/run.py
