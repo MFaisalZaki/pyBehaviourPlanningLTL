@@ -53,7 +53,7 @@ if __name__ == "__main__":
     
     args.sandbox_dir = f"{args.sandbox_dir}-{expdetails['name']}"
     
-    cmds_dir = os.path.join(args.sandbox_dir, 'cmds-podman')
+    cmds_dir = os.path.join(args.sandbox_dir, 'cmds-apptainer')
     slurmdumpdir = os.path.join(args.sandbox_dir, 'slurm')
     os.makedirs(args.sandbox_dir, exist_ok=True)
     os.makedirs(os.path.join(args.sandbox_dir, 'results'), exist_ok=True)

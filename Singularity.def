@@ -32,4 +32,4 @@ From: python:3.12-slim
         --exp-dir /app/paper_experiments/exp-1
 
 %runscript
-    exec python /app/paper_experiments/run.py
+    exec python /app/paper_experiments/run.py "$@"
