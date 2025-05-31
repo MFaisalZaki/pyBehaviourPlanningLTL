@@ -45,6 +45,7 @@ def read_results(directory):
             data = json.load(f)
             if f"{data['env']}-{data['index']}" in buggy_instances: continue
             if data['k-plans'] in [2]: continue
+            if len(data['plan']) == 0: continue
 
             ret_results.append((planner_name_map[data['tag']], data['env'], f"{data['env']}-{data['index']}", data['k-plans'], len(data['plan']),  data['behaviour-count'])) 
     return ret_results
