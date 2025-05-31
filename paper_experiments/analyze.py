@@ -44,8 +44,8 @@ def read_results(directory):
             # parse the json
             data = json.load(f)
             # if f"{data['env']}-{data['index']}" in buggy_instances: continue
-            if data['k-plans'] in [2]: continue
-            if len(data['plan']) == 0: continue
+            # if data['k-plans'] in [2]: continue
+            # if len(data['plan']) < data['k-plans']: continue
 
             ret_results.append((planner_name_map[data['tag']], data['env'], f"{data['env']}-{data['index']}", data['k-plans'], len(data['plan']),  data['behaviour-count'])) 
     return ret_results
@@ -61,11 +61,25 @@ planners = set(map(lambda r: r[0], results))
 envs = set(map(lambda r: r[1], results))
 k_values = set(map(lambda r: r[3], results))
 
+pass
+
+for env in sorted(envs):
+    pass
+    for k in sorted(k_values):
+        # get all results for the current environment and k value and for solved tasks.
+        all_planners_results = {planner:list(filter(lambda r: r[0] == planner and r[1] == env and r[3] == k and r[4] >= k, results)) for planner in planners}
+        common_instances = set.intersection(*sorted([set(map(lambda r: r[2], planner_results)) for planner_results in all_planners_results.values()], key=lambda x: len(x), reverse=True))
+        
+        
+        pass
+
+
+
 for env in sorted(envs):
     planners_groups = {}
     samples_planners_groups = {}
     for k in sorted(k_values):
-        all_planners_results = {planner:list(filter(lambda r: r[0] == planner and r[1] == env and r[3] == k, results)) for planner in planners}
+        all_planners_results = {planner:list(filter(lambda r: r[0] == planner and r[1] == env and r[3] == k and r[4] >= k, results)) for planner in planners}
         
         common_instances = set.intersection(*sorted([set(map(lambda r: r[2], planner_results)) for planner_results in all_planners_results.values()], key=lambda x: len(x), reverse=True))
 
