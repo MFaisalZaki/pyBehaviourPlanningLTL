@@ -43,7 +43,7 @@ def read_results(directory):
         with open(filepath, 'r') as f:
             # parse the json
             data = json.load(f)
-            if f"{data['env']}-{data['index']}" in buggy_instances: continue
+            # if f"{data['env']}-{data['index']}" in buggy_instances: continue
             if data['k-plans'] in [2]: continue
             if len(data['plan']) == 0: continue
 
