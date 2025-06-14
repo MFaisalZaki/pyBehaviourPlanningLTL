@@ -32,6 +32,8 @@ def run(args, expdetails) -> dict:
         env.fix_index(args.index)
         _, _ = env.reset()
         domain_dims += [["ScoreTreeSearch", "{'env':env}"], ["MatchedBoxesTreeSearch", "{'env':env}"]]
+        # domain_dims = [["ScoreTreeSearch", "{'env':env}"]]
+        # domain_dims = [["MatchedBoxesTreeSearch", "{'env':env}"]]
     elif envname in ['nasim']:
         env = EnvNASim()
         env.fix_index(args.index)
@@ -65,7 +67,7 @@ def run(args, expdetails) -> dict:
             plans   = planner.plan(args.k_plans)
         case 'topk-iw':
             dims = []
-            planner = IWiPlanner(env) # make sure that the planner generates optimal plans, or this should be removed from the analysis.
+            planner = IWiPlanner(env)
             plans = planner.plan(get_k_solutions=args.k_plans)
         case 'mcts-pre-gen':
             dims = []

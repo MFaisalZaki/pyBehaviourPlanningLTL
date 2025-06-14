@@ -6,6 +6,15 @@ from collections import defaultdict
 from behaviour_planning_simulators.tree_search.bss.behaviour_features_library.base import DimensionConstructorTreeSearch
 
 
+# patch the Impiles class since it has a bug.
+from flloat.ltlf import LTLfImplies
+from flloat.base import FiniteTrace
+
+def truth_fix(self, i: FiniteTrace, pos: int = 0):
+    nnf = self.to_nnf()
+    return any([nnf.truth(i, pos) for pos in range(len(i))])
+
+setattr(LTLfImplies, 'truth', truth_fix)
 
 class ScoreTreeSearch(DimensionConstructorTreeSearch):
     def __init__(self, additional_infomation:int):
@@ -17,7 +26,8 @@ class ScoreTreeSearch(DimensionConstructorTreeSearch):
         # cost_state_ltl[f"{self.cost_is_str_prefix}_{self.upper_cost_bound}"] = len(action_trace) >= self.upper_cost_bound
         # cost_state_ltl[f"{self.cost_is_str_prefix}_{len(action_trace)}"]     = True #len(action_trace) != 0
         score_state_ltl[f"{self.plan_found_str}"]                             = self.env.is_goal(states_trace)
-        score_state_ltl[f"{self.score_is}_{str(sum(states_trace.score)).replace('.','_')}"]               = True
+        score_state_ltl[f"{self.score_is}_{str(sum(states_trace.score)).replace('.','_')}"] = True
+        score_state_ltl['cost_greater_than_zero'] = len(action_trace) > 0
         return score_state_ltl
 
     def extract_behaviour_ltl(self, action_trace, ltl_trace):
@@ -26,7 +36,8 @@ class ScoreTreeSearch(DimensionConstructorTreeSearch):
         ret_behaviour_ltl  = []
         # ret_behaviour_ltl += [f"G(!{self.cost_is_str_prefix}_{self.upper_cost_bound})"] # Make sure that the bound is not exceeded.
         # ret_behaviour_ltl += [f"FG(!{self.cost_is_str_prefix}_{self.upper_cost_bound} & {self.cost_is_str_prefix}_{len(action_trace)} & {self.plan_found_str})"]
-        ret_behaviour_ltl += [f"FG({key} & {self.plan_found_str})"]
+        # ret_behaviour_ltl += [f"FG({key} & {self.plan_found_str})"]
+        ret_behaviour_ltl += [f'(({key} | cost_greater_than_zero) -> G({key}))']
         ret_behaviour_ltl = ' & '.join(ret_behaviour_ltl)
         self.var_domain_values.add(ret_behaviour_ltl)
         self.logs.append([f'behaviour #{len(self.logs)}: {ret_behaviour_ltl}'])
