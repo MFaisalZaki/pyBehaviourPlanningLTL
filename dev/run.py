@@ -17,7 +17,6 @@ from planiverse.simulator.simulator import Simulator
 from planiverse.problems.retro_games.puzznic import PuzznicGame
 from planiverse.problems.real_world_problems.cyber_security_network_attack.network_attack import EnvNASim
 from planiverse.problems.real_world_problems.epidemic_control.environment import EpiEnv
-from planiverse.problems.real_world_problems.climate_adaptation.world import ClimateAdaptationEnv
 from planiverse.problems.real_world_problems.manufacturing_environment.mfenv import MfgEnv
 
 from utilities import create_parser, read_planner_details, get_dump_file, get_profile_file, get_error_file, get_resources_env
@@ -45,11 +44,6 @@ def run(args, expdetails) -> dict:
         env.fix_index(args.index)
         _, _ = env.reset() # fix the horizon and the vaccine delay time.
         domain_dims += [["InterventionsDeployedTreeSearch", "{'env':env}"], ["InfectionUtilityTreeSearch", "{'env':env}"]]
-    elif envname in ['climate-adaptation']: # not working yet.
-        env = ClimateAdaptationEnv()
-        env.fix_index(args.index)
-        _, _ = env.reset()
-        # domain_dims += [["InterventionsDeployedTreeSearch", "{'env':env}"], ["InfectionUtilityTreeSearch", "{'env':env}"]]
     elif envname in ['mfgrl']:
         env = MfgEnv()
         env.fix_index(args.index)

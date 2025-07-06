@@ -51,7 +51,7 @@ echo "Done splitting $file_count files into $dir_count directories."
 for d in "$DEST_PARENT_DIR"/dir_*; do
     ABS_PATH=$(realpath "$d")
     DIR_NAME=$(basename "$d")
-    JOB_COUNT=$(ls "$d"/*.txt | wc -l)
+    JOB_COUNT=$(ls "$d"/*.sh | wc -l)
 
     # Create output and error subdirectories inside the logs parent
     OUT_DIR="$LOG_PARENT_DIR/${DIR_NAME}/output"
@@ -68,12 +68,12 @@ for d in "$DEST_PARENT_DIR"/dir_*; do
 #SBATCH --error=${ERR_DIR}/error_%A_%a.err
 
 # Get the list of job files
-JOB_FILES=(\$(ls ${ABS_PATH}/*.txt | sort))
+JOB_FILES=(\$(ls ${ABS_PATH}/*.sh | sort))
 
 # Select the correct job file based on SLURM_ARRAY_TASK_ID
 JOB_FILE=\${JOB_FILES[\$((SLURM_ARRAY_TASK_ID-1))]}
 
-sbatch -p vbigmem "\$JOB_FILE"
+sbatch -p sturm "\$JOB_FILE"
 EOL
 
     echo "Generated Slurm script: $SLURM_SCRIPT"
