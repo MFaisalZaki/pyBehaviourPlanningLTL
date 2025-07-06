@@ -7,7 +7,7 @@ license = "MIT"
 readme = "README.md"
 
 [tool.poetry.dependencies]
-python = "3.11"
+python = "^3.12"
 lark = "^1.1.9"
 flloat = "^0.3.0"
 click = "^8.1.7"
