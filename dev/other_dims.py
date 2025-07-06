@@ -103,6 +103,75 @@ class CompromisedHostsTreeSearch(DimensionConstructorTreeSearch):
         return ret_behaviour_ltl
 
 
+class ManufacturingCostTreeSearch(DimensionConstructorTreeSearch):
+    def __init__(self, additional_infomation:int):
+        super().__init__("ManufacturingCostTreeSearch", additional_infomation)
+        self.manufacturing_cost_str = 'manufacturing_cost'
+    
+    def extract_ltl(self, t, action_trace, states_trace):
+        score_state_ltl = {}
+        score_state_ltl[f"{self.manufacturing_cost_str}_{str(sum(map(lambda v: v['incurred_costs'], states_trace._state['configuration_costs'].values())))}".replace('.','')] = True
+        score_state_ltl['cost_greater_than_zero'] = len(action_trace) > 0
+        score_state_ltl[f'{self.plan_found_str}'] = self.env.is_goal(states_trace)
+        return score_state_ltl
+
+    def extract_behaviour_ltl(self, action_trace, ltl_trace):
+        # We need to make sure that the planner does not exceed the upper cost bound.
+        key = list(filter(lambda k: self.manufacturing_cost_str in k, ltl_trace[-1].keys())).pop()
+        ret_behaviour_ltl  = []
+        ret_behaviour_ltl += [f"FG({key} & {self.plan_found_str})"]
+        ret_behaviour_ltl = ' & '.join(ret_behaviour_ltl)
+        self.var_domain_values.add(ret_behaviour_ltl)
+        self.logs.append([f'behaviour #{len(self.logs)}: {ret_behaviour_ltl}'])
+        return ret_behaviour_ltl
+
+class ManufacturingUtilityTreeSearch(DimensionConstructorTreeSearch):
+    def __init__(self, additional_infomation:int):
+        super().__init__("ManufacturingUtilityTreeSearch", additional_infomation)
+        self.manufacturing_str = 'produced_counts'
+    
+    def extract_ltl(self, t, action_trace, states_trace):
+        score_state_ltl = {}
+        score_state_ltl[f"{self.manufacturing_str}_{str(sum(map(lambda v: v['produced_counts'], states_trace._state['configuration_costs'].values())))}".replace('.','')] = True
+        score_state_ltl['cost_greater_than_zero'] = len(action_trace) > 0
+        score_state_ltl[f'{self.plan_found_str}'] = self.env.is_goal(states_trace)
+        return score_state_ltl
+
+    def extract_behaviour_ltl(self, action_trace, ltl_trace):
+        key = list(filter(lambda k: self.manufacturing_str in k, ltl_trace[-1].keys())).pop()
+        ret_behaviour_ltl  = []
+        ret_behaviour_ltl += [f"FG({key} & {self.plan_found_str})"]
+        ret_behaviour_ltl = ' & '.join(ret_behaviour_ltl)
+        self.var_domain_values.add(ret_behaviour_ltl)
+        self.logs.append([f'behaviour #{len(self.logs)}: {ret_behaviour_ltl}'])
+        return ret_behaviour_ltl
+        
+
+class ManufacturingResourcesTreeSearch(DimensionConstructorTreeSearch):
+    def __init__(self, additional_infomation:int):
+        super().__init__("ManufacturingResourcesTreeSearch", additional_infomation)
+        self.manufacturing_str = 'bought_configurations'
+    
+    def extract_ltl(self, t, action_trace, states_trace):
+        score_state_ltl = {}
+        score_state_ltl[f"{self.manufacturing_str}_{str(list(map(lambda v: v['bought'], states_trace._state['configuration_costs'].values())).count(True))}"] = True
+        score_state_ltl['cost_greater_than_zero'] = len(action_trace) > 0
+        score_state_ltl[f'{self.plan_found_str}'] = self.env.is_goal(states_trace)
+        return score_state_ltl
+
+    def extract_behaviour_ltl(self, action_trace, ltl_trace):
+        key = list(filter(lambda k: self.manufacturing_str in k, ltl_trace[-1].keys())).pop()
+        ret_behaviour_ltl  = []
+        ret_behaviour_ltl += [f"FG({key} & {self.plan_found_str})"]
+        ret_behaviour_ltl = ' & '.join(ret_behaviour_ltl)
+        self.var_domain_values.add(ret_behaviour_ltl)
+        self.logs.append([f'behaviour #{len(self.logs)}: {ret_behaviour_ltl}'])
+        return ret_behaviour_ltl
+        
+
+
+
+
 class InterventionsDeployedTreeSearch(DimensionConstructorTreeSearch):
     def __init__(self, additional_infomation:int):
         super().__init__("InterventionsDeployedTreeSearch", additional_infomation)

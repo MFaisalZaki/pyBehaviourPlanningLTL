@@ -11,13 +11,13 @@ def create_parser():
 
 def get_envs():
     # return list(['nasim']) # fixing the envs for now
-    return list(['puzznic', 'nasim', 'pandemic']) # fixing the envs for now
+    return list(['puzznic', 'nasim', 'mfgrl']) # fixing the envs for now
     return list(filter(lambda e: 'PDDL' in e and not 'Test' in e, pddlgym.gym.envs.registry.keys()))
 
 def get_problems_count(envname):
-    if envname in ['puzznic'] : return (envname, 50)
-    if envname in ['nasim'] : return (envname, 18)
-    if envname in ['pandemic']: return (envname, 7)
+    if envname in ['puzznic']: return (envname, 50)
+    if envname in ['nasim']:   return (envname, 18)
+    if envname in ['mfgrl']:   return (envname, 7)
     assert False, f"Unknown environment {envname}"
     # return (envname, len(pddlgym.make(envname).env.problems))
 
@@ -84,13 +84,7 @@ if __name__ == "__main__":
                         if envname in ['pandemic']:
                             timelimit = '00:90:00'
                             memorylimit = '32G'
-
-                        # 
-
                         podman_cmd = f"apptainer run --cleanenv --bind {args.sandbox_dir}:/app/sandbox-dump-default behaviour_planning_ltl.sif {cmd}"
-
-                        
-
                         f.write(get_slurm_command(podman_cmd, f"{envname}_{plannertag}_{i}_{k}", timelimit, memorylimit, slurmdumpdir))
                     created_files.append(cmdfile)
     pass

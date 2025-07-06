@@ -15,7 +15,7 @@ From: python:3.12-slim
     apt-get update && apt-get install -y \
         zlib1g-dev libjpeg-dev libfreetype6-dev \
         libpng-dev libtiff5-dev libopenjp2-7 \
-        gcc g++ git python3-tk
+        gcc g++ git python3-tk libgdal-dev
 
     cd /app
 
