@@ -27,7 +27,7 @@ From: python:3.12-slim
     pip install .
 
     # Run the setup/generation script
-    python3 /app/paper_experiments/generator_podman.py \
+    python3 /app/paper_experiments/generator_apptainer.py \
         --sandbox-dir /app/sandbox-dump \
         --exp-dir /app/paper_experiments/exp-1
 
