@@ -1,6 +1,6 @@
 import argparse
 import os
-# import pddlgym
+import pddlgym
 import json
 
 def create_parser():
@@ -11,15 +11,13 @@ def create_parser():
 
 def get_envs():
     # return list(['nasim']) # fixing the envs for now
-    return list(['puzznic', 'nasim', 'mfgrl']) # fixing the envs for now
-    return list(filter(lambda e: 'PDDL' in e and not 'Test' in e, pddlgym.gym.envs.registry.keys()))
+    return ['puzznic', 'nasim', 'mfgrl'] + list(filter(lambda e: 'PDDL' in e and not 'Test' in e, pddlgym.gym.envs.registry.keys()))
 
 def get_problems_count(envname):
     if envname in ['puzznic']: return (envname, 50)
     if envname in ['nasim']:   return (envname, 18)
     if envname in ['mfgrl']:   return (envname, 7)
-    assert False, f"Unknown environment {envname}"
-    # return (envname, len(pddlgym.make(envname).env.problems))
+    return (envname, len(pddlgym.make(envname).env.problems))
 
 def get_planners(dir):
     ret_planners = []
