@@ -55,6 +55,7 @@ def run(args, expdetails) -> dict:
         env.env.fix_problem_index(args.index)
         env.env.seed(0)
         initstate, _ = env.reset()
+        domain_dims = [["GoalPredicateOrderingTreeSearch", "{'env':env}"], ["CostBoundTreeSearch", "{'env':env}"]]
 
     env = Simulator(env)
 

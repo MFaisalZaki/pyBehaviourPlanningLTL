@@ -3,12 +3,18 @@ from behaviour_planning_simulators.tree_search.bss.behaviour_features_library.ba
 
 class GoalPredicateOrderingTreeSearch(DimensionConstructorTreeSearch):
     def __init__(self, additional_information):
-        assert False, "This needs refactoring"
+        # assert False, "This needs refactoring"
         super().__init__("GoalOrderingPredicatesDimensionTreeSearch", additional_information)
         # self.goal_predicates = list(map(lambda g:(g, self.__rename__(g._str)), self.env.goal().literals))
-        self.goal_predicates = list(map(lambda g:(g, self.__rename__(g)), self.env.get_goal_predicates()))
+        self.goal_predicates = list(map(lambda g:(g, self.__rename__(g._str)), self.__get_goal_predicates__()))
         self.initial_values = self.extract_ltl(None, [], self.init_state)
-        
+
+    def __get_goal_predicates__(self):
+        problems = self.env.simulator.envobj.env.problems
+        problem_idx = self.env.simulator.envobj.env._problem_idx
+        problem = problems[problem_idx]
+        return problem.goal.literals
+
     def __rename__(self, predicate):
         return f"seen_{predicate.replace('(','_').replace(')','').replace(':','_').replace(',','_').replace('-','_').replace(':','_')}"
 
