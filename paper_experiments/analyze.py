@@ -43,11 +43,12 @@ def read_results(directory):
         with open(filepath, 'r') as f:
             # parse the json
             data = json.load(f)
+            _env = 'PDDLGym' if 'PDDL' in data['env'] else data['env']
             # if f"{data['env']}-{data['index']}" in buggy_instances: continue
             # if data['k-plans'] in [2]: continue
             # if len(data['plan']) < data['k-plans']: continue
 
-            ret_results.append((planner_name_map[data['tag']], data['env'], f"{data['env']}-{data['index']}", data['k-plans'], len(data['plan']),  data['behaviour-count'])) 
+            ret_results.append((planner_name_map[data['tag']], _env, f"{data['env']}-{data['index']}", data['k-plans'], len(data['plan']),  data['behaviour-count'])) 
     return ret_results
 
 
