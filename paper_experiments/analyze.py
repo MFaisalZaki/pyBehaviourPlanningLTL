@@ -43,14 +43,19 @@ def read_results(directory):
         with open(filepath, 'r') as f:
             # parse the json
             data = json.load(f)
-            _env = 'PDDLGym' if 'PDDL' in data['env'] else data['env']
+            # This is buggy instance, skip it.
+            if data['env'] in ['mfgrl']: continue
+            if data['env'] == 'PDDLSearchAndRescueLevel4-v0' and data['index'] == 25 : continue
+            # _env = 'PDDLGym' if 'PDDL' in data['env'] else data['env']
+        
+
+            # data['env'] = 'domain'
+            _env = 'domain'
             # if f"{data['env']}-{data['index']}" in buggy_instances: continue
             # if data['k-plans'] in [2]: continue
             # if len(data['plan']) < data['k-plans']: continue
-
-            ret_results.append((planner_name_map[data['tag']], _env, f"{data['env']}-{data['index']}", data['k-plans'], len(data['plan']),  data['behaviour-count'])) 
+            ret_results.append((planner_name_map[data['tag']], _env, f"{data['env']}-{data['index']}", data['k-plans'], len(set(map(lambda p: '->'.join(p), data['plan']))),  data['behaviour-count'])) 
     return ret_results
-
 
 resultsdir = os.path.join(os.path.dirname(__file__), '..', 'sandbox-dump-default', 'results')
 dumpresultsdir = os.path.join(os.path.dirname(__file__), '..', 'sandbox-dump-default', 'summarised-results')
@@ -64,18 +69,7 @@ k_values = set(map(lambda r: r[3], results))
 
 pass
 
-for env in sorted(envs):
-    pass
-    for k in sorted(k_values):
-        # get all results for the current environment and k value and for solved tasks.
-        all_planners_results = {planner:list(filter(lambda r: r[0] == planner and r[1] == env and r[3] == k and r[4] >= k, results)) for planner in planners}
-        common_instances = set.intersection(*sorted([set(map(lambda r: r[2], planner_results)) for planner_results in all_planners_results.values()], key=lambda x: len(x), reverse=True))
-        
-        
-        pass
-
-
-
+grouped_rows = []
 for env in sorted(envs):
     planners_groups = {}
     samples_planners_groups = {}
@@ -87,9 +81,12 @@ for env in sorted(envs):
         filtered_planners_results = {
             planner:(sorted(filter(lambda r: r[2] in common_instances, planner_results), key=lambda o: o[2]), len(all_planners_results[planner])) for planner, planner_results in all_planners_results.items()
         }
+
+        assert len(set([len(v[0]) for v in filtered_planners_results.values()])) == 1, f"Different number of common instances for planners in {env} with k={k}: {[len(v[0]) for v in filtered_planners_results.values()]}"
+
         planners_groups[f'k={k}'] = filtered_planners_results
 
-    rows = ['k, planner, coverage, common_instances, behaviour_count, satistical_significance']
+    rows = ['Domain, k, planner, coverage, common_instances, behaviour_count, satistical_significance']
     for key in planners_groups.keys():
         k = int(key.split('=')[1])
         values = sorted([(planner, 
@@ -102,10 +99,13 @@ for env in sorted(envs):
         
         
         res = ttest_ind(values[0][-1], values[1][-1])
-        rows += [f"{k}, {planner}, {coverage}, {common_instances}, {behaviour_count}, {res.pvalue < 0.05}" for planner, behaviour_count, common_instances, coverage, _ in values]
+        rows += [f"{env}, {k}, {planner}, {coverage}, {common_instances}, {behaviour_count}, {res.pvalue < 0.05}" for planner, behaviour_count, common_instances, coverage, _ in values]
     
     with open(os.path.join(dumpresultsdir, f'{env}.csv'), 'w') as f:
         f.write('\n'.join(rows))
+    
+    grouped_rows.append('\n'.join(rows))
+    # continue # skip plotting for now
 
     fig, axes = plt.subplots(1, 4, figsize=(20, 5), sharey=False)
     sorted_order = ['FBI_TS', 'FBI_TS_naive']
@@ -131,6 +131,22 @@ for env in sorted(envs):
 
 
     pass
+
+
+# pass
+
+
+
+# import pandas as pd
+
+
+# pass
+
+# all_results = os.path.join(dumpresultsdir, f'all_results.csv')
+# with open(all_results, 'w') as f:
+#     f.write('\n'.join(grouped_rows))
+
+pass
 
 # [3, 9, 4, 1, 1, 7, 1, 2, 3, 2, 1, 5, 4, 2, 8, 2, 4]
 # [3, 9, 4, 1, 1, 7, 1, 2, 3, 2, 1, 5, 4, 2, 9, 2, 4]
