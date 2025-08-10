@@ -2,6 +2,8 @@ import argparse
 import os
 import pddlgym
 import json
+from collections import defaultdict
+import re
 
 def create_parser():
     parser = argparse.ArgumentParser(description='Planning over simulators runner.')
@@ -66,6 +68,16 @@ if __name__ == "__main__":
     os.makedirs(slurmdumpdir, exist_ok=True)
 
     runner_file = os.path.join(os.path.dirname(__file__), 'run.py')
+
+    # 
+    count_domain_map = defaultdict(list)
+    for domain, count in map(lambda e: get_problems_count(e), get_envs()):
+        if not 'PDDL' in domain: continue
+        if count == 0: continue
+        # domain = domain.replace('1', '').replace('2', '').replace('3', '').replace('4', '').replace('5', '').replace('6', '').replace('7', '').replace('8', '').replace('9', '').replace('0', '')
+        # count_domain_map[domain.split('-')[0]].append(count)
+        count_domain_map[domain].append(count)
+    {k: sum(v) for k, v in count_domain_map.items()}
 
     created_files = []
     for envname, count in list(map(lambda e: get_problems_count(e), get_envs())):

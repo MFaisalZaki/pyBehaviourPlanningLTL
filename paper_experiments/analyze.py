@@ -12,13 +12,13 @@ from scipy.stats import ttest_ind
 
 
 planner_name_map = {
-    'iwk1-k': 'FBI_TS_naive',
-    'iwk1-diverse': 'FBI_TS'
+    'iwk1-k': 'FBI_LTL_naive',
+    'iwk1-diverse': 'FBI_LTL'
 }
 
 color_map = {
-    'FBI_TS': '#1f77b4',  # blue
-    'FBI_TS_naive': '#d62728'  # red,
+    'FBI_LTL': '#1f77b4',  # blue
+    'FBI_LTL_naive': '#d62728'  # red,
 }
 
 plt.rcParams.update({
@@ -47,18 +47,22 @@ def read_results(directory):
             if data['env'] in ['mfgrl']: continue
             if data['env'] == 'PDDLSearchAndRescueLevel4-v0' and data['index'] == 25 : continue
             # _env = 'PDDLGym' if 'PDDL' in data['env'] else data['env']
-        
-
             # data['env'] = 'domain'
-            _env = 'domain'
+            # _env = data['env']
+            _env = 'all-domains'
             # if f"{data['env']}-{data['index']}" in buggy_instances: continue
             # if data['k-plans'] in [2]: continue
             # if len(data['plan']) < data['k-plans']: continue
-            ret_results.append((planner_name_map[data['tag']], _env, f"{data['env']}-{data['index']}", data['k-plans'], len(set(map(lambda p: '->'.join(p), data['plan']))),  data['behaviour-count'])) 
+            ret_results.append((planner_name_map[data['tag']], _env, f"{data['env']}-{data['index']}", data['k-plans'], len(set(map(lambda p: '->'.join(p), data['plan']))),  data['behaviour-count'], data['time_taken'])) 
     return ret_results
 
 resultsdir = os.path.join(os.path.dirname(__file__), '..', 'sandbox-dump-default', 'results')
 dumpresultsdir = os.path.join(os.path.dirname(__file__), '..', 'sandbox-dump-default', 'summarised-results')
+
+resultsdir = '/Users/mustafafaisal/Developer/pyBehaviourPlanningLTL/sandbox-single/results'
+dumpresultsdir = '/Users/mustafafaisal/Developer/pyBehaviourPlanningLTL/sandbox-single'
+
+
 os.makedirs(dumpresultsdir, exist_ok=True)
 
 results = read_results(resultsdir)
@@ -86,20 +90,27 @@ for env in sorted(envs):
 
         planners_groups[f'k={k}'] = filtered_planners_results
 
-    rows = ['Domain, k, planner, coverage, common_instances, behaviour_count, satistical_significance']
+    rows = ['Domain, k, planner, coverage, common_instances, behaviour_count, satistical_significance, total execution_time']
     for key in planners_groups.keys():
         k = int(key.split('=')[1])
-        values = sorted([(planner, 
-                          str(sum(map(lambda o: o[-1], planners_groups[key][planner][0]))), 
-                          str(len(list(map(lambda o: o[-1], planners_groups[key][planner][0])))), 
-                          str(planners_groups[key][planner][1]),
-                          list(map(lambda o: o[-1], sorted(planners_groups[key][planner][0], key=lambda o:o[2])))) for planner in planners_groups[key].keys()], key=lambda o:o[0])
+        values = sorted([
+                            (
+                                planner, 
+                                str(sum(map(lambda o: o[-2], planners_groups[key][planner][0]))), 
+                                str(len(list(map(lambda o: o[-2], planners_groups[key][planner][0])))), 
+                                str(planners_groups[key][planner][1]),
+                                list(map(lambda o: o[-2], sorted(planners_groups[key][planner][0], key=lambda o:o[2]))),
+                                list(map(lambda o: o[-1], sorted(planners_groups[key][planner][0], key=lambda o:o[2])))
+                            ) for planner in planners_groups[key].keys()
+                        ], key=lambda o:o[0])
         
-        samples_planners_groups[key] = {v[0]:v[-1] for v in values}
+        samples_planners_groups[key] = {v[0]:v[-2] for v in values}
         
         
-        res = ttest_ind(values[0][-1], values[1][-1])
-        rows += [f"{env}, {k}, {planner}, {coverage}, {common_instances}, {behaviour_count}, {res.pvalue < 0.05}" for planner, behaviour_count, common_instances, coverage, _ in values]
+        # res = ttest_ind(values[0][-2], values[1][-2])
+        # rows += [f"{env}, {k}, {planner}, {coverage}, {common_instances}, {behaviour_count}, {res.pvalue < 0.05}, {(round(sum(execution_time), 2)/int(common_instances))/60}" for planner, behaviour_count, common_instances, coverage, _, execution_time in values]
+
+        rows += [f"{env}, {k}, {planner}, {coverage}, {common_instances}, {behaviour_count}, ignore, {(round(sum(execution_time), 2)/int(common_instances))/60}" for planner, behaviour_count, common_instances, coverage, _, execution_time in values]
     
     with open(os.path.join(dumpresultsdir, f'{env}.csv'), 'w') as f:
         f.write('\n'.join(rows))
@@ -108,7 +119,7 @@ for env in sorted(envs):
     # continue # skip plotting for now
 
     fig, axes = plt.subplots(1, 4, figsize=(20, 5), sharey=False)
-    sorted_order = ['FBI_TS', 'FBI_TS_naive']
+    sorted_order = ['FBI_LTL', 'FBI_LTL_naive']
     # Plot each group in a subplot
     
     for ax, (group_name, planners) in zip(axes, samples_planners_groups.items()):

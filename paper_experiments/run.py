@@ -18,10 +18,11 @@ from planiverse.problems.retro_games.puzznic import PuzznicGame
 from planiverse.problems.real_world_problems.cyber_security_network_attack.network_attack import EnvNASim
 from planiverse.problems.real_world_problems.epidemic_control.environment import EpiEnv
 from planiverse.problems.real_world_problems.manufacturing_environment.mfenv import MfgEnv
+from planiverse.problems.real_world_problems.urban_planning.environment import UrbanPlanningEnv
 
 from utilities import create_parser, read_planner_details, get_dump_file, get_profile_file, get_error_file, get_resources_env
 from other_dims import ManufacturingResourcesTreeSearch, ManufacturingCostTreeSearch, ManufacturingUtilityTreeSearch, ScoreTreeSearch, MatchedBoxesTreeSearch, CompromisedHostsTreeSearch, InterventionsDeployedTreeSearch, InfectionUtilityTreeSearch
-
+from other_dims import SustainabilityTreeSearch, DiversityTreeSearch
 
 def run(args, expdetails) -> dict:
     envname = args.env
@@ -49,6 +50,13 @@ def run(args, expdetails) -> dict:
         env.fix_index(args.index)
         _, _ = env.reset()
         domain_dims += [["ManufacturingCostTreeSearch", "{'env':env}"], ["ManufacturingUtilityTreeSearch", "{'env':env}"], ["ManufacturingResourcesTreeSearch", "{'env':env}"]]
+    elif envname in ['urban_planning']:
+        env = UrbanPlanningEnv(horizon=8)  # Example horizon, adjust as needed
+        env.fix_index(args.index)
+        _, _ = env.reset()
+        # domain_dims += [["SustainabilityTreeSearch", "{'env':env}"], ["DiversityTreeSearch", "{'env':env}"]]
+        # domain_dims += [["DiversityTreeSearch", "{'env':env}"]]
+        domain_dims += [["SustainabilityTreeSearch", "{'env':env}"]]
     else:
         # This is how to use the pddlgym.
         env = pddlgym.make(envname)
