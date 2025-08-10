@@ -54,9 +54,9 @@ def run(args, expdetails) -> dict:
         env = UrbanPlanningEnv(horizon=7)  # Example horizon, adjust as needed
         env.fix_index(args.index)
         _, _ = env.reset()
-        # domain_dims += [["SustainabilityTreeSearch", "{'env':env}"], ["DiversityTreeSearch", "{'env':env}"]]
+        domain_dims += [["SustainabilityTreeSearch", "{'env':env}"], ["DiversityTreeSearch", "{'env':env}"]]
         # domain_dims += [["DiversityTreeSearch", "{'env':env}"]]
-        domain_dims += [["SustainabilityTreeSearch", "{'env':env}"]]
+        # domain_dims += [["SustainabilityTreeSearch", "{'env':env}"]]
     else:
         # This is how to use the pddlgym.
         env = pddlgym.make(envname)
