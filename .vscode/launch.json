@@ -146,6 +146,14 @@
             "program": "${workspaceFolder}/paper_experiments/profiler.py",
             "console": "integratedTerminal",
             "justMyCode": false,
+        },
+        {
+            "name": "demo-urban-planning",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/dev/demo_urban_planning.py",
+            "console": "integratedTerminal",
+            "justMyCode": false,
         }
     ]
 }

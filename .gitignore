@@ -201,3 +201,4 @@ v-env/
 # dev.py
 ibm-diversescore/
 *.error
+scotland-latest.osm.pbf

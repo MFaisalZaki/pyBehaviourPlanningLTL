@@ -14,6 +14,7 @@ click = "^8.1.7"
 setuptools= "^74.1.1"
 tqdm = "^4.66.5"
 pylogics = "^0.2.1"
+pyrosm = "^0.6.2"
 planiverse = {git = "https://github.com/MFaisalZaki/Planiverse.git"}
 
 [build-system]
