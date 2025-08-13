@@ -37,6 +37,7 @@ def plot_state(plan_id, state):
         "cemetery": 3.0,             # community facility
         "construction": 2.0,         # development/commercial by default
         "allotments": 4.0,           # community green space
+        "free space": -1.0,
     }
 
     landuse_to_string = {
@@ -57,26 +58,29 @@ def plot_state(plan_id, state):
         "cemetery": "facility zone",             # community facility
         "construction": "commercial zone",
         "allotments": "green space zone",
+        "free space": "empty space zone",
     }
 
-    index_to_cat = {v:k for k, v in landuse_to_cat.items()}
+    index_to_cat = {v: landuse_to_string[k] for k, v in landuse_to_cat.items()}
 
     current_dir = os.path.dirname(os.path.abspath(__file__))
     scotland_osm_file = os.path.join(current_dir, "auxfiles", "scotland-latest.osm.pbf")
     osm = OSM(scotland_osm_file, [-2.84134, 56.32577, -2.76541, 56.34756])
 
     landuse_net = osm.get_landuse()
-    
-
     # Compress landuse categories
     landuse_net['landuse'] = landuse_net['landuse'].map(landuse_to_string)
-    # drive_net = drive_net.dissolve(by='landuse')
+
+    for n in state.urban_graph.nodes:
+        for i in landuse_net.index[landuse_net['id'] == n].tolist():
+            landuse_net.loc[i, 'landuse'] = index_to_cat[state.urban_graph.nodes[n]['landuse_type']]
 
     color_map = {
         'green space zone':[ '#2ca02c'],  # blue
         'commercial zone':[ '#d62728'],  # red,
         'residential zone':[ '#1f77b4'],  # green
         'facility zone':[ '#9467bd'],  # purple
+        'empty space zone':[ '#ffffff'],  # white
     }
 
     unique_landuses = sorted(landuse_net['landuse'].unique())
@@ -95,7 +99,7 @@ def plot_state(plan_id, state):
     dump_dir = os.path.join(os.path.dirname(__file__), '..', 'sandbox-dump-default', 'dump_figures')
     os.makedirs(dump_dir, exist_ok=True)
 
-    plt.savefig(os.path.join(dump_dir,f'landuse_map_plan_{plan_id},dscore_{state.diversity_score}_sscore_{state.sustainability_score}.png'), bbox_inches='tight', pad_inches=0.1, transparent=True, dpi=300)
+    plt.savefig(os.path.join(dump_dir,f'landuse_map_plan_{plan_id}_dscore_{state.diversity_score}_sscore_{state.sustainability_score}.png'), bbox_inches='tight', pad_inches=0.1, transparent=True, dpi=300)
 
     pass
 
@@ -103,7 +107,7 @@ def plot_state(plan_id, state):
 
 
 #. start code from here.
-env = UrbanPlanningEnv(horizon=20)  # Example horizon, adjust as needed
+env = UrbanPlanningEnv(horizon=12)  # Example horizon, adjust as needed
 env.fix_index(1)
 _init_state, _ = env.reset()
 domain_dims = [["SustainabilityTreeSearch", "{'env':env}"], ["DiversityTreeSearch", "{'env':env}"]]
@@ -111,13 +115,12 @@ domain_dims = [["SustainabilityTreeSearch", "{'env':env}"], ["DiversityTreeSearc
 print("Start planning")
 dims = [eval(d[0])(eval(d[1], {'env': env, 'envname': 'urban_planning'})) for d in domain_dims]
 planner = ForbidBehaviourIterativeTreeSearch(env, IWiPlanner(env), BehaviourSpaceTreeSearch(env, dims))
-plans   = planner.plan(25)
+plans   = planner.plan(6)
 
 print("Planning done, now counting behaviours")
 bspace_counter = BehaviourCountTreeSearch(env, dims, plans)
 
-
-# plot_state(-1, _init_state)
+plot_state(-1, _init_state)
 
 # get the final state from each plan by simulating them
 for idx, s in enumerate(map(lambda p: env.simulate(p)[-1], plans)):
