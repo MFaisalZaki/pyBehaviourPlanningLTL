@@ -40,6 +40,7 @@ class IWiPlanner:
 
 	def __bfs__(self, i, prune_node, factor_state, get_k_solutions):
 		# A bfs state will be a tuple of the state and the action that led to that state.
+		print(f"Searching for plans with i = {i}")
 		queue = []
 		collected_solutions = []
 		visited = set()

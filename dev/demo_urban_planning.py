@@ -103,19 +103,21 @@ def plot_state(plan_id, state):
 
 
 #. start code from here.
-env = UrbanPlanningEnv(horizon=2)  # Example horizon, adjust as needed
+env = UrbanPlanningEnv(horizon=20)  # Example horizon, adjust as needed
 env.fix_index(1)
 _init_state, _ = env.reset()
 domain_dims = [["SustainabilityTreeSearch", "{'env':env}"], ["DiversityTreeSearch", "{'env':env}"]]
 
+print("Start planning")
 dims = [eval(d[0])(eval(d[1], {'env': env, 'envname': 'urban_planning'})) for d in domain_dims]
 planner = ForbidBehaviourIterativeTreeSearch(env, IWiPlanner(env), BehaviourSpaceTreeSearch(env, dims))
-plans   = planner.plan(5)
+plans   = planner.plan(25)
 
+print("Planning done, now counting behaviours")
 bspace_counter = BehaviourCountTreeSearch(env, dims, plans)
 
 
-plot_state(-1, _init_state)
+# plot_state(-1, _init_state)
 
 # get the final state from each plan by simulating them
 for idx, s in enumerate(map(lambda p: env.simulate(p)[-1], plans)):
