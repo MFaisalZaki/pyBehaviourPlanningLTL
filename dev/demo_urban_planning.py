@@ -100,6 +100,7 @@ def plot_state(plan_id, state):
     os.makedirs(dump_dir, exist_ok=True)
 
     plt.savefig(os.path.join(dump_dir,f'landuse_map_plan_{plan_id}_dscore_{state.diversity_score}_sscore_{state.sustainability_score}.png'), bbox_inches='tight', pad_inches=0.1, transparent=True, dpi=300)
+    plt.savefig(os.path.join(dump_dir,f'landuse_map_plan_{plan_id}_dscore_{state.diversity_score}_sscore_{state.sustainability_score}.pdf'), bbox_inches='tight', pad_inches=0.1, transparent=True, dpi=300)
 
     pass
 
@@ -107,7 +108,7 @@ def plot_state(plan_id, state):
 
 
 #. start code from here.
-env = UrbanPlanningEnv(horizon=12)  # Example horizon, adjust as needed
+env = UrbanPlanningEnv(horizon=20)  # Example horizon, adjust as needed
 env.fix_index(1)
 _init_state, _ = env.reset()
 domain_dims = [["SustainabilityTreeSearch", "{'env':env}"], ["DiversityTreeSearch", "{'env':env}"]]
@@ -115,7 +116,7 @@ domain_dims = [["SustainabilityTreeSearch", "{'env':env}"], ["DiversityTreeSearc
 print("Start planning")
 dims = [eval(d[0])(eval(d[1], {'env': env, 'envname': 'urban_planning'})) for d in domain_dims]
 planner = ForbidBehaviourIterativeTreeSearch(env, IWiPlanner(env), BehaviourSpaceTreeSearch(env, dims))
-plans   = planner.plan(6)
+plans   = planner.plan(10)
 
 print("Planning done, now counting behaviours")
 bspace_counter = BehaviourCountTreeSearch(env, dims, plans)
