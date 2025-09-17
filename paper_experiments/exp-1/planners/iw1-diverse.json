@@ -2,8 +2,5 @@
     "planner": "iwk",
     "tag": "iwk1-diverse",
     "dims": [
-        ["ScoreTreeSearch", "{'env':env}"],
-        ["MatchedBoxesTreeSearch", "{'env':env}"]
-        
     ]
 }

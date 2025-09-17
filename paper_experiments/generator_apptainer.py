@@ -11,7 +11,7 @@ def create_parser():
 
 def get_envs():
     # return list(['nasim']) # fixing the envs for now
-    return ['puzznic', 'nasim', 'mfgrl'] + list(filter(lambda e: 'PDDL' in e and not 'Test' in e, pddlgym.gym.envs.registry.keys()))
+    return ['puzznic', 'nasim'] + list(filter(lambda e: 'PDDL' in e and not 'Test' in e, pddlgym.gym.envs.registry.keys()))
 
 def get_problems_count(envname):
     if envname in ['puzznic']: return (envname, 50)
@@ -68,6 +68,7 @@ if __name__ == "__main__":
         for i in range(count):
             for plannertag, plannerdetails, plannerfile in get_planners(args.exp_dir):
                 for k in expdetails['k']:
+                    if k in [1] and 'diverse' in plannertag: continue
                     tmpdir_name = os.path.join('/app', 'sandbox-dump-default' 'runs', f"{plannertag}_{envname}_{i}_{k}")
                     sandbox_dir = os.path.join('/app', 'sandbox-dump-default')
                     # os.makedirs(tmpdir_name, exist_ok=True)

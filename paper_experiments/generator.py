@@ -84,6 +84,8 @@ if __name__ == "__main__":
         for i in range(count):
             for plannertag, plannerdetails, plannerfile in get_planners(args.exp_dir):
                 for k in expdetails['k']:
+                    if k in [1] and 'diverse' in plannertag: 
+                        continue
                     tmpdir_name = os.path.join(args.sandbox_dir, 'runs', f"{plannertag}_{envname}_{i}_{k}") 
                     os.makedirs(tmpdir_name, exist_ok=True)
                     cmd = 'source ' + os.path.join(args.venv_dir, 'bin', 'activate') + ' && '

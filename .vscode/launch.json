@@ -77,9 +77,9 @@
             "console": "integratedTerminal",
             "justMyCode": false,
             "args": [
-                "--env", "urban_planning",
+                // "--env", "urban_planning",
                 // "--env", "PDDLEnvDepot-v0",
-                // "--env", "puzznic",
+                "--env", "puzznic",
                 // "--env", "nasim",
                 // "--env", "pandemic",
                 // "--env", "climate-adaptation",
