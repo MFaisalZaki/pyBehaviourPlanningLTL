@@ -12,13 +12,18 @@ from scipy.stats import ttest_ind
 
 
 planner_name_map = {
-    'iwk1-k': 'FBI_LTL_naive',
-    'iwk1-diverse': 'FBI_LTL'
+    'iwk1-k': r'$\mathrm{FBI_{LTL}^{naive}}$',
+    'iwk1-diverse': r'$\mathrm{FBI_{LTL}}$'
+}
+
+_key_map = {
+    '$\\mathrm{FBI_{LTL}^{naive}}$': r'$\mathrm{FBI_{LTL}^{naive}}$',
+    '$\\mathrm{FBI_{LTL}}$': r'$\mathrm{FBI_{LTL}}$'
 }
 
 color_map = {
-    'FBI_LTL': '#1f77b4',  # blue
-    'FBI_LTL_naive': '#d62728'  # red,
+    r'$\mathrm{FBI_{LTL}}$': '#1f77b4',  # blue
+    r'$\mathrm{FBI_{LTL}^{naive}}$': '#8c564b'  # brown
 }
 
 plt.rcParams.update({
@@ -48,7 +53,7 @@ def read_results(directory):
             if data['env'] == 'PDDLSearchAndRescueLevel4-v0' and data['index'] == 25 : continue
             # _env = 'PDDLGym' if 'PDDL' in data['env'] else data['env']
             # data['env'] = 'domain'
-            # _env = data['env']
+            _env = data['env']
             _env = 'all-domains'
             # if f"{data['env']}-{data['index']}" in buggy_instances: continue
             # if data['k-plans'] in [2]: continue
@@ -59,8 +64,8 @@ def read_results(directory):
 resultsdir = os.path.join(os.path.dirname(__file__), '..', 'sandbox-dump-default', 'results')
 dumpresultsdir = os.path.join(os.path.dirname(__file__), '..', 'sandbox-dump-default', 'summarised-results')
 
-resultsdir = '/Users/mustafafaisal/Developer/pyBehaviourPlanningLTL/sandbox-single/results'
-dumpresultsdir = '/Users/mustafafaisal/Developer/pyBehaviourPlanningLTL/sandbox-single'
+# resultsdir = '/Users/mustafafaisal/Developer/pyBehaviourPlanningLTL/sandbox-single/results'
+# dumpresultsdir = '/Users/mustafafaisal/Developer/pyBehaviourPlanningLTL/sandbox-single'
 
 
 os.makedirs(dumpresultsdir, exist_ok=True)
@@ -70,7 +75,8 @@ results = read_results(resultsdir)
 planners = set(map(lambda r: r[0], results))
 envs = set(map(lambda r: r[1], results))
 k_values = set(map(lambda r: r[3], results))
-
+if 1 in k_values: k_values.remove(1)  # skip k=1 as it is not interesting
+if 1000 in k_values: k_values.remove(1000)  # skip k=1000 as it is not interesting
 pass
 
 grouped_rows = []
@@ -106,11 +112,12 @@ for env in sorted(envs):
         
         samples_planners_groups[key] = {v[0]:v[-2] for v in values}
         
+        # if int(values[2]) == 0: continue
         
-        # res = ttest_ind(values[0][-2], values[1][-2])
+        res = ttest_ind(values[0][-2], values[1][-2])
         # rows += [f"{env}, {k}, {planner}, {coverage}, {common_instances}, {behaviour_count}, {res.pvalue < 0.05}, {(round(sum(execution_time), 2)/int(common_instances))/60}" for planner, behaviour_count, common_instances, coverage, _, execution_time in values]
 
-        rows += [f"{env}, {k}, {planner}, {coverage}, {common_instances}, {behaviour_count}, ignore, {(round(sum(execution_time), 2)/int(common_instances))/60}" for planner, behaviour_count, common_instances, coverage, _, execution_time in values]
+        rows += [f"{env}, {k}, {planner}, {coverage}, {common_instances}, {behaviour_count}, {res.pvalue < 0.05}, {(round(sum(execution_time), 2) / int(common_instances))/60}" for planner, behaviour_count, common_instances, coverage, _, execution_time in values if int(common_instances) > 0]
     
     with open(os.path.join(dumpresultsdir, f'{env}.csv'), 'w') as f:
         f.write('\n'.join(rows))
@@ -119,19 +126,20 @@ for env in sorted(envs):
     # continue # skip plotting for now
 
     fig, axes = plt.subplots(1, 4, figsize=(20, 5), sharey=False)
-    sorted_order = ['FBI_LTL', 'FBI_LTL_naive']
+    sorted_order = [r'$\mathrm{FBI_{LTL}^{naive}}$', r'$\mathrm{FBI_{LTL}}$']
     # Plot each group in a subplot
     
     for ax, (group_name, planners) in zip(axes, samples_planners_groups.items()):
-        df = pd.DataFrame([(label, val) for label, values in planners.items() for val in values],
-                        columns=['Planner', 'Value'])
+        df = pd.DataFrame([(label, val) for label, values in planners.items() for val in values], columns=['Planner', 'Value'])
         sns.violinplot(x='Planner', y='Value', data=df, ax=ax, palette=color_map, order=sorted_order, cut=0, inner='box')
-        ax.set_title(group_name)
+        ax.set_title(group_name, fontsize=25)
         ax.set_xlabel('')
         ax.grid(True)
+        ax.tick_params(axis='x', labelsize=25)
+        plt.setp(ax.get_xticklabels(), ha='center')
 
     # Styling
-    axes[0].set_ylabel("Behaviour Count")
+    axes[0].set_ylabel("Behaviour Count", fontsize=25)
     for ax in axes[1:]:
         ax.set_ylabel("")
 
@@ -163,28 +171,28 @@ pass
 # [3, 9, 4, 1, 1, 7, 1, 2, 3, 2, 1, 5, 4, 2, 9, 2, 4]
 
 
-# serialse the results.
-diverse_planner = []
-for game, game_results in results.items():
-    for level, level_results in game_results.items():
-        if len(level_results) < 2: continue
-        for planner, planner_results in level_results.items():
-            diverse_planner.append((game, level+1, planner, planner_results))
-diverse_planner = sorted(diverse_planner, key=lambda o:o[1])
+# # serialse the results.
+# diverse_planner = []
+# for game, game_results in results.items():
+#     for level, level_results in game_results.items():
+#         if len(level_results) < 2: continue
+#         for planner, planner_results in level_results.items():
+#             diverse_planner.append((game, level+1, planner, planner_results))
+# diverse_planner = sorted(diverse_planner, key=lambda o:o[1])
 
-with open(os.path.join(dumpresultsdir, 'scores.csv'), 'w') as f:
-    f.write('\n'.join(['game,level,planner,solutions'] + [','.join(map(str, entry)) for entry in diverse_planner]))
+# with open(os.path.join(dumpresultsdir, 'scores.csv'), 'w') as f:
+#     f.write('\n'.join(['game,level,planner,solutions'] + [','.join(map(str, entry)) for entry in diverse_planner]))
     
-pass
+# pass
 
-# k_coverage = compute_coverage(results)
-# # dump coverage to csv file
-# with open(os.path.join(dumpresultsdir, 'coverage.csv'), 'w') as f:
-#     f.write(k_coverage)
+# # k_coverage = compute_coverage(results)
+# # # dump coverage to csv file
+# # with open(os.path.join(dumpresultsdir, 'coverage.csv'), 'w') as f:
+# #     f.write(k_coverage)
 
-# behaviour_count = compute_behaviour_count(results)
-# with open(os.path.join(dumpresultsdir, 'behaviour_count.csv'), 'w') as f:
-#     f.write(behaviour_count)
+# # behaviour_count = compute_behaviour_count(results)
+# # with open(os.path.join(dumpresultsdir, 'behaviour_count.csv'), 'w') as f:
+# #     f.write(behaviour_count)
 
 pass
  

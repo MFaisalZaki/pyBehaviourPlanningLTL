@@ -79,8 +79,8 @@
             "args": [
                 // "--env", "urban_planning",
                 // "--env", "PDDLEnvDepot-v0",
-                "--env", "puzznic",
-                // "--env", "nasim",
+                // "--env", "puzznic",
+                "--env", "nasim",
                 // "--env", "pandemic",
                 // "--env", "climate-adaptation",
                 // "--env", "mfgrl",
