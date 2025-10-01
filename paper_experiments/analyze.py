@@ -54,7 +54,7 @@ def read_results(directory):
             # _env = 'PDDLGym' if 'PDDL' in data['env'] else data['env']
             # data['env'] = 'domain'
             _env = data['env']
-            _env = 'all-domains'
+            # _env = 'all-domains'
             # if f"{data['env']}-{data['index']}" in buggy_instances: continue
             # if data['k-plans'] in [2]: continue
             # if len(data['plan']) < data['k-plans']: continue
