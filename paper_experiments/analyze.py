@@ -54,7 +54,7 @@ def read_results(directory):
             # _env = 'PDDLGym' if 'PDDL' in data['env'] else data['env']
             # data['env'] = 'domain'
             _env = data['env']
-            # _env = 'all-domains'
+            _env = 'all-domains'
             # if f"{data['env']}-{data['index']}" in buggy_instances: continue
             # if data['k-plans'] in [2]: continue
             # if len(data['plan']) < data['k-plans']: continue
@@ -136,10 +136,11 @@ for env in sorted(envs):
         ax.set_xlabel('')
         ax.grid(True)
         ax.tick_params(axis='x', labelsize=25)
+        ax.tick_params(axis='y', labelsize=25)
         plt.setp(ax.get_xticklabels(), ha='center')
 
     # Styling
-    axes[0].set_ylabel("Behaviour Count", fontsize=25)
+    axes[0].set_ylabel("Behaviour Diversity Count", fontsize=20)
     for ax in axes[1:]:
         ax.set_ylabel("")
 
