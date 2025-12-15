@@ -1,5 +1,5 @@
 
-from behaviour_planning_ltl.tree_search.bss.behaviour_features_library.base import DimensionConstructorTreeSearch
+from behaviour_planning_ltl.bss.features.base import DimensionConstructorTreeSearch
 
 class GoalPredicatesOrderingTreeSearch(DimensionConstructorTreeSearch):
     def __init__(self, additional_information):
