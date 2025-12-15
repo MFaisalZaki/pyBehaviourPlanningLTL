@@ -181,7 +181,7 @@ if __name__ == "__main__":
     os.makedirs(errors_dir, exist_ok=True)
 
     # for debugging
-    solve(args)
+    # solve(args)
     try:
         cProfile.runctx('solve(args)', {'args':args, 'solve': solve}, {}, filename=os.path.join(profiling_dir, os.path.basename(args.taskfile) + '.prof'))
     except Exception as e:
