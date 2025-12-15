@@ -38,7 +38,7 @@ class IWPlanner:
 
 	def __bfs__(self, i, prune_node, get_k_solutions):
 		# A bfs state will be a tuple of the state and the action that led to that state.
-		print(f"Searching for plans with i = {i}")
+		# print(f"Searching for plans with i = {i}")
 		queue = []
 		collected_solutions = []
 		visited = set()
@@ -59,7 +59,7 @@ class IWPlanner:
 			
 			# if check_goal(state, init_state.goal): 
 			if self.env.is_goal(state):
-				collected_solutions.append(TreeSearchSequentialPlan(self.env, action_trace, state_trace))
+				collected_solutions.append(TreeSearchSequentialPlan(self.env, action_trace, state_trace[::-1]))
 				if (len(collected_solutions) >= get_k_solutions): break
 			
 			# for action, successor_state in [(a, apply_action(state, a, self.env)) for a in sorted(self.env.env.action_space.all_ground_literals(state), key=str)]:

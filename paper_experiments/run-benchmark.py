@@ -1,124 +1,32 @@
-# import os
-# 
-# import time
-# import json
-# import cProfile
-# from copy import deepcopy
-
-# from behaviour_planning_ltl.tree_search.shortcuts import GoalPredicateOrderingTreeSearch
-# from behaviour_planning_ltl.tree_search.shortcuts import CostBoundTreeSearch
-# from behaviour_planning_ltl.tree_search.shortcuts import ResourcesTreeSearch
-# from behaviour_planning_ltl.tree_search.shortcuts import BehaviourSpaceTreeSearch
-# from behaviour_planning_ltl.tree_search.shortcuts import ForbidBehaviourIterativeTreeSearch
-# from behaviour_planning_ltl.tree_search.shortcuts import BehaviourCountTreeSearch
-# from behaviour_planning_ltl.tree_search.fbi.planner.utilities import IWiPlanner, MonteCarlo
-
-# from utilities import create_parser, read_planner_details, get_dump_file, get_profile_file, get_error_file, get_resources_env
-# from other_dims import ManufacturingResourcesTreeSearch, ManufacturingCostTreeSearch, ManufacturingUtilityTreeSearch, ScoreTreeSearch, MatchedBoxesTreeSearch, CompromisedHostsTreeSearch, InterventionsDeployedTreeSearch, InfectionUtilityTreeSearch
-# from other_dims import SustainabilityTreeSearch, DiversityTreeSearch
-
-# def run(args, expdetails) -> dict:
-#     envname = args.env
-
-#     domain_dims = []
-
-#     if envname in ['puzznic']:
-#         env = PuzznicGame()
-#         env.fix_index(args.index)
-#         _, _ = env.reset()
-#         domain_dims += [["ScoreTreeSearch", "{'env':env}"], ["MatchedBoxesTreeSearch", "{'env':env}"]]
-#     elif envname in ['nasim']:
-#         env = EnvNASim()
-#         env.fix_index(args.index)
-#         _, _ = env.reset()
-#         domain_dims += [["CompromisedHostsTreeSearch", "{'env':env}"]]
-#     elif envname in ['pandemic']:
-#         # TODO: Convert this cofiguration into a problem instance and use the set_index to select the problem instance.
-#         env = EpiEnv(10, 40) # for development now.
-#         env.fix_index(args.index)
-#         _, _ = env.reset() # fix the horizon and the vaccine delay time.
-#         domain_dims += [["InterventionsDeployedTreeSearch", "{'env':env}"], ["InfectionUtilityTreeSearch", "{'env':env}"]]
-#     elif envname in ['mfgrl']:
-#         env = MfgEnv()
-#         env.fix_index(args.index)
-#         _, _ = env.reset()
-#         domain_dims += [["ManufacturingCostTreeSearch", "{'env':env}"], ["ManufacturingUtilityTreeSearch", "{'env':env}"], ["ManufacturingResourcesTreeSearch", "{'env':env}"]]
-#     elif envname in ['urban_planning']:
-#         env = UrbanPlanningEnv(horizon=7)  # Example horizon, adjust as needed
-#         env.fix_index(args.index)
-#         _, _ = env.reset()
-#         domain_dims += [["SustainabilityTreeSearch", "{'env':env}"], ["DiversityTreeSearch", "{'env':env}"]]
-#         # domain_dims += [["DiversityTreeSearch", "{'env':env}"]]
-#         # domain_dims += [["SustainabilityTreeSearch", "{'env':env}"]]
-#     else:
-#         # This is how to use the pddlgym.
-#         env = pddlgym.make(envname)
-#         env.env.fix_problem_index(args.index)
-#         env.env.seed(0)
-#         initstate, _ = env.reset()
-#         domain_dims = [["GoalPredicateOrderingTreeSearch", "{'env':env}"], ["CostBoundTreeSearch", "{'env':env}"]]
-
-#     env = Simulator(env)
-
-#     planner, planner_details = read_planner_details(args, env)
-
-#     start_time = time.time()
-#     match planner_details['planner']:
-#     # let's try the mcts.
-#     # match 'mcts-pre-gen':
-#         case 'iwk':
-#             # Do we need the deepcopy here?
-#             dims = [eval(d[0])(eval(d[1], {'env': env, 'envname': envname, 'get_resources_env': get_resources_env})) for d in domain_dims]
-#             planner = ForbidBehaviourIterativeTreeSearch(env, planner, BehaviourSpaceTreeSearch(env, dims))
-#             plans   = planner.plan(args.k_plans)
-#         case 'topk-iw':
-#             dims = []
-#             planner = IWiPlanner(env)
-#             plans = planner.plan(get_k_solutions=args.k_plans)
-#         case 'mcts-pre-gen':
-#             dims = []
-#             planner = MonteCarlo(env)
-#             planner.simulate(1000)
-#             planner.extract_plans(diversity=0.3, k=100)
-#             plans = []
-#         case _:
-#             raise ValueError(f"Unknown planner tag: {planner_details['tag']}")
-#     end_time = time.time()
-    
-    
-#     # we need to read this from the planner.
-#     dims = [eval(d[0])(eval(d[1], {'env': env, 'envname': envname, 'get_resources_env': get_resources_env})) for d in domain_dims]
-    
-#     bspace_counter = BehaviourCountTreeSearch(env, dims, plans)
-
-#     # Now we need to create a results dictionary.
-#     results = {
-#         'plan': list(map(lambda e: (' | '.join([str(a) for a in e[0]]), e[1]), bspace_counter.planbehaviourmap)),
-#         'behaviour-count': bspace_counter.count(),
-#         'env': envname,
-#         'planner': planner_details['planner'],
-#         'tag': args.tag,
-#         'index': args.index,
-#         'time_taken': round(end_time - start_time, 2),
-#         'k-plans': args.k_plans,
-#         'dims' : [d.__class__.__name__ for d in dims],
-#         'dims-domains': bspace_counter.get_dimensions_domains()
-#     }
-#     # Dump the results.
-#     with open(get_dump_file(args, expdetails), 'w') as f:
-#         json.dump(results, f, indent=4)
-
-#     return 0
-
 import argparse
 import os
 import json
 import time
+import cProfile
+from behaviour_planning_ltl.bss.behaviour_diversity_count import BehaviourDiversityCount
 
 def create_parser():
     parser = argparse.ArgumentParser(description='Planning over simulators runner.')
     parser.add_argument('--taskfile', type=str, help='task file in json format')
     return parser
+
+def construct_results_file(taskdetails, env, plans):
+    resultsfile = {
+        'plans': list(map(lambda p: '->'.join(p.actions) + f'\n;behaviour: {p.behaviour}', plans)),
+        'diversity-scores': {
+            'behaviour-count': len(set(p.behaviour for p in plans))
+        },
+        'info' : {
+            'domain' : taskdetails['envname'],
+            'problem': taskdetails['index'],
+            'planner': taskdetails['planner'],
+            'tag' : taskdetails['planner'],
+            'planning-type': 'simulation',
+            'k': taskdetails['k'],
+            'q': 1.0
+        },
+    }
+    return resultsfile
 
 def get_resources_env(envname, env):
 
@@ -231,15 +139,13 @@ def get_env_and_dims(envname, index):
     assert env is not None, f"Environment {envname} could not be created."
     return Simulator(env), [d[0](eval(d[1], {'env': env, 'envname': envname, 'get_resources_env': get_resources_env})) for d in domain_dims]
 
-
-
-
 def run_fbi_ltl(taskdetails):
     from behaviour_planning_ltl.fbi.planner import ForbiddenBehaviorLTLPlanner
     env, dims = get_env_and_dims(taskdetails['envname'], taskdetails['index'])
     planner = ForbiddenBehaviorLTLPlanner(env, [] if 'naive' in taskdetails['planner'] else dims)
     plans   = planner.plan(taskdetails['k'])
-    pass
+    bspace  = BehaviourDiversityCount(env, plans, dims)
+    return construct_results_file(taskdetails, env, bspace.planslist)
 
 
 def solve(args):
@@ -265,19 +171,20 @@ def solve(args):
     with open(outputpath, 'w') as f:
         json.dump(ret_details, f, indent=4)
 
-    pass
-
 
 if __name__ == "__main__":
     args = create_parser().parse_args()
+
+    profiling_dir = os.path.join(os.path.dirname(args.taskfile), '..', 'profiling')
+    errors_dir    = os.path.join(os.path.dirname(args.taskfile), '..', 'errors')
+    os.makedirs(profiling_dir, exist_ok=True)
+    os.makedirs(errors_dir, exist_ok=True)
+
     # for debugging
-    solve(args)
-    
-    
-    # # run(args, expdetails)
-    # try:
-    #     cProfile.runctx('run(args, expdetails)', {'args':args, 'run': run, 'expdetails': expdetails}, {}, filename=get_profile_file(args, expdetails))
-    # except Exception as e:
-    #     with open(get_error_file(args, expdetails), 'w') as f:
-    #         f.write(str(e))
+    # solve(args)
+    try:
+        cProfile.runctx('solve(args)', {'args':args, 'solve': solve}, {}, filename=os.path.join(profiling_dir, os.path.basename(args.taskfile) + '.prof'))
+    except Exception as e:
+        with open(os.path.join(errors_dir, os.path.basename(args.taskfile)), 'w') as f:
+            f.write(str(e))
     pass

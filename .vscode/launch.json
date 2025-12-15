@@ -24,7 +24,7 @@
             "console": "integratedTerminal",
             "justMyCode": false,
             "args":[
-                "--taskfile", "${workspaceFolder}/sandbox-dump/tasksdir/5-puzznic-0-fbi-ltl.json",
+                "--taskfile", "${workspaceFolder}/sandbox-dump/tasksdir/10-puzznic-0-fbi-ltl.json",
             ]
         },
         {
