@@ -27,7 +27,7 @@ From: python:3.12-slim
     pip install .
 
     # Run the setup/generation script
-    python3 /app/paper_experiments/generator.py --sandbox-dir $(pwd)/sandbox-dump
+    python3 /app/paper_experiments/generate-benchmark-slurm-tasks.py --sandbox-dir $(pwd)/sandbox-dump
 
 %runscript
     exec python /app/paper_experiments/run-benchmark.py "$@"
