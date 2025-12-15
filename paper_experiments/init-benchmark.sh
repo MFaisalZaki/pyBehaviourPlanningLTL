@@ -16,7 +16,7 @@ pip install pylogics
 
 pip install .
 
-python $(pwd)/paper_experiments/generate-benchmark-slurm-tasks.py --venv-dir $(pwd)/venv --sandbox-dir $(pwd)/sandbox-dump
+python $(pwd)/paper_experiments/generate-benchmark-slurm-tasks.py --venv-dir $(pwd)/venv --sandbox-dir $(pwd)/sandbox-benchmark
 sh $(pwd)/paper_experiments/split-slurm.sh $(pwd)/sandbox-benchmark/slurm-dumps $(pwd)/sandbox-benchmark/splitted-slurm-dumps simulators $slurmpartname
 
 deactivate
