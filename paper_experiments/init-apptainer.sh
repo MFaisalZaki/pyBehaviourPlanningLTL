@@ -15,6 +15,6 @@ python3.12 -m venv venv
 source venv/bin/activate
 pip install pddlgym
 
-python $(pwd)/paper_experiments/generate-benchmark-slurm-tasks-apptainer.py --sandbox-dir $(pwd)/sandbox-dump --apptainer-sifs $(pwd)/$sifimagename
+python $(pwd)/paper_experiments/generate-benchmark-slurm-tasks-apptainer.py --sandbox-dir $(pwd)/sandbox-dump --apptainer-sif $(pwd)/$sifimagename
 sh $(pwd)/paper_experiments/split-slurm.sh $(pwd)/sandbox-benchmark/slurm-dumps $(pwd)/sandbox-benchmark/splitted-slurm-dumps simulators $slurmpartname
 deactivate
