@@ -1,5 +1,5 @@
 [tool.poetry]
-name = "behaviour_planning_simulators"
+name = "behaviour_planning_ltl"
 version = "0.1.0"
 description = "Behaviour planning over Simulators using Tree Search"
 authors = ["MFaisalZaki <mustafa.faisal.eng@gmail.com>"]

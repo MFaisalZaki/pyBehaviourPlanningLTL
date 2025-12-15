@@ -3,7 +3,7 @@ import numpy as np
 from itertools import chain
 from collections import defaultdict
 
-from behaviour_planning_simulators.tree_search.bss.behaviour_features_library.base import DimensionConstructorTreeSearch
+from behaviour_planning_ltl.tree_search.bss.behaviour_features_library.base import DimensionConstructorTreeSearch
 
 
 # patch the Impiles class since it has a bug.

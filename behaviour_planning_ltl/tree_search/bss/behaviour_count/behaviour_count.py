@@ -1,4 +1,4 @@
-from behaviour_planning_simulators.tree_search.bss.behaviour_space.space_encoders.basic import BehaviourSpaceTreeSearch
+from behaviour_planning_ltl.tree_search.bss.behaviour_space.space_encoders.basic import BehaviourSpaceTreeSearch
 
 
 class BehaviourCountTreeSearch:

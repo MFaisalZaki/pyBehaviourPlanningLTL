@@ -11,6 +11,6 @@ pip install pylogics
 pip install .
 
 python3 $(pwd)/paper_experiments/generator.py --venv-dir $(pwd)/venv --sandbox-dir $(pwd)/sandbox-dump --exp-dir $(pwd)/paper_experiments/exp-1
-./paper_experiments/split-slurm.sh $(pwd)/sandbox-dump-default/cmds $(pwd)/sandbox-dump-default/splitted-cmds simulators
+./paper_experiments/split-slurm.sh $(pwd)/sandbox-dump/cmds $(pwd)/sandbox-dump/splitted-cmds simulators
 
 deactivate

@@ -2,10 +2,10 @@
 import os
 from pyrosm import OSM
 
-from behaviour_planning_simulators.tree_search.shortcuts import BehaviourSpaceTreeSearch
-from behaviour_planning_simulators.tree_search.shortcuts import ForbidBehaviourIterativeTreeSearch
-from behaviour_planning_simulators.tree_search.shortcuts import BehaviourCountTreeSearch
-from behaviour_planning_simulators.tree_search.fbi.planner.utilities import IWiPlanner
+from behaviour_planning_ltl.tree_search.shortcuts import BehaviourSpaceTreeSearch
+from behaviour_planning_ltl.tree_search.shortcuts import ForbidBehaviourIterativeTreeSearch
+from behaviour_planning_ltl.tree_search.shortcuts import BehaviourCountTreeSearch
+from behaviour_planning_ltl.tree_search.fbi.planner.utilities import IWiPlanner
 
 from planiverse.problems.real_world_problems.urban_planning.environment import UrbanPlanningEnv
 from other_dims import SustainabilityTreeSearch, DiversityTreeSearch

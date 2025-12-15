@@ -3,7 +3,7 @@ import numpy as np
 from itertools import chain
 from collections import defaultdict
 
-from behaviour_planning_simulators.tree_search.bss.behaviour_features_library.base import DimensionConstructorTreeSearch
+from behaviour_planning_ltl.tree_search.bss.behaviour_features_library.base import DimensionConstructorTreeSearch
 
 
 # patch the Impiles class since it has a bug.
@@ -20,7 +20,7 @@ class ScoreTreeSearch(DimensionConstructorTreeSearch):
     def __init__(self, additional_infomation:int):
         super().__init__("ScoreTreeSearch", additional_infomation)
         self.score_is = 'score_is'
-    
+
     def extract_ltl(self, t, action_trace, states_trace):
         score_state_ltl = {}
         # cost_state_ltl[f"{self.cost_is_str_prefix}_{self.upper_cost_bound}"] = len(action_trace) >= self.upper_cost_bound

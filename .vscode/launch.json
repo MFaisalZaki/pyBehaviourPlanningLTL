@@ -5,6 +5,29 @@
     "version": "0.2.0",
     "configurations": [
         {
+            "name": "generate",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/paper_experiments/generate-benchmark-slurm-tasks.py",
+            "console": "integratedTerminal",
+            "justMyCode": false,
+            "args":[
+                "--venv-dir", "${workspaceFolder}/venv",
+                "--sandbox-dir", "${workspaceFolder}/sandbox-dump",
+            ]
+        },
+        {
+            "name": "benchmark",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/paper_experiments/run-benchmark.py",
+            "console": "integratedTerminal",
+            "justMyCode": false,
+            "args":[
+                "--taskfile", "${workspaceFolder}/sandbox-dump/tasksdir/5-puzznic-0-fbi-ltl.json",
+            ]
+        },
+        {
             "name": "run",
             "type": "debugpy",
             "request": "launch",
@@ -25,31 +48,6 @@
                 "--exp-details", "${workspaceFolder}/paper_experiments/exp-1/exp-details.json"
                 // "--use-goal-ordering",
                 // "--use-cost"
-            ]
-        },
-        {
-            "name": "generate",
-            "type": "debugpy",
-            "request": "launch",
-            "program": "${workspaceFolder}/paper_experiments/generator.py",
-            "console": "integratedTerminal",
-            "justMyCode": false,
-            "args":[
-                "--venv-dir", "${workspaceFolder}/venv",
-                "--sandbox-dir", "${workspaceFolder}/sandbox-dump",
-                "--exp-dir", "${workspaceFolder}/paper_experiments/exp-1"
-            ]
-        },
-        {
-            "name": "generate-podman",
-            "type": "debugpy",
-            "request": "launch",
-            "program": "${workspaceFolder}/paper_experiments/generator_podman.py",
-            "console": "integratedTerminal",
-            "justMyCode": false,
-            "args":[
-                "--sandbox-dir", "${workspaceFolder}/sandbox-dump",
-                "--exp-dir", "${workspaceFolder}/paper_experiments/exp-1"
             ]
         },
         {

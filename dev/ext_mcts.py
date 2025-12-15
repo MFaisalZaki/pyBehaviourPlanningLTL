@@ -564,7 +564,7 @@ def generate_mcts_graph(root_node, env=None, player=0, path=None, selected_nodes
     return graph
 
 
-from behaviour_planning_simulators.tree_search.fbi.planner.utilities import TreeNode
+from behaviour_planning_ltl.tree_search.fbi.planner.utilities import TreeNode
 
 def BFS(env, depth):
     # A bfs state will be a tuple of the state and the action that led to that state.

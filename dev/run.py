@@ -5,13 +5,13 @@ import json
 import cProfile
 from copy import deepcopy
 
-from behaviour_planning_simulators.tree_search.shortcuts import GoalPredicateOrderingTreeSearch
-from behaviour_planning_simulators.tree_search.shortcuts import CostBoundTreeSearch
-from behaviour_planning_simulators.tree_search.shortcuts import ResourcesTreeSearch
-from behaviour_planning_simulators.tree_search.shortcuts import BehaviourSpaceTreeSearch
-from behaviour_planning_simulators.tree_search.shortcuts import ForbidBehaviourIterativeTreeSearch
-from behaviour_planning_simulators.tree_search.shortcuts import BehaviourCountTreeSearch
-from behaviour_planning_simulators.tree_search.fbi.planner.utilities import IWiPlanner, MonteCarlo
+from behaviour_planning_ltl.tree_search.shortcuts import GoalPredicateOrderingTreeSearch
+from behaviour_planning_ltl.tree_search.shortcuts import CostBoundTreeSearch
+from behaviour_planning_ltl.tree_search.shortcuts import ResourcesTreeSearch
+from behaviour_planning_ltl.tree_search.shortcuts import BehaviourSpaceTreeSearch
+from behaviour_planning_ltl.tree_search.shortcuts import ForbidBehaviourIterativeTreeSearch
+from behaviour_planning_ltl.tree_search.shortcuts import BehaviourCountTreeSearch
+from behaviour_planning_ltl.tree_search.fbi.planner.utilities import IWiPlanner, MonteCarlo
 
 from planiverse.simulator.simulator import Simulator
 from planiverse.problems.retro_games.puzznic import PuzznicGame

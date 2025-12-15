@@ -1,11 +1,11 @@
 
-from behaviour_planning_simulators.tree_search.bss.behaviour_features_library.base import DimensionConstructorTreeSearch
+from behaviour_planning_ltl.tree_search.bss.behaviour_features_library.base import DimensionConstructorTreeSearch
 
 class CostBoundTreeSearch(DimensionConstructorTreeSearch):
     def __init__(self, additional_infomation:int):
         super().__init__("CostDimensionTreeSearch", additional_infomation)
         self.cost_is_str_prefix = 'cost_is'
-    
+
     def extract_ltl(self, t, action_trace, states_trace):
         cost_state_ltl = {}
         cost_state_ltl[f"{self.cost_is_str_prefix}_{len(action_trace)}"]     = True #len(action_trace) != 0
