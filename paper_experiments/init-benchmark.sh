@@ -1,4 +1,10 @@
 #!/bin/bash
+if [ $# -gt 0 ]; then
+    slurmpartname=$1
+else
+    echo "Usage: $0 <slurmpartname>"
+    exit 1
+fi
 
 python3.12 -m venv venv
 source venv/bin/activate
@@ -10,7 +16,7 @@ pip install pylogics
 
 pip install .
 
-python3 $(pwd)/paper_experiments/generator.py --venv-dir $(pwd)/venv --sandbox-dir $(pwd)/sandbox-dump --exp-dir $(pwd)/paper_experiments/exp-1
-./paper_experiments/split-slurm.sh $(pwd)/sandbox-dump/cmds $(pwd)/sandbox-dump/splitted-cmds simulators
+python $(pwd)/paper_experiments/generate-benchmark-slurm-tasks-apptainer.py --venv-dir $(pwd)/venv --sandbox-dir $(pwd)/sandbox-dump
+sh $(pwd)/paper_experiments/split-slurm.sh $(pwd)/sandbox-benchmark/slurm-dumps $(pwd)/sandbox-benchmark/splitted-slurm-dumps simulators $slurmpartname
 
 deactivate

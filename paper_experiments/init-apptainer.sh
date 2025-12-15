@@ -1,12 +1,20 @@
 #!/bin/bash
+if [ $# -gt 0 ]; then
+    slurmpartname=$1
+else
+    echo "Usage: $0 <slurmpartname>"
+    exit 1
+fi
 
-rm behaviour_planning_ltl.sif
-apptainer build behaviour_planning_ltl.sif Singularity.def
+sifimagename=behaviour_planning_ltl.sif
+
+rm $sifimagename
+apptainer build $sifimagename Singularity.def
 
 python3.12 -m venv venv
 source venv/bin/activate
 pip install pddlgym
 
-python3 $(pwd)/paper_experiments/generator_apptainer.py --sandbox-dir $(pwd)/sandbox-dump --exp-dir $(pwd)/paper_experiments/exp-1
-
+python $(pwd)/paper_experiments/generate-benchmark-slurm-tasks-apptainer.py --sandbox-dir $(pwd)/sandbox-dump --apptainer-sifs $(pwd)/$sifimagename
+sh $(pwd)/paper_experiments/split-slurm.sh $(pwd)/sandbox-benchmark/slurm-dumps $(pwd)/sandbox-benchmark/splitted-slurm-dumps simulators $slurmpartname
 deactivate

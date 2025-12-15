@@ -27,10 +27,10 @@ def get_problems_count(envname):
 
 def construct_run_cmd(args, taskdir, task):
     runner_file = os.path.join(os.path.dirname(__file__), 'run-benchmark.py')
-    cmd  = 'source ' + os.path.join(args.venv_dir, 'bin', 'activate') + ' && '
+    cmd += 'source ' + os.path.join(args.venv_dir, 'bin', 'activate') + ' && ' if args.venv_dir else ''
     cmd += f'mkdir -p {task["rundir"]} && cd {task["rundir"]} && '
     cmd += f"python {runner_file} --taskfile {os.path.join(taskdir, task["taskname"]+'.json')} "
-    cmd += f" && deactivate"
+    cmd += f" && deactivate" if args.venv_dir else ''
     return cmd
 
 def get_slurm_command(cmd, taskname, timelimt, memorylimit, slurmdumpdir):
@@ -47,9 +47,6 @@ def get_slurm_command(cmd, taskname, timelimt, memorylimit, slurmdumpdir):
 
 if __name__ == "__main__":
     args = create_parser().parse_args()
-
-    assert os.path.exists(args.venv_dir), f"Virtual env directory {args.venv_dir} does not exist"    
-    
     tasksdir = os.path.join(args.sandbox_dir, 'tasksdir')
     slurmdumpdir = os.path.join(args.sandbox_dir, 'slurm-dumps')
     resultsdir = os.path.join(args.sandbox_dir, 'resultsdir')

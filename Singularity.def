@@ -27,9 +27,7 @@ From: python:3.12-slim
     pip install .
 
     # Run the setup/generation script
-    python3 /app/paper_experiments/generator_apptainer.py \
-        --sandbox-dir /app/sandbox-dump \
-        --exp-dir /app/paper_experiments/exp-1
+    python3 /app/paper_experiments/generator.py --sandbox-dir $(pwd)/sandbox-dump
 
 %runscript
-    exec python /app/paper_experiments/run.py "$@"
+    exec python /app/paper_experiments/run-benchmark.py "$@"

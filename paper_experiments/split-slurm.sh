@@ -1,10 +1,11 @@
 #!/bin/bash
 
-# Usage: ./split_and_generate_slurm.sh /path/to/source_dir /path/to/parent_dest_dir name_prefix
+# Usage: ./split_and_generate_slurm.sh /path/to/source_dir /path/to/parent_dest_dir name_prefix slurm_partition
 
 SOURCE_DIR="$1"
 DEST_PARENT_DIR="$2"
 NAME_PREFIX="$3"
+SLURM_PART="$4"
 MAX_FILES=1000
 
 if [[ -z "$SOURCE_DIR" || -z "$DEST_PARENT_DIR" || -z "$NAME_PREFIX" ]]; then
@@ -40,7 +41,7 @@ for file in "${FILES[@]}"; do
     fi
 
     # Move the file
-    mv "$SOURCE_DIR/$file" "$CURRENT_SUBDIR/"
+    cp "$SOURCE_DIR/$file" "$CURRENT_SUBDIR/"
 
     file_count=$((file_count + 1))
 done
@@ -73,7 +74,7 @@ JOB_FILES=(\$(ls ${ABS_PATH}/*.sh | sort))
 # Select the correct job file based on SLURM_ARRAY_TASK_ID
 JOB_FILE=\${JOB_FILES[\$((SLURM_ARRAY_TASK_ID-1))]}
 
-sbatch -p sturm "\$JOB_FILE"
+sbatch -p $SLURM_PART --qos=$SLURM_PART-limit-01 "\$JOB_FILE"
 EOL
 
     echo "Generated Slurm script: $SLURM_SCRIPT"
