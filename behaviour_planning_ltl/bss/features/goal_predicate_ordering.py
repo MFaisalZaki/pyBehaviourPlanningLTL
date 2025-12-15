@@ -10,8 +10,8 @@ class GoalPredicatesOrderingTreeSearch(DimensionConstructorTreeSearch):
         self.initial_values = self.extract_ltl(None, [], self.init_state)
 
     def __get_goal_predicates__(self):
-        problems = self.env.simulator.envobj.env.problems
-        problem_idx = self.env.simulator.envobj.env._problem_idx
+        problems = self.env.envobj.env.problems
+        problem_idx = self.env.envobj.env._problem_idx
         problem = problems[problem_idx]
         return problem.goal.literals
 

@@ -27,7 +27,6 @@ class BehaviorSpaceLTL:
         # This function should be simple, return True if we want to prune this trace, and to keep we
         # should return False.
         if len(self.assumptions.get('behaviours', [])) == 0: return False
-        
         _generated_plans = f"{' | '.join(self.assumptions.get('plans', []))}"
         _generated_plans = f'({_generated_plans})' if len(self.assumptions.get('plans', [])) > 1 else _generated_plans
         _generated_plans_ltl = self.ltl_parser(_generated_plans)
@@ -50,7 +49,8 @@ class BehaviorSpaceLTL:
                 'state_trace': state
             }
             ltl_trace.append(self.__abstract_state_sequence_to_ltl__(state_info))
-        return self.__extract_behaviour_ltl__(plan, ltl_trace)
+        behaviour = self.__extract_behaviour_ltl__(plan, ltl_trace)
+        return "false" if behaviour == "" else behaviour
 
     def check(self, assumptions, num_behaviours, timeout, memorylimit):        
         self.assumptions = assumptions.copy()

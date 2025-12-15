@@ -12,7 +12,7 @@ def create_parser():
 
 def construct_results_file(taskdetails, env, plans):
     resultsfile = {
-        'plans': list(map(lambda p: '->'.join(p.actions) + f'\n;behaviour: {p.behaviour}', plans)),
+        'plans': list(map(lambda p: '->'.join(map(str, p.actions)) + f'\n;behaviour: {p.behaviour}', plans)),
         'diversity-scores': {
             'behaviour-count': len(set(p.behaviour for p in plans))
         },
@@ -85,59 +85,71 @@ def get_resources_env(envname, env):
     return list(filter(lambda o: str(o) in env_object_map[envname]["objects"], init_state.objects))
 
 def get_env_and_dims(envname, index):
+    from planiverse.simulator.simulator import Simulator
     env = None
     domain_dims = []
     if envname in ['puzznic']:
         from planiverse.problems.retro_games.puzznic import PuzznicGame
         from env_dependent_dims import ScoreTreeSearch, MatchedBoxesTreeSearch
-        env = PuzznicGame()
-        env.fix_index(index)
-        _, _ = env.reset()
+        _env = PuzznicGame()
+        _env.fix_index(index)
+        _, _ = _env.reset()
         domain_dims += [[ScoreTreeSearch, "{'env':env}"], [MatchedBoxesTreeSearch, "{'env':env}"]]
+        env = Simulator(_env)
     elif envname in ['nasim']:
         from planiverse.problems.real_world_problems.cyber_security_network_attack.network_attack import EnvNASim
         from env_dependent_dims import CompromisedHostsTreeSearch
-        env = EnvNASim()
-        env.fix_index(index)
-        _, _ = env.reset()
+        _env = EnvNASim()
+        _env.fix_index(index)
+        _, _ = _env.reset()
         domain_dims += [[CompromisedHostsTreeSearch, "{'env':env}"]]
+        env = Simulator(_env)
     elif envname in ['pandemic']:
         from planiverse.problems.real_world_problems.epidemic_control.environment import EpiEnv
         from env_dependent_dims import InterventionsDeployedTreeSearch, InfectionUtilityTreeSearch
         # TODO: Convert this cofiguration into a problem instance and use the set_index to select the problem instance.
-        env = EpiEnv(10, 40) # for development now.
-        env.fix_index(index)
-        _, _ = env.reset() # fix the horizon and the vaccine delay time.
+        _env = EpiEnv(10, 40) # for development now.
+        _env.fix_index(index)
+        _, _ = _env.reset() # fix the horizon and the vaccine delay time.
+        env = Simulator(_env)
         domain_dims += [[InterventionsDeployedTreeSearch, "{'env':env}"], [InfectionUtilityTreeSearch, "{'env':env}"]]
     elif envname in ['mfgrl']:
         from planiverse.problems.real_world_problems.manufacturing_environment.mfenv import MfgEnv
         from env_dependent_dims import ManufacturingResourcesTreeSearch, ManufacturingCostTreeSearch, ManufacturingUtilityTreeSearch
-        env = MfgEnv()
-        env.fix_index(index)
-        _, _ = env.reset()
+        _env = MfgEnv()
+        _env.fix_index(index)
+        _, _ = _env.reset()
         domain_dims += [[ManufacturingCostTreeSearch, "{'env':env}"], [ManufacturingUtilityTreeSearch, "{'env':env}"], [ManufacturingResourcesTreeSearch, "{'env':env}"]]
+        env = Simulator(_env)
     elif envname in ['urban_planning']:
         from planiverse.problems.real_world_problems.urban_planning.environment import UrbanPlanningEnv
         from env_dependent_dims import SustainabilityTreeSearch, DiversityTreeSearch
-        env = UrbanPlanningEnv(horizon=7)  # Example horizon, adjust as needed
-        env.fix_index(index)
-        _, _ = env.reset()
+        _env = UrbanPlanningEnv(horizon=7)  # Example horizon, adjust as needed
+        _env.fix_index(index)
+        _, _ = _env.reset()
         domain_dims += [[SustainabilityTreeSearch, "{'env':env}"], [DiversityTreeSearch, "{'env':env}"]]
+        env = Simulator(_env)
     else:
         import pddlgym
+        from pddlgym.structs import Literal, LiteralConjunction
+        from pddlgym.prolog_interface import PrologInterface
+        from pddlgym.core import get_successor_states
+
+        from planiverse.simulator.wrappers.pddlgymenv import PDDLGymEnv
         from behaviour_planning_ltl.bss.features.cost_bound import CostBoundTreeSearch
         from behaviour_planning_ltl.bss.features.goal_predicate_ordering import GoalPredicatesOrderingTreeSearch
         from behaviour_planning_ltl.bss.features.resources import ResourcesTreeSearch
         # This is how to use the pddlgym.
-        env = pddlgym.make(envname)
-        env.env.fix_problem_index(index)
-        env.env.seed(0)
-        _, _ = env.reset()
+        _env = pddlgym.make(envname)
+        _env.fix_problem_index(index)
+        _env.env.seed(0)
+        _env.reset()
+        env = PDDLGymEnv(envname, _env)
         domain_dims = [[GoalPredicatesOrderingTreeSearch, "{'env':env}"], [CostBoundTreeSearch, "{'env':env}"]]
 
-    from planiverse.simulator.simulator import Simulator
+    
     assert env is not None, f"Environment {envname} could not be created."
-    return Simulator(env), [d[0](eval(d[1], {'env': env, 'envname': envname, 'get_resources_env': get_resources_env})) for d in domain_dims]
+    return env, [d[0](eval(d[1], {'env': env, 'envname': envname, 'get_resources_env': get_resources_env})) for d in domain_dims]
 
 def run_fbi_ltl(taskdetails):
     from behaviour_planning_ltl.fbi.planner import ForbiddenBehaviorLTLPlanner
@@ -145,6 +157,7 @@ def run_fbi_ltl(taskdetails):
     planner = ForbiddenBehaviorLTLPlanner(env, [] if 'naive' in taskdetails['planner'] else dims)
     plans   = planner.plan(taskdetails['k'])
     bspace  = BehaviourDiversityCount(env, plans, dims)
+    bspace.count()
     return construct_results_file(taskdetails, env, bspace.planslist)
 
 
@@ -181,7 +194,7 @@ if __name__ == "__main__":
     os.makedirs(errors_dir, exist_ok=True)
 
     # for debugging
-    # solve(args)
+    solve(args)
     try:
         cProfile.runctx('solve(args)', {'args':args, 'solve': solve}, {}, filename=os.path.join(profiling_dir, os.path.basename(args.taskfile) + '.prof'))
     except Exception as e:
