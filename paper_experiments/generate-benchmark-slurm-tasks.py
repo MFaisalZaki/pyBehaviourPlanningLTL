@@ -27,7 +27,7 @@ def get_problems_count(envname):
 
 def construct_run_cmd(args, taskdir, task):
     runner_file = os.path.join(os.path.dirname(__file__), 'run-benchmark.py')
-    cmd += 'source ' + os.path.join(args.venv_dir, 'bin', 'activate') + ' && ' if args.venv_dir else ''
+    cmd  = 'source ' + os.path.join(args.venv_dir, 'bin', 'activate') + ' && ' if args.venv_dir else ''
     cmd += f'mkdir -p {task["rundir"]} && cd {task["rundir"]} && '
     cmd += f"python {runner_file} --taskfile {os.path.join(taskdir, task["taskname"]+'.json')} "
     cmd += f" && deactivate" if args.venv_dir else ''
