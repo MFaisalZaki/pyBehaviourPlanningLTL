@@ -19,10 +19,10 @@ class ForbiddenBehaviorLTLPlanner:
         return next(iter(self.behaviour_space.check(assumptions, 1, self.solver_timeout, self.solver_memorylimit)), None)
 
     def __plan_generator__(self, planset, k):
-        if len(planset) >= k: return set()
+        if k == 0: return set()
         assumptions = defaultdict(list)
+        assumptions['behaviours'].append(f"(false)")
         for plan in planset:
-            # assumptions['behaviours'].append(f"!({plan.behaviour})")
             assumptions['plans'].append(f"({' & '.join(plan.actions_sequence_ltl)})")
         _generated_plans = self.behaviour_space.check(assumptions, k, self.solver_timeout, self.solver_memorylimit)
         assert len(planset) >= len(set(p.behaviour for p in _generated_plans)), 'Generated plans contain new behaviours.'
