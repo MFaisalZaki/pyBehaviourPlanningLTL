@@ -14,6 +14,8 @@ def create_parser():
     parser = argparse.ArgumentParser(description='Planning over simulators runner.')
     parser.add_argument('--sandbox-dir', type=str, help='directory to dump the slurm logs')
     parser.add_argument('--venv-dir', type=str, help='virtual env directory')
+    parser.add_argument('--use-conda', action='store_true', help='Whether to use conda environment activation in the SLURM scripts.')
+    parser.add_argument('--conda-name', type=str, default='behaviour_planning_smt', help='Name of the conda environment to activate if --use-conda is set.')
     return parser
 
 def get_envs():
@@ -25,12 +27,21 @@ def get_problems_count(envname):
     if envname in ['pandemic']: return (envname, 7)
     return (envname, len(pddlgym.make(envname).env.problems))
 
-def construct_run_cmd(args, taskdir, task):
+def construct_run_cmd(args, taskdir, task, use_conda, conda_name):
     runner_file = os.path.join(os.path.dirname(__file__), 'run-benchmark.py')
-    cmd  = 'source ' + os.path.join(args.venv_dir, 'bin', 'activate') + ' && ' if args.venv_dir else ''
-    cmd += f'mkdir -p {task["rundir"]} && cd {task["rundir"]} && '
-    cmd += f"python {runner_file} --taskfile {os.path.join(taskdir, task["taskname"]+'.json')} "
-    cmd += f" && deactivate" if args.venv_dir else ''
+    
+    cmd = []
+    if use_conda:
+        cmd.append(f'conda init')
+        cmd.append(f'conda activate {conda_name}')
+        cmd.append(f"mkdir -p {rundir} && cd {rundir}")
+        cmd.append(f"python {runner_file} --taskfile {os.path.join(taskdir, task["taskname"]+'.json')} ")
+        cmd.append(f"conda deactivate")
+    else:
+        cmd = ['source ' + os.path.join(args.venv_dir, 'bin', 'activate') + ' && ' if args.venv_dir else '']
+        cmd.append(f'mkdir -p {task["rundir"]} && cd {task["rundir"]} && ')
+        cmd.append(f"python {runner_file} --taskfile {os.path.join(taskdir, task["taskname"]+'.json')} ")
+        cmd.append(f" && deactivate" if args.venv_dir else '')
     return cmd
 
 def get_slurm_command(cmd, taskname, timelimt, memorylimit, slurmdumpdir):
@@ -42,6 +53,7 @@ def get_slurm_command(cmd, taskname, timelimt, memorylimit, slurmdumpdir):
 #SBATCH --mem={memorylimit}
 #SBATCH --time={timelimt}
 
+source ~/.bash_profile
 {cmd}
 """
 
@@ -95,7 +107,7 @@ if __name__ == "__main__":
         with open(taskfile, 'w') as f:
             json.dump(task, f, indent=4)
 
-    for idx, (task, cmd) in enumerate(list(map(lambda task: (task, construct_run_cmd(args, tasksdir, task)), tasks))):
+    for idx, (task, cmd) in enumerate(list(map(lambda task: (task, construct_run_cmd(args, tasksdir, task, args.use_conda, args.conda_name)), tasks))):
         slurm_cmd = get_slurm_command(cmd, task['taskname'], timelimit_map.get(task['planner'], '00:30:00'), '16G', slurmdumpdir)
         with open(os.path.join(slurmdumpdir, f"{task['taskname']}.sh"), 'w') as f:
             f.write(slurm_cmd)
