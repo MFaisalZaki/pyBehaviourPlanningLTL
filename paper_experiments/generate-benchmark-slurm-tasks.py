@@ -38,11 +38,11 @@ def construct_run_cmd(args, taskdir, task, use_conda, conda_name):
         cmd.append(f"python {runner_file} --taskfile {os.path.join(taskdir, task["taskname"]+'.json')} ")
         cmd.append(f"conda deactivate")
     else:
-        cmd = ['source ' + os.path.join(args.venv_dir, 'bin', 'activate') + ' && ' if args.venv_dir else '']
+        cmd = ['source ' + os.path.join(args.venv_dir, 'bin', 'activate') if args.venv_dir else '']
         cmd.append(f'mkdir -p {task["rundir"]} && cd {task["rundir"]} && ')
         cmd.append(f"python {runner_file} --taskfile {os.path.join(taskdir, task["taskname"]+'.json')} ")
-        cmd.append(f" && deactivate" if args.venv_dir else '')
-    return cmd
+        cmd.append(f"deactivate" if args.venv_dir else '')
+    return ' && '.join(cmd)
 
 def get_slurm_command(cmd, taskname, timelimt, memorylimit, slurmdumpdir):
     return f"""#!/bin/bash
