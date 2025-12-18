@@ -64,6 +64,9 @@ def parse_filename(taskfilename):
     # find the first -
     k = int(taskfilename[:taskfilename.find('-')])
 
+    if 'ltl-results' in taskfilename:
+        pass
+
     _next_part = taskfilename[taskfilename.find('-')+1:]
     _planner_name = next(filter(lambda e: e in taskfilename, planner_name_map.keys()), None)
     if 'naive-results' in taskfilename: _planner_name += '-naive'
@@ -104,7 +107,8 @@ def read_raw_results(resultsdir):
         # if (q, k_value, file_key_instance[2], file_key_instance[3], planner) in [(1.0, 1000, 'None-sugar', '8', 'fbi-smt')]:
         #     pass
         
-        if (plans is None) or (len(plans) < k_value) or (execution_time is None or execution_time == 0):  continue
+        if (plans is None) or (len(plans) < k_value) or (execution_time is None or execution_time == 0):  
+            continue
 
         _processed_entry = {
             'q': q,
