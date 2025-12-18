@@ -26,6 +26,20 @@
             "args":[
                 "--taskfile", "${workspaceFolder}/sandbox-dump/tasksdir/100-nasim-0-fbi-ltl.json",
             ]
+        },
+        {
+            "name": "analyse-results",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/paper_experiments/analyser.py",
+            "console": "integratedTerminal",
+            "args": [
+                "--sandbox-dir",
+                "${workspaceFolder}/sandbox-ltl",
+                "--outputdir",
+                "${workspaceFolder}/sandbox-ltl/results-analysis"
+            ],
+            "justMyCode": false
         }
     ]
 }
