@@ -23,7 +23,7 @@ _key_map = {
 
 color_map = {
     r'$\mathrm{FBI_{LTL}}$': '#1f77b4',  # blue
-    r'$\mathrm{FBI_{LTL}^{naive}}$': '#8c564b'  # brown
+    r'$\mathrm{FBI_{LTL}^{naive}}$': '#d62728'  # brown
 }
 
 plt.rcParams.update({
@@ -33,7 +33,10 @@ plt.rcParams.update({
     'xtick.labelsize': 16,
     'ytick.labelsize': 16,
     'legend.fontsize': 16,
-    'figure.titlesize': 16
+    'figure.titlesize': 16,
+    'mathtext.default': 'regular',
+    'font.family': 'serif',
+    'mathtext.fontset': 'cm'
 })
 
 def read_results(directory):
@@ -125,7 +128,7 @@ for env in sorted(envs):
     grouped_rows.append('\n'.join(rows))
     # continue # skip plotting for now
 
-    fig, axes = plt.subplots(1, 4, figsize=(20, 5), sharey=False)
+    fig, axes = plt.subplots(1, 4, figsize=(20, 8), sharey=False)
     sorted_order = [r'$\mathrm{FBI_{LTL}^{naive}}$', r'$\mathrm{FBI_{LTL}}$']
     # Plot each group in a subplot
     
@@ -140,7 +143,7 @@ for env in sorted(envs):
         plt.setp(ax.get_xticklabels(), ha='center')
 
     # Styling
-    axes[0].set_ylabel("Behaviour Diversity Count", fontsize=20)
+    axes[0].set_ylabel("Behaviour Diversity Count", fontsize=23)
     for ax in axes[1:]:
         ax.set_ylabel("")
 
