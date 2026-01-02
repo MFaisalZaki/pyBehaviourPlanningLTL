@@ -64,12 +64,12 @@ def parse_filename(taskfilename):
     # find the first -
     k = int(taskfilename[:taskfilename.find('-')])
 
-    if 'ltl-results' in taskfilename:
+    if 'naive' in taskfilename:
         pass
 
     _next_part = taskfilename[taskfilename.find('-')+1:]
     _planner_name = next(filter(lambda e: e in taskfilename, planner_name_map.keys()), None)
-    if 'naive-results' in taskfilename: _planner_name += '-naive'
+    # if 'naive-results' in taskfilename: _planner_name += '-naive'
     _next_part = _next_part.replace(f'-{_planner_name}-results.json', '')
 
     _domain_instance = _next_part[_next_part.rfind('-')+1:]
@@ -409,7 +409,7 @@ def main():
     raw_results = read_raw_results(resultsdir)
     raw_results = remove_noisy_entries(raw_results)
     stats_table = generate_summary_tables(deepcopy(raw_results))
-    generate_plots(stats_table, os.path.join(outputdir, 'plots'))
+    # generate_plots(stats_table, os.path.join(outputdir, 'plots'))
 
 
     # outs_results, timeout_entries = analyse_limitsouts(slurmdumps, deepcopy(raw_results))
