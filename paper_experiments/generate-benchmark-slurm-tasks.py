@@ -10,6 +10,32 @@ timelimit_map = {
 	'fbi-ltl-naive' : '00:30:00',
 }   
 
+
+def dump_tasks_summary(planningtasksinfo, dumpfiledir):
+    from collections import defaultdict
+    instances_details = list(map(lambda e: e.replace('(', '').replace(')', '').replace(' ', '').split(','), planningtasksinfo))
+
+    instances_by_domain = defaultdict(lambda: defaultdict(list))
+    for year, domain, instance_id in instances_details:
+        instances_by_domain[year][domain].append(instance_id)
+
+    year_keys = sorted(instances_by_domain.keys(), key=lambda x: (x is None, x))
+    domain_keys = sorted({domain for year in instances_by_domain for domain in instances_by_domain[year]})
+
+    file_header = ['Year, Domain, NumInstances, InstanceIDs']
+
+    for year in year_keys:
+        for domain in domain_keys:
+            instance_ids = instances_by_domain[year].get(domain, [])
+            num_instances = len(instance_ids)
+            if num_instances > 0:
+                instance_ids_str = ' '.join(instance_ids)
+                file_header.append(f"{year}, {domain}, {num_instances}, {instance_ids_str}")
+
+    with open(dumpfiledir, 'w') as f:
+        for line in file_header:
+            f.write(line + '\n')
+
 def create_parser():
     parser = argparse.ArgumentParser(description='Planning over simulators runner.')
     parser.add_argument('--sandbox-dir', type=str, help='directory to dump the slurm logs')
@@ -102,11 +128,15 @@ if __name__ == "__main__":
                     tasks.append(task)
     
     # dump tasks to json files.
+    taskinfo = set()
     for task in tasks:
         taskfile = os.path.join(tasksdir, task['taskname'] + '.json')
         with open(taskfile, 'w') as f:
             json.dump(task, f, indent=4)
-
+            taskinfo.add(f"(None, {task['envname']}, {task['index']})")
+    
+    dump_tasks_summary(taskinfo, os.path.join(slurmdumpdir, '..', f'simulator-tasks-summary.csv'))
+    
     for idx, (task, cmd) in enumerate(list(map(lambda task: (task, construct_run_cmd(args, tasksdir, task, args.use_conda, args.conda_name)), tasks))):
         slurm_cmd = get_slurm_command(cmd, task['taskname'], timelimit_map.get(task['planner'], '00:30:00'), '16G', slurmdumpdir)
         with open(os.path.join(slurmdumpdir, f"{task['taskname']}.sh"), 'w') as f:
