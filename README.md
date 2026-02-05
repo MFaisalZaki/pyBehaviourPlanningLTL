@@ -1,8 +1,16 @@
 # pyBehaviourPlanningLTL
-mplementation for the `Expanding the Horizons of Behavior Planning for Simulation-based Planning` paper.
+Implementation for the behaviour planning framework supporting planning with simulators.
 
 # Installation
 Installation is easy; just run `./paper_experiments/init.sh`
-Afterwards, install the UP wrapper:`pip install git+https://github.com/MFaisalZaki/up-behaviour-planning.git `
 
-# How to use
+# Citation
+```
+@article{abdelwahed2025diverse,
+  title={Diverse Planning with Simulators via Linear Temporal Logic},
+  author={Abdelwahed, Mustafa F and Toniolo, Alice and Espasa, Joan and Gent, Ian P},
+  journal={arXiv preprint arXiv:2510.17418},
+  year={2025}
+}
+```
+
