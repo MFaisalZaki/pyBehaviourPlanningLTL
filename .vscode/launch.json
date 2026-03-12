@@ -35,9 +35,9 @@
             "console": "integratedTerminal",
             "args": [
                 "--sandbox-dir",
-                "${workspaceFolder}/sandbox-tmp",
+                "${workspaceFolder}/sandbox-benchmark",
                 "--outputdir",
-                "${workspaceFolder}/sandbox-tmp/results-analysis"
+                "${workspaceFolder}/sandbox-benchmark/results-analysis"
             ],
             "justMyCode": false
         }

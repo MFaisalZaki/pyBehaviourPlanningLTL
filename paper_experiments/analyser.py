@@ -19,24 +19,20 @@ TIMEOUT_LIMIT = 1800  # seconds
 
 planner_name_map = {
     'symk': r'$\mathrm{SymK}$',
-    'fi-bc': r'$\mathrm{FI_{bdc}}$',
+    'fi-bc': r'$\mathrm{FI_{BDC}}$',
     'fbi-smt': r'$\mathrm{FBI_{SMT}}$',
     'fbi-smt-naive': r'$\mathrm{FBI_{SMT}^{naive}}$',
-    'fbi-ltl-naive': r'$\mathrm{FBI_{LTL}^{naive}}$',
-    'fbi-ltl': r'$\mathrm{FBI_{LTL}}$'
+    'iwk1-k': r'$\mathrm{FBI_{LTLf}^{naive}}$',
+    'iwk1-diverse': r'$\mathrm{FBI_{LTLf}}$'
 }
 
-color_map = {
-    r'$\mathrm{FBI_{LTL}}$': '#1f77b4',  # blue
-    r'$\mathrm{FBI_{LTL}^{naive}}$': '#8c564b'  # brown
-}
 
 color_map = {
     r'$\mathrm{FBI_{SMT}}$':         '#1f77b4',  # blue
     r'$\mathrm{FBI_{SMT}^{naive}}$': '#d62728',  # red
-    r'$\mathrm{FBI_{LTL}}$':         '#1f77b4',  # blue
-    r'$\mathrm{FBI_{LTL}^{naive}}$': '#d62728',  # red
-    r'$\mathrm{FI_{bdc}}$':          '#2ca02c',  # green
+    r'$\mathrm{FBI_{LTLf}}$':         '#1f77b4',  # blue
+    r'$\mathrm{FBI_{LTLf}^{naive}}$': '#d62728',  # red
+    r'$\mathrm{FI_{BDC}}$':          '#2ca02c',  # green
     r'$\mathrm{SymK}$':              '#9467bd',  # purple
 }
 
@@ -62,18 +58,18 @@ def arg_parser():
 def parse_filename(taskfilename):
 
     # find the first -
-    k = int(taskfilename[:taskfilename.find('-')])
+    toparse = taskfilename.replace('_.json', '')
+    k = int(toparse[toparse.rfind('_')+1:])
 
-    if 'naive' in taskfilename:
-        pass
+    # removed the k value.
+    toparse = toparse[:toparse.rfind('_')]
 
-    _next_part = taskfilename[taskfilename.find('-')+1:]
     _planner_name = next(filter(lambda e: e in taskfilename, planner_name_map.keys()), None)
     # if 'naive-results' in taskfilename: _planner_name += '-naive'
-    _next_part = _next_part.replace(f'-{_planner_name}-results.json', '')
+    toparse = toparse.replace(f'{_planner_name}_', '')
 
-    _domain_instance = _next_part[_next_part.rfind('-')+1:]
-    _domain_name     = _next_part[:_next_part.rfind('-')]
+    _domain_instance = toparse[toparse.rfind('-')+1:]
+    _domain_name     = toparse[:toparse.rfind('-')]
 
     return {
         'q': 1.0,
@@ -95,13 +91,13 @@ def read_raw_results(resultsdir):
         # 1. number of plans is less than the number of k
         # 2. if there are no plans key.
         # 3. if the execution time is zero.
-        k_value = getkeyvalue(data, 'k')
-        plans   = getkeyvalue(data, 'plans')
-        execution_time = getkeyvalue(data, 'total-time-seconds')
+        k_value = getkeyvalue(data, 'k-plans')
+        plans   = getkeyvalue(data, 'plan')
+        execution_time = getkeyvalue(data, 'time_taken')
         planner = getkeyvalue(data, 'tag')
-        domain  = getkeyvalue(data, 'domain')
-        instance = getkeyvalue(data, 'problem')
-        q        = getkeyvalue(data, 'q')
+        domain  = getkeyvalue(data, 'env')
+        instance = getkeyvalue(data, 'index')
+        q        = 1.0
         file_key_instance = extract_task_details(os.path.basename(file))
         
         # if (q, k_value, file_key_instance[2], file_key_instance[3], planner) in [(1.0, 1000, 'None-sugar', '8', 'fbi-smt')]:
@@ -220,6 +216,8 @@ def generate_plots(resutls, dumpdir):
     for q, q_values in resutls['planner-details'].items():
         planners_groups = defaultdict(list)
         for k, k_values in q_values.items():
+            if k in [1, 1000]: continue
+
             planner_names.update(set(planner_name_map[planner] for planner in k_values.keys()))
             
             common_instances_per_planner = [set( f"{e['domain']}-{e['instance']}" for e in filter(lambda x: x['q'] == q and x['k'] == k and x['planner'] == planner, chain.from_iterable(k_values.values()))) for planner in k_values.keys()]
@@ -253,6 +251,36 @@ def generate_plots(resutls, dumpdir):
 
         plt.tight_layout()
         plt.savefig(os.path.join(dumpdir, f'violin-bdc-{q}-{k}.pdf'), bbox_inches='tight', dpi=600)
+
+        # Additional layout: pages of 2x2 subplots (up to 4 groups per figure)
+        grouped_planners = list(planners_groups.items())
+        for page_idx in range(0, len(grouped_planners), 4):
+            page_groups = grouped_planners[page_idx:page_idx + 4]
+            fig, axes = plt.subplots(2, 2, figsize=(20, 14), sharey=False)
+            axes = axes.flatten()
+
+            for ax_idx, (ax, (group_name, planners)) in enumerate(zip(axes, page_groups)):
+                df = pd.DataFrame(planners, columns=['Planner', 'Value'])
+                _sorted_order = [p for p in sorted_order if p in set(e[0] for e in planners)]
+                sns.violinplot(x='Planner', y='Value', data=df, ax=ax, palette=color_map, order=_sorted_order, cut=0, inner='box')
+                ax.set_title(group_name, fontsize=25)
+                ax.set_xlabel('')
+                ax.grid(True)
+                ax.tick_params(axis='x', labelsize=25)
+                ax.tick_params(axis='y', labelsize=25)
+                plt.setp(ax.get_xticklabels(), ha='center')
+
+                if ax_idx % 2 == 0:
+                    ax.set_ylabel("Behaviour diversity count", fontsize=25)
+                else:
+                    ax.set_ylabel("")
+
+            for ax in axes[len(page_groups):]:
+                ax.set_visible(False)
+
+            plt.tight_layout()
+            plt.savefig(os.path.join(dumpdir, f'violin-bdc-{q}-page-{(page_idx // 4) + 1}.pdf'), bbox_inches='tight', dpi=600)
+            plt.close(fig)
 
 def remove_noisy_entries(raw_results):
     # So a noisy entry is an entry that did not appear in pervious k values for the same q, domain, instance, and planner.
@@ -405,11 +433,12 @@ def main():
     args = arg_parser().parse_args()
     resultsdir = os.path.join(args.sandbox_dir, 'resultsdir')
     outputdir = args.outputdir
+    os.makedirs(outputdir, exist_ok=True)
 
     raw_results = read_raw_results(resultsdir)
-    raw_results = remove_noisy_entries(raw_results)
+    # raw_results = remove_noisy_entries(raw_results)
     stats_table = generate_summary_tables(deepcopy(raw_results))
-    # generate_plots(stats_table, os.path.join(outputdir, 'plots'))
+    generate_plots(stats_table, os.path.join(outputdir, 'plots'))
 
 
     # outs_results, timeout_entries = analyse_limitsouts(slurmdumps, deepcopy(raw_results))
