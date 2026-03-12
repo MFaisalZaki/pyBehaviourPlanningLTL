@@ -69,12 +69,12 @@ def parse_filename(taskfilename):
     toparse = toparse.replace(f'{_planner_name}_', '')
 
     _domain_instance = toparse[toparse.rfind('-')+1:]
-    _domain_name     = toparse[:toparse.rfind('-')]
+    _domain_name     = toparse.replace(f'-{_domain_instance}', '')
 
     return {
         'q': 1.0,
         'k': int(k),
-        'domain': _domain_name,
+        'domain': _domain_name.replace('-v0', ''),
         'instance': _domain_instance,
         'planner': _planner_name
     }
@@ -158,16 +158,16 @@ def generate_summary_tables(raw_results):
 
                     _execution_time_details[q][k][planners_key]   = {}
                     _execution_time_details[q][k][planners_key] |= {
-                        f'{planner}-mean': round(statistics.mean([e['execution-time'] for e in planners_results[planner]]), 3) if len([e['execution-time'] for e in planners_results[planner]]) > 2 else -1 for planner in planners 
+                        f'{planner}-mean': f"{round(statistics.mean([e['execution-time'] for e in planners_results[planner]]), 3)/60}" if len([e['execution-time'] for e in planners_results[planner]]) > 2 else -1 for planner in planners 
                     }
                     _execution_time_details[q][k][planners_key] |= {
-                        f'{planner}-std': round(statistics.stdev([e['execution-time'] for e in planners_results[planner]]), 3) if len([e['execution-time'] for e in planners_results[planner]]) > 2 else -1 for planner in planners
+                        f'{planner}-std': f"{round(statistics.stdev([e['execution-time'] for e in planners_results[planner]]), 3)/60}" if len([e['execution-time'] for e in planners_results[planner]]) > 2 else -1 for planner in planners
                     }
                     _execution_time_details[q][k][planners_key] |= {
-                        f'{planner}-max': round(max([e['execution-time'] for e in planners_results[planner]]), 3) if len([e['execution-time'] for e in planners_results[planner]]) > 2 else -1 for planner in planners
+                        f'{planner}-max': f"{round(max([e['execution-time'] for e in planners_results[planner]]), 3)/60}" if len([e['execution-time'] for e in planners_results[planner]]) > 2 else -1 for planner in planners
                     }
                     _execution_time_details[q][k][planners_key] |= {
-                        f'{planner}-min': round(min([e['execution-time'] for e in planners_results[planner]]), 3) if len([e['execution-time'] for e in planners_results[planner]]) > 2 else -1 for planner in planners
+                        f'{planner}-min': f"{round(min([e['execution-time'] for e in planners_results[planner]]), 3)/60}" if len([e['execution-time'] for e in planners_results[planner]]) > 2 else -1 for planner in planners
                     }
 
                     common_instances_per_planner = [set( e['file-instance-key'] for e in filter(lambda x: x['q'] == q and x['k'] == k and len(x['plans']) >= k and x['planner'] == planner, raw_results)) for planner in planners]
@@ -198,11 +198,13 @@ def generate_summary_tables(raw_results):
 
                     }
 
+
     return {
         'coverage': _coverage_details,
         'behaviour-count': _behaviour_count_details,
         'execution-time': _execution_time_details,
-        'planner-details': _planner_details
+        'planner-details': _planner_details,
+        # '_per_domain_coverage': _per_domain_coverage
     }
 
 
@@ -438,8 +440,20 @@ def main():
     raw_results = read_raw_results(resultsdir)
     # raw_results = remove_noisy_entries(raw_results)
     stats_table = generate_summary_tables(deepcopy(raw_results))
-    generate_plots(stats_table, os.path.join(outputdir, 'plots'))
+    with open(os.path.join(outputdir, 'summary_tables.json'), 'w') as f:
+        json.dump(stats_table, f, indent=4)
 
+    # now generate stats per domain.
+    perdomain_stats = defaultdict(lambda: defaultdict(lambda: defaultdict(dict)))
+    for domain in set(e['domain'] for e in raw_results):
+        _domains_stats_table = generate_summary_tables(list(filter(lambda e: e['domain'] == domain, deepcopy(raw_results))))
+        perdomain_stats[domain] = _domains_stats_table
+    
+    with open(os.path.join(outputdir, 'perdomain_summary_tables.json'), 'w') as f:
+        json.dump(perdomain_stats, f, indent=4)
+    pass
+
+    generate_plots(stats_table, os.path.join(outputdir, 'plots'))
 
     # outs_results, timeout_entries = analyse_limitsouts(slurmdumps, deepcopy(raw_results))
     # analyse_errors, error_entries = analyze_errors(errorsdir, set(e['planner'] for e in raw_results))
@@ -452,12 +466,10 @@ def main():
     # # Do a sanity check to ensure that we accounted for all instances.
     # assert do_sanity_check(raw_results, stats_table | unsolved_tasks | outs_results | analyse_errors), "Sanity check failed!"
     
-    
+    pass
     
 
-    with open(os.path.join(outputdir, 'summary_tables.json'), 'w') as f:
-        json.dump(stats_table, f, indent=4)
-
+    
     pass
 
 
