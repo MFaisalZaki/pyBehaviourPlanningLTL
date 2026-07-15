@@ -17,6 +17,9 @@ pylogics = "^0.2.1"
 pyrosm = "^0.6.2"
 planiverse = {git = "https://github.com/MFaisalZaki/Planiverse.git"}
 
+[tool.poetry.group.dev.dependencies]
+pytest = "^8.0"
+
 [build-system]
 requires = ["poetry-core"]
 build-backend = "poetry.core.masonry.api"
@@ -24,3 +27,9 @@ build-backend = "poetry.core.masonry.api"
 
 [tool.poetry.scripts]
 pybehaviourplanning_domain_models = 'behaviour_planning.over_domain_models.smt.fbi.cmd.bplanningcli:main'
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "integration: end-to-end tests needing pddlgym + planiverse (deselect with '-m \"not integration\"')",
+]

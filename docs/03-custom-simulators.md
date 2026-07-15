@@ -187,7 +187,28 @@ step-then-restore).
 4. `is_terminal(goal_state)` is `False`.
 5. `simulate(actions)` replays from the initial state and includes it.
 6. Each dimension filters `ltl_trace` down to its own atoms.
-7. Sanity-check with plain BFS first: if BFS cannot reach a goal, the planner never will.
+7. Build atom names from a sorted list, never by iterating a `set` — set order varies per process,
+   which makes behaviour strings unreproducible
+   ([details](05-troubleshooting.md#the-same-task-produces-different-behaviour-strings-on-different-runs)).
+8. Sanity-check with plain BFS first: if BFS cannot reach a goal, the planner never will.
+
+## Testing your simulator
+
+[`tests/conftest.py`](../tests/conftest.py) contains small simulators built exactly this way, and
+they make a good starting point for your own. The pattern worth copying is checking the planner
+against plain BFS, which tells you whether a missing plan is your model's fault or the search's:
+
+```python
+def test_my_env_is_solvable():
+    assert bfs_reaches_goal(MyEnv()) is not None   # the plan exists...
+
+def test_planner_finds_it():
+    plans = ForbiddenBehaviorLTLPlanner(MyEnv(), dimensions).plan(1)
+    assert len(plans) == 1                          # ...so the planner should find it
+```
+
+If the first passes and the second does not, you have hit the novelty rule, not a modelling mistake.
+`tests/test_known_issues.py` has a worked example of that split.
 
 ## Next
 

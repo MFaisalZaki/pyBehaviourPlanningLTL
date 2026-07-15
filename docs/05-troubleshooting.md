@@ -168,6 +168,28 @@ budget.
 A hard problem will therefore run until the process is killed from outside. Enforce limits yourself:
 SLURM (`--time`, `--mem`, as the paper harness does), `ulimit`, or a `signal.alarm` around `plan()`.
 
+## The same task produces different behaviour strings on different runs
+
+Running an identical resources task twice can record formulae that differ only in atom order:
+
+```
+FG(!used_truck0_truck & used_truck1_truck & plan_found_rts)   # PYTHONHASHSEED=0
+FG(used_truck1_truck & !used_truck0_truck & plan_found_rts)   # PYTHONHASHSEED=1
+```
+
+[`ResourcesTreeSearch`](../behaviour_planning_ltl/bss/features/resources.py) stores its atom names in
+a `set` and iterates it to build the conjunction, and Python's set order for strings depends on the
+per-process hash seed.
+
+The two formulae are logically equivalent, and **counts within a single run are correct** — the order
+is stable for the lifetime of a process, so behaviours still compare and deduplicate properly. What
+breaks is *across* runs: behaviours are recorded and compared as plain strings, so results files are
+not byte-reproducible and behaviour strings cannot be matched between runs or machines.
+
+Workarounds: set `PYTHONHASHSEED=0` when running experiments you intend to compare, compare parsed
+atom *sets* rather than raw strings, or sort the atoms in `extract_behaviour_ltl`. The same care
+applies to any custom dimension — iterate a sorted list, not a set.
+
 ## Behaviour formulae contain atoms from other dimensions
 
 If your custom dimension emits things like `action_move_b1_0 & cost_is_2 & ...` that you never

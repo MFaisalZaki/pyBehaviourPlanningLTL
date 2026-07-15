@@ -106,6 +106,23 @@ requested — that is a normal result, not an error.
 
 Runnable versions of the tutorial code live in [`examples/`](examples/).
 
+## Running the tests
+
+```bash
+pip install pytest
+pytest                       # everything
+pytest -m "not integration"  # core only: no pddlgym/planiverse needed, ~1s
+pytest -m integration        # end-to-end over real PDDLGym domains
+```
+
+The core suite plans over small hand-written simulators in
+[`tests/conftest.py`](tests/conftest.py), so it needs only `flloat` and `tqdm`; the integration tests
+skip themselves if `pddlgym`/`planiverse` are missing.
+
+[`tests/test_known_issues.py`](tests/test_known_issues.py) pins the bugs listed below as strict
+`xfail`s: they assert the behaviour the planner *should* have, so fixing one turns the test into a
+failure that asks to be updated rather than passing unnoticed.
+
 ## Repository layout
 
 ```
@@ -139,6 +156,11 @@ These are properties of the current code, not of your setup. Details and workaro
   parses an empty LTL string, raising `lark.exceptions.UnexpectedToken: Token('$END', '')`.
 - **`timeout` and `memorylimit` are not enforced.** `BehaviorSpaceLTL.check` accepts them and ignores
   them; `ForbiddenBehaviorLTLPlanner`'s 1800s/16GB attributes have no effect.
+- **Resource behaviour strings are not reproducible across runs.**
+  [`ResourcesTreeSearch`](behaviour_planning_ltl/bss/features/resources.py) builds its formula by
+  iterating a `set` of atom names, so the atom order inside the emitted LTLf string varies with
+  `PYTHONHASHSEED`. Behaviours are compared and recorded as strings, so two runs of the same task can
+  write different formulae. Counts within a single run are unaffected.
 - **The `pybehaviourplanning_domain_models` console script is broken.** It points at
   `behaviour_planning.*`, a module from a sibling project that this package does not ship.
 
