@@ -27,11 +27,16 @@ class BehaviorSpaceLTL:
         # This function should be simple, return True if we want to prune this trace, and to keep we
         # should return False.
         if len(self.assumptions.get('behaviours', [])) == 0: return False
-        _generated_plans = f"{' | '.join(self.assumptions.get('plans', []))}"
-        _generated_plans = f'({_generated_plans})' if len(self.assumptions.get('plans', [])) > 1 else _generated_plans
-        _generated_plans_ltl = self.ltl_parser(_generated_plans)
-        _already_generated_plan = _generated_plans_ltl.truth([trace[-1]])
-        if _already_generated_plan: return True
+
+        # With no plans to forbid there is nothing to match against, and joining an empty
+        # list would hand the empty string to the LTLf parser.
+        _plans = self.assumptions.get('plans', [])
+        if len(_plans) > 0:
+            _generated_plans = f"{' | '.join(_plans)}"
+            _generated_plans = f'({_generated_plans})' if len(_plans) > 1 else _generated_plans
+            _generated_plans_ltl = self.ltl_parser(_generated_plans)
+            _already_generated_plan = _generated_plans_ltl.truth([trace[-1]])
+            if _already_generated_plan: return True
 
         for behaviour in map(self.ltl_parser, self.assumptions.get('behaviours', [])):
             if behaviour.truth(trace): return True
@@ -52,9 +57,10 @@ class BehaviorSpaceLTL:
         behaviour = self.__extract_behaviour_ltl__(plan, ltl_trace)
         return "false" if behaviour == "" else behaviour
 
-    def check(self, assumptions, num_behaviours, timeout, memorylimit):        
+    def check(self, assumptions, num_behaviours, deadline=None):
+        """`deadline` is a time.monotonic() timestamp; the search raises TimeoutError past it."""
         self.assumptions = assumptions.copy()
-        plans = self.solver.search(self.__check_assumptions__, num_behaviours)        
+        plans = self.solver.search(self.__check_assumptions__, num_behaviours, deadline)
         for idx, plan in enumerate(plans):
             setattr(plans[idx], 'behaviour', self.plan_behaviour(plan))
             setattr(plans[idx], 'actions_sequence_ltl', [self.rename_action(i,a) for i,a in enumerate(plan.actions)])

@@ -15,12 +15,14 @@ source ~/.bash_profile
 conda activate $condaenvname
 
 conda install anaconda::tk
-python -m pip install tqdm
-python -m pip install flloat
+
+# The planner plus PDDLGym.
+python -m pip install '.[pddlgym]'
+# Planiverse supplies the simulator wrappers; --no-deps because its optional stack pins a
+# scipy that will not build on Python 3.12.
+python -m pip install --no-deps "git+https://github.com/MFaisalZaki/Planiverse.git"
+# Only the domain-specific dimensions in env_dependent_dims.py need numpy.
 python -m pip install numpy
-python -m pip install pddlgym
-python -m pip install pylogics
-python -m pip install .
 
 python $(pwd)/paper_experiments/generate-benchmark-slurm-tasks.py --use-conda --conda-name $condaenvname --sandbox-dir $(pwd)/sandbox-benchmark
 sh $(pwd)/paper_experiments/split-slurm.sh $(pwd)/sandbox-benchmark/slurm-dumps $(pwd)/sandbox-benchmark/splitted-slurm-dumps simulators $slurmpartname

@@ -17,13 +17,14 @@ import os
 
 TIMEOUT_LIMIT = 1800  # seconds
 
+# Keys are the planner tags run-benchmark.py records in each results file.
 planner_name_map = {
     'symk': r'$\mathrm{SymK}$',
     'fi-bc': r'$\mathrm{FI_{BDC}}$',
     'fbi-smt': r'$\mathrm{FBI_{SMT}}$',
     'fbi-smt-naive': r'$\mathrm{FBI_{SMT}^{naive}}$',
-    'iwk1-k': r'$\mathrm{FBI_{LTLf}^{naive}}$',
-    'iwk1-diverse': r'$\mathrm{FBI_{LTLf}}$'
+    'fbi-ltl': r'$\mathrm{FBI_{LTLf}}$',
+    'fbi-ltl-naive': r'$\mathrm{FBI_{LTLf}^{naive}}$'
 }
 
 
@@ -56,27 +57,34 @@ def arg_parser():
     return parser
 
 def parse_filename(taskfilename):
+    """Split a task name of the form <k>-<envname>-<index>-<planner>.
 
-    # find the first -
-    toparse = taskfilename.replace('_.json', '')
-    k = int(toparse[toparse.rfind('_')+1:])
+    generate-benchmark-slurm-tasks.py builds that name and run-benchmark.py appends
+    -results.json to it, so the parts are hyphen-separated, and the planner tag is matched
+    longest-first because 'fbi-ltl' is a prefix of 'fbi-ltl-naive'.
+    """
+    name = os.path.basename(taskfilename)
+    for suffix in ('-results.json', '.json', '.error', '.output'):
+        if name.endswith(suffix):
+            name = name[: -len(suffix)]
+            break
 
-    # removed the k value.
-    toparse = toparse[:toparse.rfind('_')]
+    planner = next(
+        (p for p in sorted(planner_name_map, key=len, reverse=True) if name.endswith(f'-{p}')),
+        None,
+    )
+    assert planner is not None, f"No known planner tag in {taskfilename}"
+    name = name[: -(len(planner) + 1)]
 
-    _planner_name = next(filter(lambda e: e in taskfilename, planner_name_map.keys()), None)
-    # if 'naive-results' in taskfilename: _planner_name += '-naive'
-    toparse = toparse.replace(f'{_planner_name}_', '')
-
-    _domain_instance = toparse[toparse.rfind('-')+1:]
-    _domain_name     = toparse.replace(f'-{_domain_instance}', '')
+    k, rest = name.split('-', 1)
+    domain, instance = rest.rsplit('-', 1)
 
     return {
         'q': 1.0,
         'k': int(k),
-        'domain': _domain_name.replace('-v0', ''),
-        'instance': _domain_instance,
-        'planner': _planner_name
+        'domain': domain.replace('-v0', ''),
+        'instance': instance,
+        'planner': planner
     }
 
 def read_raw_results(resultsdir):
@@ -87,23 +95,24 @@ def read_raw_results(resultsdir):
         with open(file, 'r') as f:
             data = json.load(f)
         
-        # now we need to skip the files that have the following conditions:
-        # 1. number of plans is less than the number of k
-        # 2. if there are no plans key.
-        # 3. if the execution time is zero.
-        k_value = getkeyvalue(data, 'k-plans')
-        plans   = getkeyvalue(data, 'plan')
-        execution_time = getkeyvalue(data, 'time_taken')
-        planner = getkeyvalue(data, 'tag')
-        domain  = getkeyvalue(data, 'env')
-        instance = getkeyvalue(data, 'index')
-        q        = 1.0
-        file_key_instance = extract_task_details(os.path.basename(file))
-        
-        # if (q, k_value, file_key_instance[2], file_key_instance[3], planner) in [(1.0, 1000, 'None-sugar', '8', 'fbi-smt')]:
-        #     pass
-        
-        if (plans is None) or (len(plans) < k_value) or (execution_time is None or execution_time == 0):  
+        # Read the schema run-benchmark.py actually writes: plans and total-time-seconds at
+        # the top level, everything else under info. Taking these from the file rather than
+        # from its name keeps the reader independent of the task naming convention.
+        info = data.get('info', {})
+        k_value = info.get('k')
+        plans   = data.get('plans')
+        execution_time = data.get('total-time-seconds')
+        planner = info.get('tag', info.get('planner'))
+        domain  = info.get('domain')
+        instance = info.get('problem')
+        q        = info.get('q', 1.0)
+        file_key_instance = (q, k_value, domain, instance)
+
+        # Skip tasks that are not comparable: no plans key, fewer plans than the k asked
+        # for (the paper counts those as unsolved), or no recorded execution time.
+        if k_value is None or plans is None or execution_time in (None, 0):
+            continue
+        if len(plans) < k_value:
             continue
 
         _processed_entry = {
@@ -232,7 +241,11 @@ def generate_plots(resutls, dumpdir):
             planners_groups[f'k={k}'] = list(chain.from_iterable([(planner_name_map[planner], d['behaviour-count']) for d in details] for planner, details in filterd_details.items()))
 
         sorted_order = sorted(planner_names)
-        fig, axes = plt.subplots(1, len(planners_groups), figsize=(20, 5), sharey=False)
+        if len(planners_groups) == 0: continue
+        # squeeze=False keeps axes 2-D even for a single k, where subplots would otherwise
+        # hand back a bare Axes that cannot be zipped over.
+        fig, axes = plt.subplots(1, len(planners_groups), figsize=(20, 5), sharey=False, squeeze=False)
+        axes = axes.flatten()
         # Plot each group in a subplot
         for ax, (group_name, planners) in zip(axes, planners_groups.items()):
             df = pd.DataFrame(planners, columns=['Planner', 'Value'])

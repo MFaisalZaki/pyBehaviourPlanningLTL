@@ -2,6 +2,7 @@ import argparse
 import os
 import json
 import time
+import traceback
 import cProfile
 from behaviour_planning_ltl.bss.behaviour_diversity_count import BehaviourDiversityCount
 
@@ -193,11 +194,8 @@ if __name__ == "__main__":
     os.makedirs(profiling_dir, exist_ok=True)
     os.makedirs(errors_dir, exist_ok=True)
 
-    # for debugging
-    solve(args)
     try:
         cProfile.runctx('solve(args)', {'args':args, 'solve': solve}, {}, filename=os.path.join(profiling_dir, os.path.basename(args.taskfile) + '.prof'))
     except Exception as e:
         with open(os.path.join(errors_dir, os.path.basename(args.taskfile)), 'w') as f:
-            f.write(str(e))
-    pass
+            f.write(traceback.format_exc())

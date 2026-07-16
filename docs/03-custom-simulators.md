@@ -92,7 +92,7 @@ class DeliveryEnv:
 > literal** to those seen along the path, so a state encoding only "where am I now" would have most
 > of its moves pruned. Design your literals so progress shows up as *new* atoms. This is the single
 > most common reason a custom simulator returns no plans — see
-> [Troubleshooting](05-troubleshooting.md#no-plans-found-or-an-empty-formula-crash).
+> [Troubleshooting](05-troubleshooting.md#the-planner-returns-no-plans-at-all).
 
 `simulate` must be consistent with `successors`: it replays a plan from the initial state, and the
 behaviour is extracted from the trace it returns.

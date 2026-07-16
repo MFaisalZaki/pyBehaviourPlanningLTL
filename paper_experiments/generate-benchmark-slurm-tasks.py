@@ -60,7 +60,7 @@ def construct_run_cmd(args, taskdir, task, use_conda, conda_name):
     if use_conda:
         cmd.append(f'conda init')
         cmd.append(f'conda activate {conda_name}')
-        cmd.append(f"mkdir -p {rundir} && cd {rundir}")
+        cmd.append(f'mkdir -p {task["rundir"]} && cd {task["rundir"]}')
         cmd.append(f"python {runner_file} --taskfile {os.path.join(taskdir, task["taskname"]+'.json')} ")
         cmd.append(f"conda deactivate")
     else:

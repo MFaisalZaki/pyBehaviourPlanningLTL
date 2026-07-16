@@ -74,10 +74,9 @@ The result:
 `behaviour-count` is the headline metric: distinct behaviours among the returned plans. Comparing
 `fbi-ltl` against `fbi-ltl-naive` at the same `k` is the paper's central experiment.
 
-> [!NOTE]
-> `run-benchmark.py`'s `__main__` calls `solve(args)` once directly (an uncommented debugging line)
-> and then **again** under `cProfile`. Every task runs twice and the results file is written twice.
-> The first call is unguarded, so an exception escapes rather than being logged to `errordir`.
+Each task runs once, under `cProfile`, and failures are written to `errordir` as a full traceback.
+(Earlier versions also called `solve(args)` directly first, so every task ran — and was written —
+twice.)
 
 ## Which dimensions each domain gets
 
@@ -131,14 +130,10 @@ instance, for `k ∈ {1, 2, 5, 10, 100, 1000}` and both planners (`k=1` is naive
 thousands of tasks. For a smaller sweep, edit `kvalues`, `planners`, and `get_envs()` at the bottom
 of the script.
 
-Use `--use-conda --conda-name <env>` to emit conda activation instead of venv activation.
-
-> [!WARNING]
-> On the conda path, `construct_run_cmd` uses the bare name `rundir` instead of `task["rundir"]`.
-> That resolves to a module-level global left behind by the generation loop, so **every** generated
-> script `cd`s into the *last* task's run directory — one shared working directory across all of
-> them, rather than one per task. It fails silently: each script still has the right job name and
-> `--taskfile`. The venv path uses `task["rundir"]` correctly and is unaffected.
+Use `--use-conda --conda-name <env>` to emit conda activation instead of venv activation. (Earlier
+versions had a bug here: the conda branch referenced a bare `rundir`, which resolved to a
+module-level global left behind by the generation loop, so every script `cd`ed into the *last* task's
+run directory. Each task now gets its own.)
 
 ## Submitting to SLURM
 
@@ -152,15 +147,13 @@ sh paper_experiments/split-slurm.sh \
 ```
 
 `init-benchmark.sh <partition>` / `init-benchmark-conda.sh <partition>` chain the venv/conda setup,
-task generation, and splitting. Both call a plain `pip install .`, which fails on Python 3.12 for the
-reasons in [Troubleshooting](05-troubleshooting.md#installation) — apply the README's recipe instead,
-or patch that line. Each task defaults to a 30-minute, 16GB SLURM allocation.
+task generation, and splitting. Each task defaults to a 30-minute, 16GB SLURM allocation.
 
 > [!NOTE]
-> The 1800s/16GB limits on `ForbiddenBehaviorLTLPlanner` are **not enforced in-process**:
-> `BehaviorSpaceLTL.check` accepts `timeout` and `memorylimit` and ignores both. Only SLURM's limits
-> actually stop a runaway task, which is why timeouts show up as SLURM kills rather than clean
-> results.
+> `ForbiddenBehaviorLTLPlanner.solver_timeout` (1800s) is enforced in-process and raises
+> `TimeoutError`, which `run-benchmark.py` logs to `errordir`. **Memory is not bounded in-process**,
+> so SLURM's `--mem` is what actually stops a runaway task — those still appear as SLURM kills rather
+> than as errors.
 
 ## Analysing results
 
@@ -182,11 +175,14 @@ It reads `resultsdir/`, drops tasks that returned fewer than `k` plans or took z
 
 Two things to know before trusting its output:
 
-- **It cannot read `run-benchmark.py`'s filenames as-is.** `parse_filename` recovers `k` by splitting
-  on the last `_`, but the runner emits hyphen-separated names like
-  `2-PDDLEnvBaking-v0-0-fbi-ltl-results.json`, which contain no underscore. It raises
-  `ValueError: invalid literal for int() with base 10`. Its `planner_name_map` is also keyed on
-  `iwk1-k` / `iwk1-diverse` while the runner writes the tags `fbi-ltl` / `fbi-ltl-naive`. The
-  analyser was last used against an older naming scheme; reconcile the names (or the parser) before
-  running it on fresh results.
+- **A task counts as solved only if it returned at least `k` plans.** Anything that returned fewer is
+  dropped from coverage, execution time, and behaviour counts. That is the paper's convention, but it
+  means a domain with genuinely fewer than `k` behaviours (Baking at `k=3`, for instance) simply does
+  not appear.
 - `remove_noisy_entries` unconditionally drops `nasim` instance 12 as "buggy".
+
+The reader previously expected a different schema and naming scheme (it looked for `k-plans`,
+`plan`, `time_taken`, `env`, `index`, and parsed underscore-separated names keyed on `iwk1-*` tags),
+so every fresh results file was silently skipped and the run produced nothing. It now reads the
+schema `run-benchmark.py` actually writes, taking the task identity from the file's `info` block
+rather than from its name.

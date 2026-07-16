@@ -1,10 +1,20 @@
 """The forbid-behaviour loop: does it actually return behaviourally distinct plans?"""
 
+import pytest
+
 from behaviour_planning_ltl.bss.behaviour_diversity_count import BehaviourDiversityCount
 from behaviour_planning_ltl.bss.features.cost_bound import CostBoundTreeSearch
 from behaviour_planning_ltl.fbi.planner import ForbiddenBehaviorLTLPlanner
 
-from conftest import GraphEnv, RouteTreeSearch, ThreeRouteEnv, route_of
+from conftest import (
+    GoalIsTerminalEnv,
+    GraphEnv,
+    RouteTreeSearch,
+    ThreeRouteEnv,
+    UnsolvableEnv,
+    bfs_reaches_goal,
+    route_of,
+)
 
 
 def test_finds_both_routes_as_distinct_behaviours(env, dimensions):
@@ -114,3 +124,45 @@ def test_diversity_count_annotates_plans_with_their_behaviour(env, dimensions):
     counter.count()
 
     assert all(getattr(plan, "behaviour", None) for plan in counter.planslist)
+
+
+def test_unsolvable_problem_returns_no_plans():
+    """Regression: an empty plan set used to reach the LTLf parser as an empty string and
+    raise, instead of reporting that there is nothing to find."""
+    env = UnsolvableEnv()
+    assert bfs_reaches_goal(env) is None, "fixture assumption: the goal is unreachable"
+
+    assert ForbiddenBehaviorLTLPlanner(env, [CostBoundTreeSearch({"env": env})]).plan(1) == set()
+
+
+def test_goal_state_marked_terminal_yields_no_plans():
+    """Terminal successors are dropped before the goal test, so a goal marked terminal is
+    invisible to the search (the trap in docs/03). It now reports no plans rather than
+    crashing, but it still finds nothing — do not mark goal states terminal.
+    """
+    env = GoalIsTerminalEnv()
+    assert bfs_reaches_goal(env), "the goal is reachable; only is_terminal hides it"
+
+    assert ForbiddenBehaviorLTLPlanner(env, [CostBoundTreeSearch({"env": env})]).plan(1) == set()
+
+
+def test_solver_timeout_is_enforced(env, dimensions):
+    planner = ForbiddenBehaviorLTLPlanner(env, dimensions)
+    planner.solver_timeout = 0
+
+    with pytest.raises(TimeoutError):
+        planner.plan(2)
+
+
+def test_solver_timeout_can_be_disabled(env, dimensions):
+    planner = ForbiddenBehaviorLTLPlanner(env, dimensions)
+    planner.solver_timeout = None
+
+    assert len(planner.plan(2)) == 2
+
+
+def test_generous_timeout_does_not_interfere(env, dimensions):
+    planner = ForbiddenBehaviorLTLPlanner(env, dimensions)
+    planner.solver_timeout = 600
+
+    assert len(planner.plan(2)) == 2

@@ -182,6 +182,28 @@ class RouteTreeSearch(DimensionConstructorTreeSearch):
         return formula
 
 
+def bfs_reaches_goal(env):
+    """Ground truth, independent of the planner: is a goal reachable at all?
+
+    Useful in its own right — if this finds nothing, a missing plan is the environment's
+    fault rather than the search's.
+    """
+    from collections import deque
+
+    state, _ = env.reset()
+    queue, seen = deque([(state, [])]), {state.literals}
+    while queue:
+        current, actions = queue.popleft()
+        if env.is_goal(current):
+            return actions
+        for action, successor in env.successors(current):
+            if successor.literals in seen:
+                continue
+            seen.add(successor.literals)
+            queue.append((successor, actions + [action]))
+    return None
+
+
 def make_plan(env, destinations):
     """A plan with an empty state trace; plan_behaviour() fills it in via env.simulate()."""
     return TreeSearchSequentialPlan(env, [Move(d) for d in destinations], [])

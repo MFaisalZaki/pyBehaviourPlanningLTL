@@ -7,15 +7,16 @@ license = "MIT"
 readme = "README.md"
 
 [tool.poetry.dependencies]
+# flloat is the only third-party package the library imports (it brings lark with it).
+# Environments live outside the core: `pip install '.[pddlgym]'` adds PDDLGym, and the
+# Planiverse wrappers must be installed with --no-deps (see README) because their optional
+# stack pins a scipy that will not build on Python 3.12.
 python = "^3.12"
-lark = "^1.1.9"
 flloat = "^0.3.0"
-click = "^8.1.7"
-setuptools= "^74.1.1"
-tqdm = "^4.66.5"
-pylogics = "^0.2.1"
-pyrosm = "^0.6.2"
-planiverse = {git = "https://github.com/MFaisalZaki/Planiverse.git"}
+pddlgym = {version = "^0.0.7", optional = true}
+
+[tool.poetry.extras]
+pddlgym = ["pddlgym"]
 
 [tool.poetry.group.dev.dependencies]
 pytest = "^8.0"
@@ -23,10 +24,6 @@ pytest = "^8.0"
 [build-system]
 requires = ["poetry-core"]
 build-backend = "poetry.core.masonry.api"
-
-
-[tool.poetry.scripts]
-pybehaviourplanning_domain_models = 'behaviour_planning.over_domain_models.smt.fbi.cmd.bplanningcli:main'
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

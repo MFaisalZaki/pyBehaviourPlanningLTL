@@ -68,7 +68,7 @@ def test_check_attaches_action_atoms_to_each_plan(env):
 
     space = BehaviorSpaceLTL(env, [CostBoundTreeSearch({"env": env})])
 
-    plans = space.check(defaultdict(list), 1, timeout=10, memorylimit=1)
+    plans = space.check(defaultdict(list), 1)
 
     assert plans, "the toy env is solvable"
     assert plans[0].actions_sequence_ltl == [

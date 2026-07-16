@@ -5,29 +5,6 @@ of these, it is the code, not your setup.
 
 ## Installation
 
-### `pip install .` fails on `pyrosm` / `pyrobuf`
-
-```
-AttributeError: 'PyrobufDistribution' object has no attribute 'dry_run'
-ERROR: Failed to build 'pyrosm' when installing build dependencies for pyrosm
-```
-
-`pyproject.toml` declares `pyrosm ^0.6.2`, whose build requires `pyrobuf`, which uses a setuptools
-API removed in setuptools ≥ 72 — and the same file pins `setuptools ^74.1.1`. The two requirements
-are mutually incompatible.
-
-**`pyrosm` is never imported anywhere in this repository.** Neither are the declared `lark` and
-`click`. Install with `--no-deps` and supply the real dependencies yourself:
-
-```bash
-pip install tqdm flloat numpy pddlgym pylogics
-pip install --no-deps "git+https://github.com/MFaisalZaki/Planiverse.git"
-pip install --no-deps .
-```
-
-The library itself imports only `flloat` and `tqdm` from third parties; PDDLGym environments add
-`pddlgym`, and the wrappers come from Planiverse.
-
 ### Installing Planiverse fails on `scipy`
 
 ```
@@ -46,17 +23,16 @@ everything the ~80 PDDLGym domains and your own simulators need. Only the non-PD
 
 ### `paper_experiments/init.sh: No such file`
 
-That script does not exist; earlier READMEs pointed at it. The real scripts are
-`init-benchmark.sh <slurm-partition>` and `init-benchmark-conda.sh <slurm-partition>`. Both target a
-SLURM cluster and both run a plain `pip install .`, so both hit the `pyrosm` failure above on Python
-3.12. For local use, follow the recipe in the [README](../README.md#installation) instead.
+That script does not exist; an earlier README pointed at it. The real scripts are
+`init-benchmark.sh <slurm-partition>` and `init-benchmark-conda.sh <slurm-partition>`, and they
+target a SLURM cluster. For local use, follow the [README](../README.md#installation) instead.
 
-### `pybehaviourplanning_domain_models: No module named 'behaviour_planning'`
+### There is no command-line interface
 
-The console script declared in `pyproject.toml` points at
-`behaviour_planning.over_domain_models.smt.fbi.cmd.bplanningcli:main` — a module belonging to a
-sibling SMT project that this package does not ship. **There is no working CLI here**; use the Python
-API ([Getting started](01-getting-started.md)) or `paper_experiments/run-benchmark.py`.
+`pyproject.toml` used to declare a `pybehaviourplanning_domain_models` script pointing at
+`behaviour_planning.*`, a module from a sibling SMT project that this package does not ship; it has
+been removed. Use the Python API ([Getting started](01-getting-started.md)) or
+`paper_experiments/run-benchmark.py`.
 
 ### Gym / NumPy 2.0 warnings on import
 
@@ -70,26 +46,15 @@ Harmless noise from `pddlgym`'s dependency on the retired `gym` package. Silence
 import warnings; warnings.filterwarnings("ignore")
 ```
 
-## No plans found, or an empty-formula crash
+## The planner returns no plans at all
 
-The most confusing failure. The traceback ends in an LTLf parse error, with a `KeyError: '$END'`
-chained in the middle:
+`plan(k)` returning an empty set means the search reached no goal. (Before this was fixed, the same
+situation raised `lark.exceptions.UnexpectedToken: Token('$END', '')` from the LTLf parser, because
+an empty plan set was joined into an empty formula string. If you see that error, you are on an old
+checkout.)
 
-```
-KeyError: '$END'
-During handling of the above exception, another exception occurred:
-  ...
-  File ".../flloat/parser/ltlf.py", line 181, in __call__
-    tree = self._parser.parse(text)
-lark.exceptions.UnexpectedToken: Unexpected token Token('$END', '') at line 1, column 1.
-```
-
-**This means zero plans were found, not that your LTL is malformed.** `$END` is the parser hitting
-end-of-input immediately — it was handed an empty string. When the behaviour loop finds
-nothing, `plan_set` is empty, so the top-k pass joins an empty list of plan formulae into `""` and
-hands the empty string to the LTLf parser
-([`behaviour_space.py`](../behaviour_planning_ltl/bss/behaviour_space.py#L30-L32)). The parse error is
-a symptom; the real question is why the search found nothing.
+An empty result is the honest answer for a genuinely unsolvable problem. If you expected a plan, the
+cause is almost always one of the next two.
 
 ### Cause: the IW novelty rule is inverted
 
@@ -116,8 +81,11 @@ expansions:
 | 2 | 1 | not found |
 
 Gripper needs the robot to return to a room it has already visited, and such a move adds no new
-literal, so every solution path is cut. The planner returns nothing and then raises the empty-formula
-parse error above.
+literal, so every solution path is cut and the planner returns nothing.
+
+This rule is **deliberately left alone**: correcting it would change which plans are found and move
+the numbers in the published paper. [`tests/test_known_issues.py`](../tests/test_known_issues.py)
+pins the intended behaviour as a strict `xfail`, so the day the rule changes, the suite says so.
 
 **Workarounds:**
 
@@ -158,37 +126,47 @@ To get more, add a dimension that draws finer distinctions — see
 [Behaviour dimensions](02-behaviour-dimensions.md). Distinguish this from the *zero* plans case
 above, which is a bug rather than a fact about your problem.
 
-## Timeouts and memory limits do nothing
+## TimeoutError from plan()
 
-`ForbiddenBehaviorLTLPlanner` sets `solver_timeout = 1800` and `solver_memorylimit = 16`, and passes
-them to `BehaviorSpaceLTL.check(assumptions, num_behaviours, timeout, memorylimit)` — which
-**accepts both parameters and never uses them**. Nothing in the search consults a clock or a memory
-budget.
+`solver_timeout` (default 1800s) is the wall-clock budget for one `plan()` call, and the search
+raises `TimeoutError` once it passes. Plans found before the deadline remain on `planner.plan_set`:
 
-A hard problem will therefore run until the process is killed from outside. Enforce limits yourself:
-SLURM (`--time`, `--mem`, as the paper harness does), `ulimit`, or a `signal.alarm` around `plan()`.
+```python
+planner = ForbiddenBehaviorLTLPlanner(env, dimensions)
+planner.solver_timeout = 60      # seconds, or None to disable
+try:
+    plans = planner.plan(10)
+except TimeoutError:
+    plans = planner.plan_set     # whatever was found in time
+```
+
+In earlier versions this parameter was accepted and silently ignored, so tasks ran until something
+outside killed them.
+
+**Memory is still not bounded in-process** — there is no `solver_memorylimit` any more, because it
+never did anything. Cap memory from outside with SLURM (`--mem`, as the paper harness does) or
+`ulimit`.
 
 ## The same task produces different behaviour strings on different runs
 
-Running an identical resources task twice can record formulae that differ only in atom order:
+Fixed for the built-in dimensions, but worth understanding if you write your own.
+
+`ResourcesTreeSearch` used to keep its atom names in a `set` and iterate it to build the conjunction.
+Python's set order for strings depends on the per-process hash seed, so identical runs recorded
+formulae that differed only in atom order:
 
 ```
 FG(!used_truck0_truck & used_truck1_truck & plan_found_rts)   # PYTHONHASHSEED=0
 FG(used_truck1_truck & !used_truck0_truck & plan_found_rts)   # PYTHONHASHSEED=1
 ```
 
-[`ResourcesTreeSearch`](../behaviour_planning_ltl/bss/features/resources.py) stores its atom names in
-a `set` and iterates it to build the conjunction, and Python's set order for strings depends on the
-per-process hash seed.
+Counts within a single run were still correct — set order is stable for the life of a process — but
+behaviours are recorded and compared as plain **strings**, so results files were not reproducible
+across runs or machines. It now sorts the atom names.
 
-The two formulae are logically equivalent, and **counts within a single run are correct** — the order
-is stable for the lifetime of a process, so behaviours still compare and deduplicate properly. What
-breaks is *across* runs: behaviours are recorded and compared as plain strings, so results files are
-not byte-reproducible and behaviour strings cannot be matched between runs or machines.
-
-Workarounds: set `PYTHONHASHSEED=0` when running experiments you intend to compare, compare parsed
-atom *sets* rather than raw strings, or sort the atoms in `extract_behaviour_ltl`. The same care
-applies to any custom dimension — iterate a sorted list, not a set.
+**In your own dimensions, build formulae from a sorted list, never by iterating a set.** If you are
+comparing behaviours between runs of an older checkout, either set `PYTHONHASHSEED=0` or compare
+parsed atom sets rather than raw strings.
 
 ## Behaviour formulae contain atoms from other dimensions
 
@@ -212,10 +190,9 @@ python run-benchmark.py --taskfile /abs/path/to/task.json
 `outputdir`, `rundir`, and `errordir` from the task JSON are used as given, so relative paths resolve
 against the current working directory. Use absolute paths.
 
-Note also that `run-benchmark.py`'s `__main__` runs each task **twice** — once via a direct
-`solve(args)` (an uncommented debugging line) and once under `cProfile` — so the results file is
-written twice. The `analyser.py` helper `remove_wrong_duplicates` exists to clean up after exactly
-this.
+Each task now runs once, under `cProfile`. Earlier versions also ran `solve(args)` directly first, so
+every task executed and was written twice — which is what `analyser.py`'s `remove_wrong_duplicates`
+helper was there to clean up after.
 
 ## Reporting something else
 

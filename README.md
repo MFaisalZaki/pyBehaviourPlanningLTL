@@ -27,37 +27,35 @@ The result: `k` plans that differ along the dimensions you care about.
 
 Requires **Python 3.12**.
 
-> [!IMPORTANT]
-> Use the recipe below rather than a plain `pip install .`. The `pyproject.toml` declares `pyrosm`,
-> which fails to build on Python 3.12, and Planiverse pins a `scipy` version that will not compile on
-> current toolchains. Neither is needed for PDDLGym-based planning. See
-> [Troubleshooting](docs/05-troubleshooting.md) for the full story.
+The planner itself only needs `flloat`, so the core install is just:
 
 ```bash
 python3.12 -m venv venv
 source venv/bin/activate
+pip install .
+```
 
-# Runtime dependencies actually used by the library.
-pip install tqdm flloat numpy pddlgym pylogics
+That is enough to plan over [your own simulators](docs/03-custom-simulators.md). To use the ~80
+PDDLGym domains as well:
 
-# Simulator wrappers. --no-deps skips the heavy optional stack (jax, pyboy, nasim...).
+```bash
+pip install '.[pddlgym]'
+# Simulator wrappers. --no-deps is required: Planiverse's optional stack (jax, pyboy, nasim...)
+# pins a scipy that will not build on Python 3.12.
 pip install --no-deps "git+https://github.com/MFaisalZaki/Planiverse.git"
-
-# This package.
-pip install --no-deps .
 ```
 
 Verify:
 
 ```bash
-python examples/quickstart.py
+python examples/custom_simulator.py   # core only
+python examples/quickstart.py         # needs the PDDLGym extra
 ```
 
-This installs everything needed for the ~80 PDDLGym domains and for your own simulators. The
-non-PDDL Planiverse environments (`nasim`, `pandemic`, `mfgrl`, `puzznic`, `urban_planning`) need
-Planiverse's full dependency stack — install it without `--no-deps`, which currently requires an
-older Python. The `paper_experiments/init-benchmark*.sh` scripts target a SLURM cluster and are
-documented in [Reproducing the paper experiments](docs/04-paper-experiments.md).
+The non-PDDL Planiverse environments (`nasim`, `pandemic`, `mfgrl`, `puzznic`, `urban_planning`) need
+Planiverse's full dependency stack, which currently requires an older Python. The
+`paper_experiments/init-benchmark*.sh` scripts target a SLURM cluster and are documented in
+[Reproducing the paper experiments](docs/04-paper-experiments.md).
 
 ## Quickstart
 
@@ -92,7 +90,16 @@ cleanpan(...) -> putegginpan(...) -> putflourinpan(...) -> mix(...) -> putpanino
 ```
 
 `plan(k)` returns **at most** `k` plans. Fewer means the problem has fewer reachable behaviours than
-requested — that is a normal result, not an error.
+requested — that is a normal result, not an error. An unsolvable problem returns an empty set.
+
+Each `plan(k)` call gets a wall-clock budget of `solver_timeout` seconds (default 1800) and raises
+`TimeoutError` when it runs out; plans found before that are still on `planner.plan_set`. Set it to
+`None` to disable:
+
+```python
+planner = ForbiddenBehaviorLTLPlanner(env, dimensions)
+planner.solver_timeout = 60   # or None for no limit
+```
 
 ## Tutorials
 
@@ -144,25 +151,20 @@ examples/                         Runnable tutorial scripts
 
 ## Known limitations
 
-These are properties of the current code, not of your setup. Details and workarounds in
-[Troubleshooting](docs/05-troubleshooting.md).
+**The IW novelty rule is inverted.**
+[`iw_planner.py`](behaviour_planning_ltl/bss/tree_search_planners/iw_planner.py#L77) prunes
+successors adding *fewer* than `i` new literals, so a larger `i` searches *less*, while `search`
+iterates `i` upward expecting to widen. Domains that need to revisit a state — `PDDLEnvGripper-v0` is
+the clearest case — therefore return no plans at all.
 
-- **The IW novelty rule is inverted.** [`iw_planner.py`](behaviour_planning_ltl/bss/tree_search_planners/iw_planner.py#L77)
-  prunes successors adding *fewer* than `i` new literals, so a larger `i` searches *less*. Because
-  `search` iterates `i` upward hoping to widen, domains needing state-revisiting (e.g.
-  `PDDLEnvGripper-v0`) return no plans at all. Carries the author's own `check this with the authors`
-  note.
-- **No plans found leads to a crash, not an empty result.** With an empty plan set the top-k pass
-  parses an empty LTL string, raising `lark.exceptions.UnexpectedToken: Token('$END', '')`.
-- **`timeout` and `memorylimit` are not enforced.** `BehaviorSpaceLTL.check` accepts them and ignores
-  them; `ForbiddenBehaviorLTLPlanner`'s 1800s/16GB attributes have no effect.
-- **Resource behaviour strings are not reproducible across runs.**
-  [`ResourcesTreeSearch`](behaviour_planning_ltl/bss/features/resources.py) builds its formula by
-  iterating a `set` of atom names, so the atom order inside the emitted LTLf string varies with
-  `PYTHONHASHSEED`. Behaviours are compared and recorded as strings, so two runs of the same task can
-  write different formulae. Counts within a single run are unaffected.
-- **The `pybehaviourplanning_domain_models` console script is broken.** It points at
-  `behaviour_planning.*`, a module from a sibling project that this package does not ship.
+This is **left as-is on purpose**: correcting it would change which plans the planner finds and move
+the numbers in the published paper. It is pinned by a strict `xfail` in
+[`tests/test_known_issues.py`](tests/test_known_issues.py) and explained in
+[Troubleshooting](docs/05-troubleshooting.md#cause-the-iw-novelty-rule-is-inverted), which also lists
+the domains that do work.
+
+There is no in-process memory bound: cap memory with SLURM or `ulimit` around the run.
+`solver_timeout` *is* enforced (see below).
 
 ## Citation
 

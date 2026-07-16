@@ -11,13 +11,15 @@ Requires Python 3.12.
 python3.12 -m venv venv
 source venv/bin/activate
 
-pip install tqdm flloat numpy pddlgym pylogics
+# The planner plus the PDDLGym domains used below.
+pip install '.[pddlgym]'
+# Simulator wrappers. --no-deps is required: Planiverse's optional stack pins a scipy that
+# will not build on Python 3.12 ([details](05-troubleshooting.md#installation)).
 pip install --no-deps "git+https://github.com/MFaisalZaki/Planiverse.git"
-pip install --no-deps .
 ```
 
-Do not use a plain `pip install .` — `pyrosm` (declared but never imported) fails to build on Python
-3.12. [Troubleshooting](05-troubleshooting.md#installation) explains why and what `--no-deps` skips.
+For your own simulators, `pip install .` alone is enough — the planner's only third-party dependency
+is `flloat`.
 
 Check it worked:
 
@@ -152,10 +154,10 @@ import pddlgym
 names = [e for e in pddlgym.gym.envs.registry.keys() if "PDDL" in e and "Test" not in e]
 ```
 
-Not all of them will produce plans. Domains that require revisiting states — `PDDLEnvGripper-v0` is
-the clearest case — return **zero** plans because of the IW novelty rule, and then crash with an LTLf
-parse error. This is a known bug, not a mistake on your part; see
-[Troubleshooting](05-troubleshooting.md#no-plans-found-or-an-empty-formula-crash). Domains verified to
+Not all of them will produce plans. Domains that require revisiting a state — `PDDLEnvGripper-v0` is
+the clearest case — return an **empty** set because of the IW novelty rule. That is a known
+limitation of the search, not a mistake on your part; see
+[Troubleshooting](05-troubleshooting.md#the-planner-returns-no-plans-at-all). Domains verified to
 work include `PDDLEnvBaking-v0`, `PDDLEnvBlocks-v0`, `PDDLEnvMeetpass-v0`, `PDDLEnvDepot-v0`,
 `PDDLEnvMinecraft-v0`, and `PDDLEnvHiking-v0`.
 

@@ -127,14 +127,9 @@ def test_naive_mode_labels_every_plan_false():
     assert {plan.behaviour for plan in plans} == {"false"}
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="ResourcesTreeSearch builds its formula by iterating a set of atom names, so the "
-    "atom order inside the emitted LTLf string varies with PYTHONHASHSEED. Behaviours are "
-    "compared and recorded as strings, so results are not reproducible across runs "
-    "(counts within a single run are unaffected).",
-)
 def test_resource_behaviour_is_reproducible_across_processes():
+    """Regression: the atom names used to live in a set, so their order inside the emitted
+    LTLf string changed with the hash seed and behaviours differed between runs."""
     script = textwrap.dedent(
         """
         import warnings; warnings.filterwarnings("ignore")
@@ -172,8 +167,8 @@ def test_resource_behaviour_is_reproducible_across_processes():
 @pytest.mark.xfail(
     strict=True,
     reason="Gripper needs the robot to re-enter a visited room, which adds no new literal "
-    "and is pruned by the inverted IW novelty rule; the search returns nothing and the "
-    "empty plan set then crashes the LTLf parser.",
+    "and is pruned by the IW novelty rule, so the search returns nothing. Left as-is "
+    "deliberately: changing the rule would move the published results.",
 )
 def test_gripper_is_solvable():
     env = build_env("PDDLEnvGripper-v0")
