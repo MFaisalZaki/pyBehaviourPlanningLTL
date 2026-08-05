@@ -37,8 +37,10 @@ def test_revisit_problem_is_genuinely_solvable():
     "(iw_planner.py), which prunes successors adding fewer than i new literals, "
     "so a step back to an already-seen state is never allowed and a larger i "
     "searches less rather than more. The planner reports no plans. Same root "
-    "cause as PDDLEnvGripper-v0. Fixed behind SearchConfig(novelty_rule="
-    "'standard') and by SearchConfig(search='bfws') — see the tests below.",
+    "cause as PDDLEnvGripper-v0 (whose four-ball conjunctive goal additionally "
+    "exceeds any practical width, so it needs search='bfws'). This case is "
+    "fixed behind SearchConfig(novelty_rule='standard') and by "
+    "SearchConfig(search='bfws') — see the tests below.",
 )
 def test_finds_a_plan_that_must_revisit_a_state():
     env = RevisitEnv()

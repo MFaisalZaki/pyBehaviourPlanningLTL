@@ -50,7 +50,9 @@ class SearchConfig:
     #                in any state generated so far this search; larger i admits more
     novelty_rule: str = "legacy"
     # The standard rule enumerates literal i-tuples, so width iteration is capped.
-    # IW(2) is where the classical benchmark domains (gripper included) resolve.
+    # Width 2 resolves the revisit obstacle (a step back adds a new literal pair);
+    # conjunctive goals can exceed any practical width — 'bfws' carries the same
+    # corrected test as a sort key instead of a filter for those.
     standard_max_width: int = 2
 
     # §2 value machinery: prune a node when the over-approximated reachable

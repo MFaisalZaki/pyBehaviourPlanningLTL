@@ -180,14 +180,30 @@ def test_gripper_is_solvable():
     assert len(plans) == 1
 
 
-def test_gripper_returns_plans_under_the_standard_novelty_rule():
-    """The acceptance case for the corrected rule: the revisit that kills the
-    default search is admitted at width 2 (a new literal *pair*)."""
+def test_gripper_exceeds_any_practical_width_even_under_the_corrected_rule():
+    """The corrected rule fixes the *revisit* obstacle (monotone widening, pinned
+    in test_known_issues.py), but this instance's goal is a four-ball conjunction
+    — AND[at(ball1..4, roomb)] — whose width exceeds the practical cap. Plain IW
+    honestly returns nothing here at width <= 2; that is the textbook motivation
+    for BFWS, which treats novelty as an ordering and does solve it (below)."""
     from behaviour_planning_ltl.bss.search_config import SearchConfig
 
     env = build_env("PDDLEnvGripper-v0")
     planner = ForbiddenBehaviorLTLPlanner(env, [CostBoundTreeSearch({"env": env})],
                                           config=SearchConfig(novelty_rule="standard"))
+
+    assert planner.plan(1) == set()
+
+
+def test_gripper_returns_plans_under_bfws():
+    """The acceptance case: gripper solved under the corrected novelty test —
+    carried by BFWS as its sort key, where an exhausted novelty budget demotes a
+    state instead of discarding it."""
+    from behaviour_planning_ltl.bss.search_config import SearchConfig
+
+    env = build_env("PDDLEnvGripper-v0")
+    planner = ForbiddenBehaviorLTLPlanner(env, [CostBoundTreeSearch({"env": env})],
+                                          config=SearchConfig(search="bfws"))
 
     plans = planner.plan(1)
 
@@ -195,16 +211,6 @@ def test_gripper_returns_plans_under_the_standard_novelty_rule():
     plan = next(iter(plans))
     final_state = env.simulate(plan.actions)[-1]
     assert env.is_goal(final_state), "the returned plan must actually reach the goal"
-
-
-def test_gripper_returns_plans_under_bfws():
-    from behaviour_planning_ltl.bss.search_config import SearchConfig
-
-    env = build_env("PDDLEnvGripper-v0")
-    planner = ForbiddenBehaviorLTLPlanner(env, [CostBoundTreeSearch({"env": env})],
-                                          config=SearchConfig(search="bfws"))
-
-    assert len(planner.plan(1)) == 1
 
 
 def test_baking_dfa_monitor_reproduces_the_default_behaviours():

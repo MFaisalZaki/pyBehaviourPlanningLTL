@@ -147,11 +147,17 @@ The published rule ([troubleshooting](05-troubleshooting.md#cause-the-iw-novelty
 prunes successors adding *fewer* than `i` new literals along the path, so larger `i` searches
 **less** while `search()` iterates `i` upward expecting to widen. The standard rule admits a state
 iff it contains a literal tuple of size ≤ `i` unseen in any state generated so far this search:
-width 1 admits new atoms, width 2 additionally admits new pairs — monotone in `i`.
-Gripper-shaped problems (a revisit adds no new literal but does add a new *pair*) resolve at
-width 2. Width iteration is capped at `standard_max_width` (default 2: tuple enumeration beyond
-pairs is combinatorial) and re-runs on every outer iteration instead of being cached — forbidding
+width 1 admits new atoms, width 2 additionally admits new pairs — monotone in `i`. The *revisit*
+obstacle (a step back adds no new literal but does add a new literal pair) resolves at width 2.
+Width iteration is capped at `standard_max_width` (default 2: tuple enumeration beyond pairs is
+combinatorial) and re-runs on every outer iteration instead of being cached — forbidding
 behaviours narrows the search, so the width a later iteration needs can grow.
+
+Know the limit of the corrected filter: a **conjunctive goal** can exceed any practical width.
+`PDDLEnvGripper-v0`'s first instance asks for four balls in the destination room, and plain IW —
+corrected rule or not — finds nothing at width ≤ 2 (the integration suite pins this). That is the
+textbook motivation for BFWS below, which carries the same corrected test as a *sort key* instead
+of a filter and does return plans there.
 
 The default stays `'legacy'` so the published numbers stand; `tests/test_known_issues.py` pins
 both the default failure and the flagged fix.

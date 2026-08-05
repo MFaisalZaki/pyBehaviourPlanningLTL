@@ -91,10 +91,12 @@ strict `xfail`, so the day the default rule changes, the suite says so.
 **Workarounds:**
 
 - **Opt into the corrected rule.** `SearchConfig(novelty_rule='standard')` admits a state iff it
-  contains a literal tuple of size ≤ i unseen so far, which is monotone in `i`; gripper-shaped
-  revisits resolve at width 2. `SearchConfig(search='bfws')` goes further and uses novelty as a
-  preference instead of a filter, so nothing is discarded at all. Both change which plans are found
-  — that is the point — see [Search configuration](06-search-configuration.md).
+  contains a literal tuple of size ≤ i unseen so far, which is monotone in `i`; the revisit
+  obstacle resolves at width 2. Note that Gripper itself needs more: its four-ball conjunctive
+  goal exceeds any practical width, so use `SearchConfig(search='bfws')`, which treats novelty as
+  a preference instead of a filter (nothing is discarded) and does return plans on Gripper. Both
+  change which plans are found — that is the point — see
+  [Search configuration](06-search-configuration.md).
 
 - **Choose a domain that fits the rule.** Verified working: `PDDLEnvBaking-v0`, `PDDLEnvBlocks-v0`,
   `PDDLEnvMeetpass-v0`, `PDDLEnvDepot-v0`, `PDDLEnvHiking-v0`, `PDDLEnvMinecraft-v0`, the
