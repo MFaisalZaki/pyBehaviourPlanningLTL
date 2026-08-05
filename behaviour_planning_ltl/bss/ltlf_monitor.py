@@ -62,13 +62,20 @@ FALSE = LTLfFalse()
 _PARSER = None
 
 
-def parse_ltlf(formula):
-    """Parse a formula string with a shared parser (building one is expensive)."""
+def shared_parser():
+    """One LTLfParser for the whole process. Building one compiles a lark grammar
+    (tens of milliseconds) and the parser holds no per-formula state, so every
+    consumer — monitors, behaviour spaces — can share it."""
     global _PARSER
     if _PARSER is None:
         from flloat.parser.ltlf import LTLfParser
         _PARSER = LTLfParser()
-    return _PARSER(formula)
+    return _PARSER
+
+
+def parse_ltlf(formula):
+    """Parse a formula string with the shared parser."""
+    return shared_parser()(formula)
 
 
 # --- canonical constructors -------------------------------------------------------------

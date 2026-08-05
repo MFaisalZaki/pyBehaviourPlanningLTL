@@ -72,11 +72,17 @@ DFA_VARIANTS = [
 ]
 
 
+@pytest.fixture(scope="module")
+def published_plans():
+    """The trace-mode baseline, once per environment — every variant compares to it."""
+    return {env_cls: run_planner(env_cls, DIMS, None) for env_cls in (GraphEnv, ThreeRouteEnv)}
+
+
 @pytest.mark.parametrize("env_cls", [GraphEnv, ThreeRouteEnv])
 @pytest.mark.parametrize("config", DFA_VARIANTS)
-def test_dfa_monitoring_returns_exactly_the_published_plans(env_cls, config):
+def test_dfa_monitoring_returns_exactly_the_published_plans(env_cls, config, published_plans):
     """Monitor acceptance equals prefix truth, so compiling must not move a single plan."""
-    assert run_planner(env_cls, DIMS, config) == run_planner(env_cls, DIMS, None)
+    assert run_planner(env_cls, DIMS, config) == published_plans[env_cls]
 
 
 def test_dfa_mode_handles_the_naive_baseline(env):

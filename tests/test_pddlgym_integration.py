@@ -168,7 +168,8 @@ def test_resource_behaviour_is_reproducible_across_processes():
     strict=True,
     reason="Gripper needs the robot to re-enter a visited room, which adds no new literal "
     "and is pruned by the IW novelty rule, so the search returns nothing. Left as-is "
-    "deliberately: changing the rule would move the published results.",
+    "deliberately: changing the DEFAULT rule would move the published results. The fixes "
+    "live behind flags — novelty_rule='classic' or search='bfws' — pinned green below.",
 )
 def test_gripper_is_solvable():
     env = build_env("PDDLEnvGripper-v0")
@@ -176,3 +177,46 @@ def test_gripper_is_solvable():
     plans = ForbiddenBehaviorLTLPlanner(env, [CostBoundTreeSearch({"env": env})]).plan(1)
 
     assert len(plans) == 1
+
+
+def test_gripper_returns_plans_under_the_corrected_novelty_rule():
+    """The acceptance case for novelty_rule='classic': the revisit step fails 1-novelty
+    but carries a new atom pair, so the width loop finds the plan once i widens."""
+    from behaviour_planning_ltl.bss.search_configuration import SearchConfiguration
+
+    env = build_env("PDDLEnvGripper-v0")
+    config = SearchConfiguration(novelty_rule="classic")
+
+    plans = ForbiddenBehaviorLTLPlanner(env, [CostBoundTreeSearch({"env": env})], config=config).plan(1)
+
+    assert len(plans) == 1
+    plan = next(iter(plans))
+    assert env.is_goal(env.simulate(plan.actions)[-1]), "the returned plan really reaches the goal"
+
+
+def test_gripper_returns_plans_under_bfws():
+    from behaviour_planning_ltl.bss.search_configuration import SearchConfiguration
+
+    env = build_env("PDDLEnvGripper-v0")
+    config = SearchConfiguration(search="bfws")
+
+    plans = ForbiddenBehaviorLTLPlanner(env, [CostBoundTreeSearch({"env": env})], config=config).plan(1)
+
+    assert len(plans) == 1
+    plan = next(iter(plans))
+    assert env.is_goal(env.simulate(plan.actions)[-1])
+
+
+def test_dfa_mode_reproduces_the_published_baking_behaviours():
+    """Integration-level flag safety: compiled monitors + the S x Q closed list return
+    the same behaviour set as the published planner on a real domain."""
+    from behaviour_planning_ltl.bss.search_configuration import SearchConfiguration
+
+    published_env = build_env("PDDLEnvBaking-v0")
+    published = ForbiddenBehaviorLTLPlanner(published_env, default_dimensions(published_env)).plan(3)
+
+    flagged_env = build_env("PDDLEnvBaking-v0")
+    config = SearchConfiguration(monitor="dfa", closed_list="literals-and-monitor", prune_early=True)
+    flagged = ForbiddenBehaviorLTLPlanner(flagged_env, default_dimensions(flagged_env), config=config).plan(3)
+
+    assert {p.behaviour for p in flagged} == {p.behaviour for p in published}

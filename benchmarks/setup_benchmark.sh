@@ -102,9 +102,10 @@ if [[ "${SKIP_INSTALL}" != "yes" ]]; then
     pip install --quiet --upgrade pip
     echo ">> installing behaviour_planning_ltl (with the pddlgym extra) + ltlbench"
     pip install --quiet -e "${REPO_DIR}[pddlgym]" -e "${SCRIPT_DIR}"
-    # Planiverse's optional stack pins a scipy that will not build on 3.12;
-    # --no-deps keeps the wrappers the PDDLGym environments need (see README).
-    pip install --quiet --no-deps planiverse || \
+    # Planiverse's optional stack pins a scipy that will not build on 3.12; --no-deps
+    # keeps the wrappers the PDDLGym environments need. The git URL is load-bearing:
+    # PyPI's "planiverse" is an unrelated name-squatted package (see the repo README).
+    pip install --quiet --no-deps "git+https://github.com/MFaisalZaki/Planiverse.git" || \
         echo "note: planiverse install failed; PDDLGym tasks need it -- install manually" >&2
 else
     # shellcheck disable=SC1091

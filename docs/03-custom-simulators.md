@@ -138,6 +138,16 @@ Things worth knowing:
   produced.
 - Atom names must be lowercase LTLf identifiers. Encode values into names (`cost_is_5`), and sanitise
   `.` and `-` into `_`.
+- **Guard or stay monotone.** The forbidden-behaviour check evaluates your formula on search
+  *prefixes*. Atoms guarded by `self.plan_found_str` (like the `FG(... & plan_found_*)` shape above)
+  only fire at goal states — always sound. Unguarded atoms are sound only if the formula, once true
+  on a prefix, stays true on every extension (like an ordering's `(!b U a)`). An unguarded formula
+  over atoms that can toggle back gets branches pruned whose completions would have been genuinely
+  new behaviours.
+- Optionally, a dimension can implement the prefix-tracking hooks (`prefix_state_initial`,
+  `prefix_state_advance`, `cell_of`, `reachable_values`) to power the opt-in early pruning, the h_B
+  heuristic and BFWS partitioning — see [Search configuration](06-search-configuration.md). The
+  defaults are sound no-ops, so none of this is required.
 
 ## Planning over it
 
@@ -214,3 +224,5 @@ If the first passes and the second does not, you have hit the novelty rule, not 
 
 - [Reproducing the paper experiments](04-paper-experiments.md) — more dimension examples.
 - [Troubleshooting](05-troubleshooting.md) — when a custom simulator returns nothing.
+- [Search configuration](06-search-configuration.md) — the opt-in search upgrades and the
+  dimension hooks that feed them.

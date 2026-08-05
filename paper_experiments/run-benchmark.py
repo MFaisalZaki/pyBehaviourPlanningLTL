@@ -11,11 +11,16 @@ def create_parser():
     parser.add_argument('--taskfile', type=str, help='task file in json format')
     return parser
 
-def construct_results_file(taskdetails, env, plans):
+def construct_results_file(taskdetails, env, plans, statistics=None):
     resultsfile = {
         'plans': list(map(lambda p: '->'.join(map(str, p.actions)) + f'\n;behaviour: {p.behaviour}', plans)),
         'diversity-scores': {
-            'behaviour-count': len(set(p.behaviour for p in plans))
+            'behaviour-count': len(set(p.behaviour for p in plans)),
+            # Diversity next to its price: what a behaviour cost to find, and how many
+            # plans each budget slice had produced (from the planner's discovery log).
+            'simulator-calls': (statistics or {}).get('simulator-calls'),
+            'simulator-calls-per-behaviour': (statistics or {}).get('simulator-calls-per-behaviour'),
+            'discovery-log': (statistics or {}).get('discovery-log', []),
         },
         'info' : {
             'domain' : taskdetails['envname'],
@@ -159,7 +164,7 @@ def run_fbi_ltl(taskdetails):
     plans   = planner.plan(taskdetails['k'])
     bspace  = BehaviourDiversityCount(env, plans, dims)
     bspace.count()
-    return construct_results_file(taskdetails, env, bspace.planslist)
+    return construct_results_file(taskdetails, env, bspace.planslist, planner.statistics())
 
 
 def solve(args):

@@ -34,6 +34,10 @@ EXTRA_SHAPES = [
     "false",
 ]
 
+# The completion-enumeration tests are quadratic in the trace space; run them over the
+# dimension shapes plus two temporal-operator representatives instead of everything.
+CLASSIFICATION_SHAPES = DIMENSION_SHAPES + ["X(a) & WX(b)", "(a R b)", "false"]
+
 
 def all_traces(atoms, max_len):
     """Every trace up to max_len over every valuation of `atoms`."""
@@ -75,7 +79,7 @@ def run(monitor, trace):
     return state
 
 
-@pytest.mark.parametrize("formula", DIMENSION_SHAPES + EXTRA_SHAPES)
+@pytest.mark.parametrize("formula", CLASSIFICATION_SHAPES)
 def test_trap_states_really_are_hopeless(formula):
     """From a trap, no completion up to length 3 may ever satisfy the formula, and from a
     non-trap some completion must (that is the definition backward reachability computes).
@@ -100,7 +104,7 @@ def test_trap_states_really_are_hopeless(formula):
             assert satisfiable_now_or_later, (formula, prefix)
 
 
-@pytest.mark.parametrize("formula", DIMENSION_SHAPES + EXTRA_SHAPES)
+@pytest.mark.parametrize("formula", CLASSIFICATION_SHAPES)
 def test_universal_states_forbid_every_completion(formula):
     """Universal = the prefix satisfies the formula and so does every extension; the flag
     behind prune_early. It must never fire while an escaping completion exists."""

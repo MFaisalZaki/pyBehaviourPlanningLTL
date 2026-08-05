@@ -2,8 +2,7 @@
 import re
 from collections import defaultdict
 from itertools import chain
-from flloat.parser.ltlf import LTLfParser
-from behaviour_planning_ltl.bss.ltlf_monitor import AssumptionMonitors, CompiledMonitor
+from behaviour_planning_ltl.bss.ltlf_monitor import AssumptionMonitors, CompiledMonitor, shared_parser
 from behaviour_planning_ltl.bss.search_configuration import SearchConfiguration
 from behaviour_planning_ltl.bss.search_context import SearchContext
 from behaviour_planning_ltl.bss.search_statistics import SearchStatistics
@@ -20,7 +19,7 @@ class BehaviorSpaceLTL:
         self.upperbound  = upperbound
         self.solver      = self.__make_solver__(upperbound)
         self.assumptions = defaultdict(list)
-        self.ltl_parser  = LTLfParser()
+        self.ltl_parser  = shared_parser()
         self.__monitor_cache__ = {}
 
     def __make_solver__(self, upperbound):

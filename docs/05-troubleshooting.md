@@ -83,11 +83,24 @@ expansions:
 Gripper needs the robot to return to a room it has already visited, and such a move adds no new
 literal, so every solution path is cut and the planner returns nothing.
 
-This rule is **deliberately left alone**: correcting it would change which plans are found and move
-the numbers in the published paper. [`tests/test_known_issues.py`](../tests/test_known_issues.py)
-pins the intended behaviour as a strict `xfail`, so the day the rule changes, the suite says so.
+The **default** rule is deliberately left alone: correcting it in place would change which plans are
+found and move the numbers in the published paper.
+[`tests/test_known_issues.py`](../tests/test_known_issues.py) pins the default behaviour as a strict
+`xfail`, so the day the default changes, the suite says so. The fixes exist behind flags, both
+pinned green by the same test file:
 
-**Workarounds:**
+```python
+from behaviour_planning_ltl.bss.search_configuration import SearchConfiguration
+
+# The standard IW test: width widens as i grows; Gripper becomes solvable.
+SearchConfiguration(novelty_rule="classic")
+# Or sidestep the filter entirely: BFWS treats novelty as a sort key, never a prune.
+SearchConfiguration(search="bfws")
+```
+
+See [Search configuration](06-search-configuration.md) for both.
+
+**Workarounds (on the default configuration):**
 
 - **Choose a domain that fits the rule.** Verified working: `PDDLEnvBaking-v0`, `PDDLEnvBlocks-v0`,
   `PDDLEnvMeetpass-v0`, `PDDLEnvDepot-v0`, `PDDLEnvHiking-v0`, `PDDLEnvMinecraft-v0`, the

@@ -1,8 +1,16 @@
 # 4. Reproducing the paper experiments
 
 The [`paper_experiments/`](../paper_experiments) directory holds the harness behind
-[Diverse Planning with Simulators via Linear Temporal Logic](https://arxiv.org/abs/2510.17418). The
-pipeline is:
+[Diverse Planning with Simulators via Linear Temporal Logic](https://arxiv.org/abs/2510.17418).
+
+> [!NOTE]
+> For new sweeps — in particular for comparing the flagged search upgrades against the
+> published planner — prefer [`benchmarks/`](../benchmarks/README.md) (**ltlbench**), the
+> aspbench-style harness whose starter planner set is exactly that ablation. This
+> directory remains the harness the paper's numbers came from, unchanged; its result
+> files now also carry the simulator-call statistics reported by newer runs.
+
+The pipeline is:
 
 ```
 generate-benchmark-slurm-tasks.py  ->  task JSON + SLURM scripts
