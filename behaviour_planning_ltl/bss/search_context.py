@@ -9,6 +9,7 @@ implementations of one contract.
 
 import re
 
+from behaviour_planning_ltl.bss.heuristics import make_heuristic
 from behaviour_planning_ltl.bss.ltlf_monitor import parse_ltlf
 
 _PLAN_CONJUNCTION = re.compile(r"^\(?\s*[a-z0-9_]+(?:\s*&\s*[a-z0-9_]+)*\s*\)?$")
@@ -35,6 +36,9 @@ class SearchContext:
         self.dimensions = list(dimensions)
         self.forbidden_values = [tuple(v) for v in forbidden_values]
         self.horizon = horizon
+        self.heuristic = make_heuristic(
+            config.heuristic, self.dimensions, self.forbidden_values, horizon
+        )
 
     # -- behaviour pruning ---------------------------------------------------------
 
@@ -125,6 +129,13 @@ class SearchContext:
             d.prefix_state_advance(state, obs)
             for d, state in zip(self.dimensions, states)
         )
+
+    def heuristic_value(self, dimension_states):
+        """h_B for a node, 0.0 when no heuristic is configured or nothing is forbidden
+        yet — the brief's 'flat at k=1' is by design, not an accident."""
+        if self.heuristic is None:
+            return 0.0
+        return self.heuristic.value(dimension_states)
 
     def cell_of(self, dimension_states):
         """The behaviour-space cell a node is committed to so far — the BFWS partition

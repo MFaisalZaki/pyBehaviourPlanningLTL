@@ -9,6 +9,10 @@ import pytest
 
 from behaviour_planning_ltl.bss.features.base import DimensionConstructorTreeSearch
 from behaviour_planning_ltl.bss.features.cost_bound import CostBoundTreeSearch
+from behaviour_planning_ltl.bss.features.goal_predicate_ordering import (
+    GoalPredicatesOrderingTreeSearch,
+    OrderingValues,
+)
 from behaviour_planning_ltl.bss.tree_search_planners.sequential_plan import TreeSearchSequentialPlan
 
 
@@ -180,6 +184,87 @@ class RouteTreeSearch(DimensionConstructorTreeSearch):
         formula = f"FG({' & '.join(atom if last[atom] else f'!{atom}' for atom in mine)})"
         self.var_domain_values.add(formula)
         return formula
+
+
+class GoalOrderDimension(DimensionConstructorTreeSearch):
+    """GoalPredicatesOrderingTreeSearch's semantics without the PDDLGym internals:
+    per-step truth of each goal predicate (not latched), behaviour = the chain of
+    (!later U earlier) over first-seen order. The formatting, parsing and reachable-
+    values machinery is borrowed from the real class so tests exercise real code."""
+
+    def __init__(self, additional_information, goals=("ga", "gb")):
+        super().__init__("GoalOrderDimension", additional_information)
+        self.goals = tuple(goals)
+        self.goal_predicates = [(None, f"seen_{g}") for g in self.goals]
+
+    def extract_ltl(self, t, action_trace, states_trace):
+        atoms = {f"seen_{g}": g in states_trace.literals for g in self.goals}
+        atoms[self.plan_found_str] = self.env.is_goal(states_trace)
+        return atoms
+
+    def extract_behaviour_ltl(self, action_trace, ltl_trace):
+        first_seen = []
+        for _, gname in self.goal_predicates:
+            trace = [entry[gname] for entry in ltl_trace]
+            if True in trace:
+                first_seen.append((gname, trace.index(True)))
+        first_seen.sort(key=lambda pair: pair[1])
+        formula = self.value_string([gname for gname, _ in first_seen])
+        self.var_domain_values.add(formula)
+        return formula
+
+    # The real dimension's formatting, parsing and prefix machinery, verbatim.
+    value_string = GoalPredicatesOrderingTreeSearch.value_string
+    value_ordering = GoalPredicatesOrderingTreeSearch.value_ordering
+    prefix_state_initial = GoalPredicatesOrderingTreeSearch.prefix_state_initial
+    prefix_state_advance = GoalPredicatesOrderingTreeSearch.prefix_state_advance
+    cell_of = GoalPredicatesOrderingTreeSearch.cell_of
+
+    def reachable_values(self, prefix_state, horizon=None):
+        return OrderingValues(self, prefix_state)
+
+
+class GoalSetState:
+    def __init__(self, achieved):
+        self.achieved = frozenset(achieved)
+        self.literals = frozenset(achieved)
+
+    def __repr__(self):
+        return f"GoalSetState({sorted(self.achieved)})"
+
+
+class ThreeGoalsEnv:
+    """Three goals achievable in any order: 3! = 6 behaviours under GoalOrderDimension.
+
+    Small enough to enumerate, rich enough that once two orderings sharing a committed
+    first goal are forbidden, R(n) ⊆ F fires at depth 1 — well before the goal, and
+    strictly earlier than the forbidden formulas' monitors can accept."""
+
+    GOALS = ("ga", "gb", "gc")
+
+    def reset(self):
+        return GoalSetState(frozenset()), {}
+
+    def successors(self, state):
+        return [
+            (Move(g), GoalSetState(state.achieved | {g}))
+            for g in self.GOALS
+            if g not in state.achieved
+        ]
+
+    def is_goal(self, state):
+        return set(self.GOALS) <= state.achieved
+
+    def is_terminal(self, state):
+        return False
+
+    def simulate(self, actions):
+        state, _ = self.reset()
+        trace = [state]
+        for action in actions:
+            state = GoalSetState(state.achieved | {action.destination})
+            trace.append(state)
+        return trace
 
 
 def bfs_reaches_goal(env):

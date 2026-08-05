@@ -9,12 +9,18 @@ on (literals, q) recovers it.
 
 import pytest
 
-from behaviour_planning_ltl.bss.features.base import DimensionConstructorTreeSearch
 from behaviour_planning_ltl.bss.features.cost_bound import CostBoundTreeSearch
 from behaviour_planning_ltl.bss.search_configuration import SearchConfiguration
 from behaviour_planning_ltl.fbi.planner import ForbiddenBehaviorLTLPlanner
 
-from conftest import GraphEnv, RouteTreeSearch, ThreeRouteEnv, route_of
+from conftest import (
+    GoalOrderDimension,
+    GraphEnv,
+    RouteTreeSearch,
+    ThreeGoalsEnv,
+    ThreeRouteEnv,
+    route_of,
+)
 
 
 # --- configuration surface ------------------------------------------------------------
@@ -158,37 +164,6 @@ class KeyDropEnv:
         return trace
 
 
-class GoalOrderDimension(DimensionConstructorTreeSearch):
-    """GoalPredicatesOrderingTreeSearch's semantics without the PDDLGym internals:
-    per-step truth of each goal predicate (not latched), behaviour = the chain of
-    (!later U earlier) over first-seen order."""
-
-    GOALS = ("ga", "gb")
-
-    def __init__(self, additional_information):
-        super().__init__("GoalOrderDimension", additional_information)
-
-    def extract_ltl(self, t, action_trace, states_trace):
-        atoms = {f"seen_{g}": g in states_trace.literals for g in self.GOALS}
-        atoms[self.plan_found_str] = self.env.is_goal(states_trace)
-        return atoms
-
-    def extract_behaviour_ltl(self, action_trace, ltl_trace):
-        first_seen = []
-        for g in self.GOALS:
-            trace = [entry[f"seen_{g}"] for entry in ltl_trace]
-            if True in trace:
-                first_seen.append((f"seen_{g}", trace.index(True)))
-        first_seen.sort(key=lambda pair: pair[1])
-        parts = [
-            f"(!{later} U {earlier})"
-            for (earlier, _), (later, _) in zip(first_seen, first_seen[1:])
-        ]
-        formula = " & ".join(parts) if parts else "true"
-        self.var_domain_values.add(formula)
-        return formula
-
-
 def keydrop_behaviours(config):
     env = KeyDropEnv()
     planner = ForbiddenBehaviorLTLPlanner(env, [GoalOrderDimension({"env": env})], config=config)
@@ -215,6 +190,43 @@ def test_literals_and_monitor_closed_list_recovers_the_dropped_behaviour():
         "(!seen_gb U seen_ga)",
         "(!seen_ga U seen_gb)",
     }
+
+
+# --- the early prune, end to end ---------------------------------------------------------
+
+
+def three_goals_planner(config):
+    env = ThreeGoalsEnv()
+    dims = [GoalOrderDimension({"env": env}, goals=ThreeGoalsEnv.GOALS)]
+    return ForbiddenBehaviorLTLPlanner(env, dims, config=config)
+
+
+def test_early_prune_cuts_committed_prefixes_before_the_goal():
+    """Six orderings exist. Once (a,b,c) and (a,c,b) are forbidden, any node that
+    commits to 'a first' has R(n) ⊆ F and dies at depth 1 — the forbidden formulas'
+    monitors cannot accept there yet (their second Until conjunct is still open)."""
+    baseline = three_goals_planner(None)
+    base_plans = baseline.plan(6)
+    assert baseline.behaviour_space.statistics.pruned_early == 0
+
+    early = three_goals_planner(SearchConfiguration(monitor="dfa", prune_early=True))
+    early_plans = early.plan(6)
+
+    assert {p.behaviour for p in early_plans} == {p.behaviour for p in base_plans}
+    assert len({p.behaviour for p in early_plans}) == 6, "nothing a sound cut may lose"
+    assert early.behaviour_space.statistics.pruned_early > 0, "and it did fire early"
+
+
+def test_early_prune_saves_simulator_calls():
+    baseline = three_goals_planner(None)
+    baseline.plan(6)
+    early = three_goals_planner(SearchConfiguration(monitor="dfa", prune_early=True))
+    early.plan(6)
+
+    assert (
+        early.behaviour_space.statistics.simulator_calls
+        < baseline.behaviour_space.statistics.simulator_calls
+    )
 
 
 # --- statistics ------------------------------------------------------------------------
