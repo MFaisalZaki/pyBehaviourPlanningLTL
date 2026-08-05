@@ -1,0 +1,6 @@
+{
+    "planner-tag": "fbi-ltl-naive",
+    "search-config": {},
+    "k": 5,
+    "dimensions": "naive"
+}

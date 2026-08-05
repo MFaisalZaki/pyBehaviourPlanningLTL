@@ -186,3 +186,15 @@ The reader previously expected a different schema and naming scheme (it looked f
 so every fresh results file was silently skipped and the run produced nothing. It now reads the
 schema `run-benchmark.py` actually writes, taking the task identity from the file's `info` block
 rather than from its name.
+
+## ltlbench: sweeping the search configurations
+
+The pipeline above reproduces the paper's runs. To *compare* search
+configurations — the compiled-monitor mode, the corrected novelty rule, BFWS,
+the early prune (see [Search configurations](06-search-configurations.md)) —
+use [`benchmarks/`](../benchmarks) instead: an aspbench-style harness
+(experiment directory, one slurm job per (configuration, task) pair, a
+coverage + behaviour-diversity report) whose default experiment benchmarks
+those configurations against the published defaults on the same domains.
+`paper_experiments/` stays as the paper ran it; ltlbench is where new
+configurations get measured.

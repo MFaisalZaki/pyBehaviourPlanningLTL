@@ -1,0 +1,9 @@
+{
+    "planner-tag": "fbi-ltl-dfa",
+    "search-config": {
+        "monitor": "dfa",
+        "novelty_rule": "standard"
+    },
+    "k": 5,
+    "dimensions": "default"
+}

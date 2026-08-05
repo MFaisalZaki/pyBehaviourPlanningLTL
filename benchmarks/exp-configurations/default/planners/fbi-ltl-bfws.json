@@ -1,0 +1,10 @@
+{
+    "planner-tag": "fbi-ltl-bfws",
+    "search-config": {
+        "search": "bfws",
+        "monitor": "dfa",
+        "early_prune": true
+    },
+    "k": 5,
+    "dimensions": "default"
+}

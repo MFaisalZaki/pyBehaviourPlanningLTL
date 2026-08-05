@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ltlbench"
+version = "0.1.0"
+description = "Benchmark harness for pyBehaviourPlanningLTL (FBI_LTL over simulators)"
+readme = "README.md"
+license = {text = "MIT"}
+authors = [
+    {name = "Mustafa Faisal Zaki", email = "mustafa.faisal.eng@gmail.com"}
+]
+requires-python = ">=3.12"
+
+# Deliberately dependency-free. `generate` and `analyze` run on stdlib alone so
+# commands can be produced anywhere; `solve` needs `behaviour_planning_ltl`
+# (and, for the non-toy suites, pddlgym + planiverse), which is installed from
+# the repository root next to this one -- pinning it here would mean
+# duplicating that editable install.
+dependencies = []
+
+[project.scripts]
+ltlbench = "ltlbench.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["ltlbench*"]

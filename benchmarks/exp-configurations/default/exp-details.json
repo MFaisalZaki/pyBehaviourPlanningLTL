@@ -1,0 +1,26 @@
+{
+    "name": "default",
+    "cfgs": {
+        "timelimit": "00:30:00",
+        "memorylimit": "8GB",
+        "slurm-time-headroom": "00:05:00",
+        "slurm-memory-headroom": "1GB",
+        "slurm": {
+            "cpus-per-task": 1,
+            "partition": null,
+            "account": null,
+            "qos": null,
+            "max-parallel-jobs": 50,
+            "extra-directives": []
+        }
+    },
+    "tasks": {
+        "suites": [
+            "toy",
+            "pddlgym"
+        ],
+        "max-instances-per-domain": 0,
+        "include-domains": [],
+        "exclude-domains": []
+    }
+}
