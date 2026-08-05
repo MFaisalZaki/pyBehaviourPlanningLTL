@@ -58,16 +58,15 @@ cause is almost always one of the next two.
 
 ### Cause: the IW novelty rule is inverted
 
-[`iw_planner.py:77`](../behaviour_planning_ltl/bss/tree_search_planners/iw_planner.py#L77) — carrying
-the author's own `I need to check this with the authors` note:
+[`__novel__` in iw_planner.py](../behaviour_planning_ltl/bss/tree_search_planners/iw_planner.py#L143),
+the legacy branch:
 
 ```python
-if len(frozenset(successor_state.literals) - literals_history) < i:
-    continue   # prune
+return len(frozenset(successor_literals) - literals_history) >= i   # keep
 ```
 
 A successor is pruned unless it contributes at least `i` literals not seen anywhere along the path.
-So **larger `i` prunes more**, while [`search`](../behaviour_planning_ltl/bss/tree_search_planners/iw_planner.py#L28-L37)
+So **larger `i` prunes more**, while [`search`](../behaviour_planning_ltl/bss/tree_search_planners/iw_planner.py#L26)
 iterates `i = 1, 2, 3, ...` expecting each round to *widen* the search. In standard Iterated Width the
 relation is the opposite: increasing width admits more states. Here, if `i=1` finds nothing, no larger
 `i` ever will — the loop just prunes harder until the `upperbound` of 1000 is exhausted.
@@ -83,15 +82,29 @@ expansions:
 Gripper needs the robot to return to a room it has already visited, and such a move adds no new
 literal, so every solution path is cut and the planner returns nothing.
 
-This rule is **deliberately left alone**: correcting it would change which plans are found and move
-the numbers in the published paper. [`tests/test_known_issues.py`](../tests/test_known_issues.py)
-pins the intended behaviour as a strict `xfail`, so the day the rule changes, the suite says so.
+This rule is **deliberately left as the default**: correcting it changes which plans are found and
+moves the numbers in the published paper. The corrected test now exists behind a flag —
+
+```python
+from behaviour_planning_ltl.bss.search_config import SearchConfig
+ForbiddenBehaviorLTLPlanner(env, dims, config=SearchConfig(novelty_rule='standard'))
+```
+
+— under which a state is novel at width `i` iff it contains an `i`-tuple of literals unseen so far,
+the deepening loop becomes 1, 2, then one unfiltered (complete) BFS round, and Gripper returns plans
+(the revisit move carries an unseen *pair* of literals at width 2). See
+[Search configurations](06-search-configurations.md). The **default remains the legacy rule**, and
+[`tests/test_known_issues.py`](../tests/test_known_issues.py) pins that default as a strict `xfail`,
+so the day the default changes, the suite says so.
 
 **Workarounds:**
 
+- **Opt into the corrected rule** with `SearchConfig(novelty_rule='standard')`, accepting that the
+  plans found may differ from the published runs.
 - **Choose a domain that fits the rule.** Verified working: `PDDLEnvBaking-v0`, `PDDLEnvBlocks-v0`,
   `PDDLEnvMeetpass-v0`, `PDDLEnvDepot-v0`, `PDDLEnvHiking-v0`, `PDDLEnvMinecraft-v0`, the
-  `PDDLEnvNavigation*` family. Domains needing state-revisiting (Gripper) do not work.
+  `PDDLEnvNavigation*` family. Domains needing state-revisiting (Gripper) do not work under the
+  default rule.
 - **Design monotone literals** in your own simulator, so progress always adds a *new* atom — the
   `visited_*` pattern in [Custom simulators](03-custom-simulators.md). This is the single most common
   reason a custom environment returns nothing.

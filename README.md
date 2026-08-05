@@ -110,6 +110,7 @@ planner.solver_timeout = 60   # or None for no limit
 | 3 | [Custom simulators & dimensions](docs/03-custom-simulators.md) | Plan over your own environment; write a dimension |
 | 4 | [Reproducing the paper experiments](docs/04-paper-experiments.md) | Task files, the runner, SLURM, the analyser |
 | 5 | [Troubleshooting & known issues](docs/05-troubleshooting.md) | Install failures, empty results, the IW novelty rule |
+| 6 | [Search configurations](docs/06-search-configurations.md) | Opt-in flags: compiled DFA monitors, the R(n) ⊆ F prune, h_B, BFWS, the corrected novelty rule |
 
 Runnable versions of the tutorial code live in [`examples/`](examples/).
 
@@ -118,7 +119,7 @@ Runnable versions of the tutorial code live in [`examples/`](examples/).
 ```bash
 pip install pytest
 pytest                       # everything
-pytest -m "not integration"  # core only: no pddlgym/planiverse needed, ~1s
+pytest -m "not integration"  # core only: no pddlgym/planiverse needed, a few seconds
 pytest -m integration        # end-to-end over real PDDLGym domains
 ```
 
@@ -137,8 +138,12 @@ behaviour_planning_ltl/
   fbi/planner.py                  ForbiddenBehaviorLTLPlanner — the forbid-behaviour loop
   bss/behaviour_space.py          BehaviorSpaceLTL — traces -> LTLf, assumption checking
   bss/behaviour_diversity_count.py  BehaviourDiversityCount — the paper's diversity metric
+  bss/search_config.py            SearchConfig — opt-in flags (defaults reproduce the paper)
+  bss/ltlf_progression.py         LTLf progression: compiled behaviour monitors + trap states
+  bss/forbidden_space.py          The forbidden set as values: R(n) ⊆ F prune and h_B
   bss/tree_search_planners/
     iw_planner.py                 IWPlanner — width-based search with behaviour pruning
+    bfws_planner.py               BFWSPlanner — best-first width search (opt-in)
     sequential_plan.py            TreeSearchSequentialPlan — a plan (actions + state trace)
   bss/features/
     base.py                       DimensionConstructorTreeSearch — subclass this
@@ -146,22 +151,25 @@ behaviour_planning_ltl/
     goal_predicate_ordering.py    Behaviour = order goal predicates are achieved
     resources.py                  Behaviour = which resources are used
 paper_experiments/                Benchmark generation, SLURM runner, results analyser
+benchmarks/                       ltlbench — aspbench-style sweep harness (see benchmarks/README.md)
 examples/                         Runnable tutorial scripts
 ```
 
 ## Known limitations
 
-**The IW novelty rule is inverted.**
-[`iw_planner.py`](behaviour_planning_ltl/bss/tree_search_planners/iw_planner.py#L77) prunes
+**The IW novelty rule is inverted — by default.**
+[`iw_planner.py`](behaviour_planning_ltl/bss/tree_search_planners/iw_planner.py) prunes
 successors adding *fewer* than `i` new literals, so a larger `i` searches *less*, while `search`
 iterates `i` upward expecting to widen. Domains that need to revisit a state — `PDDLEnvGripper-v0` is
 the clearest case — therefore return no plans at all.
 
-This is **left as-is on purpose**: correcting it would change which plans the planner finds and move
-the numbers in the published paper. It is pinned by a strict `xfail` in
+The corrected test exists behind `SearchConfig(novelty_rule='standard')` (under which Gripper is
+solved — see [Search configurations](docs/06-search-configurations.md)), but the **default is left
+as-is on purpose**: correcting it changes which plans the planner finds and would move the numbers in
+the published paper. The default is pinned by a strict `xfail` in
 [`tests/test_known_issues.py`](tests/test_known_issues.py) and explained in
 [Troubleshooting](docs/05-troubleshooting.md#cause-the-iw-novelty-rule-is-inverted), which also lists
-the domains that do work.
+the domains that work under it.
 
 There is no in-process memory bound: cap memory with SLURM or `ulimit` around the run.
 `solver_timeout` *is* enforced (see below).

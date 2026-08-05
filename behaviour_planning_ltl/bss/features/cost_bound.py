@@ -1,10 +1,19 @@
 
+import math
+
 from behaviour_planning_ltl.bss.features.base import DimensionConstructorTreeSearch
 
 class CostBoundTreeSearch(DimensionConstructorTreeSearch):
     def __init__(self, additional_infomation:int):
         super().__init__("CostDimensionTreeSearch", additional_infomation)
         self.cost_is_str_prefix = 'cost_is'
+        # Optional horizon: with it, reachable_values can bound the cost
+        # interval [cost(n), max_cost]. Without it the interval is unbounded
+        # above and the dimension reports TOP. Either way cost prunes late by
+        # its nature — the whole tail interval must be forbidden before the
+        # prune can fire, and BFS discovers behaviours in increasing cost
+        # order, so the tail rarely saturates.
+        self.max_cost = self.additional_information.get('max_cost', None)
 
     def extract_ltl(self, t, action_trace, states_trace):
         cost_state_ltl = {}
@@ -26,3 +35,24 @@ class CostBoundTreeSearch(DimensionConstructorTreeSearch):
         self.var_domain_values.add(ret_behaviour_ltl)
         self.logs.append([f'behaviour #{len(self.logs)}: {ret_behaviour_ltl}'])
         return ret_behaviour_ltl
+
+    # --- behaviour-value protocol ---
+
+    def extract_behaviour_value(self, action_trace, ltl_trace):
+        return len(action_trace)
+
+    def reachable_values(self, prefix, limit):
+        # A completion can only get longer, so the reachable costs are the
+        # interval [cost(n), max_cost]. Unbounded above without a horizon.
+        if self.max_cost is None:
+            return None
+        cost = len(prefix['action_trace'])
+        if cost > self.max_cost or self.max_cost - cost + 1 > limit:
+            return None
+        return range(cost, self.max_cost + 1)
+
+    def distance_to_value(self, prefix, value):
+        cost = len(prefix['action_trace'])
+        if not isinstance(value, int) or value < cost:
+            return math.inf
+        return value - cost

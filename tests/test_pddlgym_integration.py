@@ -167,8 +167,9 @@ def test_resource_behaviour_is_reproducible_across_processes():
 @pytest.mark.xfail(
     strict=True,
     reason="Gripper needs the robot to re-enter a visited room, which adds no new literal "
-    "and is pruned by the IW novelty rule, so the search returns nothing. Left as-is "
-    "deliberately: changing the rule would move the published results.",
+    "and is pruned by the DEFAULT (legacy) IW novelty rule, so the search returns nothing. "
+    "The default is left as-is deliberately: changing the rule would move the published "
+    "results. The corrected rule solves it — see test_gripper_is_solvable_with_the_corrected_novelty_rule.",
 )
 def test_gripper_is_solvable():
     env = build_env("PDDLEnvGripper-v0")
@@ -176,3 +177,45 @@ def test_gripper_is_solvable():
     plans = ForbiddenBehaviorLTLPlanner(env, [CostBoundTreeSearch({"env": env})]).plan(1)
 
     assert len(plans) == 1
+
+
+def test_gripper_is_solvable_with_the_corrected_novelty_rule():
+    """The acceptance case for SearchConfig(novelty_rule='standard'): the
+    revisit move gets a width-2 tuple ((at-room, carrying-ball) unseen as a
+    pair), so the deepening loop finds the plan instead of pruning harder."""
+    from behaviour_planning_ltl.bss.search_config import SearchConfig
+
+    env = build_env("PDDLEnvGripper-v0")
+    config = SearchConfig(novelty_rule='standard')
+
+    plans = ForbiddenBehaviorLTLPlanner(env, [CostBoundTreeSearch({"env": env})], config=config).plan(1)
+
+    assert len(plans) == 1
+
+
+def test_dfa_monitoring_matches_formula_evaluation_on_a_real_domain():
+    """Compiled monitors must reproduce the published Baking output exactly —
+    same behaviours, same number of expansions."""
+    from behaviour_planning_ltl.bss.search_config import SearchConfig
+
+    def behaviours_and_expansions(config):
+        env = build_env("PDDLEnvBaking-v0")
+        planner = ForbiddenBehaviorLTLPlanner(env, default_dimensions(env), config=config)
+        plans = planner.plan(3)
+        return sorted(p.behaviour for p in plans), planner.statistics()['expansions']
+
+    default_result = behaviours_and_expansions(None)
+    dfa_result = behaviours_and_expansions(SearchConfig(monitor='dfa'))
+
+    assert dfa_result == default_result
+
+
+def test_bfws_finds_the_baking_behaviours():
+    from behaviour_planning_ltl.bss.search_config import SearchConfig
+
+    env = build_env("PDDLEnvBaking-v0")
+    config = SearchConfig(search='bfws', monitor='dfa')
+    plans = ForbiddenBehaviorLTLPlanner(env, default_dimensions(env), config=config).plan(3)
+
+    assert len({plan.behaviour for plan in plans}) == 2
+    assert sorted(len(plan.actions) for plan in plans) == [5, 6]

@@ -1,11 +1,15 @@
-"""The one bug left standing: the IW novelty rule.
+"""The IW novelty rule, pinned.
 
-Fixing it would change which plans the planner finds and therefore the published results,
-so it is a deliberate open decision rather than an oversight. See
-docs/05-troubleshooting.md#cause-the-iw-novelty-rule-is-inverted.
+The corrected test now exists — `SearchConfig(novelty_rule='standard')` finds
+the revisit plan below (see test_search_configs.py) and makes width increases
+actually widen — but the DEFAULT remains the legacy rule, deliberately:
+changing it would change which plans the planner finds and therefore the
+published results. See docs/05-troubleshooting.md#cause-the-iw-novelty-rule-is-inverted.
 
-The xfail asserts the behaviour the planner *should* have. It is strict, so if the rule is
-ever changed this test turns into a failure and forces the decision to be recorded here.
+The strict xfail therefore pins the *default* configuration's behaviour: the
+planner as shipped still cannot find a plan that must revisit a state. If the
+default ever flips, this test turns into a failure and forces the decision to
+be recorded here.
 """
 
 import pytest
@@ -26,9 +30,12 @@ def test_revisit_problem_is_genuinely_solvable():
 
 @pytest.mark.xfail(
     strict=True,
-    reason="The IW novelty rule (iw_planner.py:77) prunes successors adding fewer than i "
-    "new literals, so a step back to an already-seen state is never allowed and a larger i "
-    "searches less rather than more. The planner reports no plans. Same root cause as "
+    reason="The DEFAULT novelty rule is still the legacy one (iw_planner.py), which prunes "
+    "successors adding fewer than i new literals, so a step back to an already-seen state "
+    "is never allowed and a larger i searches less rather than more. The corrected rule is "
+    "available behind SearchConfig(novelty_rule='standard') — "
+    "test_search_configs.py::test_corrected_novelty_finds_the_revisit_plan proves it finds "
+    "this exact plan — but the default preserves the published results. Same root cause as "
     "PDDLEnvGripper-v0.",
 )
 def test_finds_a_plan_that_must_revisit_a_state():

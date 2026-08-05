@@ -123,6 +123,31 @@ If you get fewer plans than you asked for, the dimensions are too coarse — add
 cases you care about. Each dimension also costs search time, since its atoms are recomputed at every
 step.
 
+## The behaviour-value protocol
+
+Beyond the two required methods, a dimension can implement five **optional**
+ones that expose its behaviour as a *value* (an int cost, a tuple ordering, a
+frozenset of resources) rather than only a formula string. The defaults on
+[`base.py`](../behaviour_planning_ltl/bss/features/base.py) make a dimension
+opaque — TOP / unknown — which keeps every pruning decision and heuristic
+sound while a dimension is being migrated; implement them to unlock the
+opt-in machinery in [Search configurations](06-search-configurations.md).
+
+| Method | Returns | Unlocks |
+|--------|---------|---------|
+| `extract_behaviour_value(action_trace, ltl_trace)` | the value of a complete plan | the forbidden set as value tuples |
+| `reachable_values(prefix, limit)` | ≤ `limit` values any completion of `prefix` can reach, or `None` for TOP | the `early_prune` R(n) ⊆ F check and `h_B` coverage |
+| `distance_to_value(prefix, value)` | estimated steps before the value is reachable (`math.inf`: never) | the attraction heuristic |
+| `cell_of(prefix)` | this dimension's coordinate of the behaviour-cell partition | BFWS novelty partitioning |
+| `unachieved_goal_count(state)` | goal predicates not yet holding | BFWS's #g ordering |
+
+`prefix` is a dict with `action_trace`, `ltl_trace` and `state` (the last
+state); read what you need. Two contracts matter: `reachable_values` must
+**over-approximate** (any superset is sound; tighter prunes earlier), and
+`cell_of` should stay **coarse** (the built-in cost dimension deliberately
+contributes nothing — a per-depth cell would make every node look novel).
+The built-ins are worked examples of all five.
+
 ## The naive baseline
 
 Passing an empty list disables behaviour reasoning entirely:

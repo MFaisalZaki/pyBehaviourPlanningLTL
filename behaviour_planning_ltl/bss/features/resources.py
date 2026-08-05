@@ -1,4 +1,7 @@
+import math
 import re
+from itertools import combinations
+
 from behaviour_planning_ltl.bss.features.base import DimensionConstructorTreeSearch
 
 class ResourcesTreeSearch(DimensionConstructorTreeSearch):
@@ -21,7 +24,7 @@ class ResourcesTreeSearch(DimensionConstructorTreeSearch):
             default_ltl[self.__rename_object__(object)] = True
         default_ltl[self.plan_found_str] = self.env.is_goal(states_trace)
         return default_ltl
-        
+
     def extract_behaviour_ltl(self, action_trace, ltl_trace):
         last_state = self.env.simulate(action_trace)[-1]
         ltl_trace  = self.extract_ltl(None, action_trace, last_state)
@@ -32,3 +35,33 @@ class ResourcesTreeSearch(DimensionConstructorTreeSearch):
         self.var_domain_values.add(ret_behaviour_ltl)
         self.logs.append([f'behaviour #{len(self.logs)}: {ret_behaviour_ltl}'])
         return ret_behaviour_ltl
+
+    # --- behaviour-value protocol ---
+
+    def __used__(self, action_trace):
+        """The used-set depends on the actions alone, so no simulation is
+        needed to read it off a prefix."""
+        touched = set.union(set(), *[set(action.variables) & self.resourceslist for action in action_trace]) if action_trace else set()
+        return frozenset(map(self.__rename_object__, touched))
+
+    def extract_behaviour_value(self, action_trace, ltl_trace):
+        return self.__used__(action_trace)
+
+    def reachable_values(self, prefix, limit):
+        # The used-set is inflationary — actions only ever add to it — so the
+        # values reachable from a prefix are exactly the supersets of the
+        # current used-set within the tracked universe.
+        used = self.__used__(prefix['action_trace'])
+        free = sorted(set(self.resourcesliststr) - used)
+        if 2 ** len(free) > limit:
+            return None
+        return [used | frozenset(extra) for size in range(len(free) + 1) for extra in combinations(free, size)]
+
+    def distance_to_value(self, prefix, value):
+        used = self.__used__(prefix['action_trace'])
+        if not isinstance(value, frozenset) or not used <= value:
+            return math.inf
+        return len(value - used)
+
+    def cell_of(self, prefix):
+        return self.__used__(prefix['action_trace'])
