@@ -1,0 +1,14 @@
+{
+    "planner-tag": "fbi-ltl-dfa",
+    "planner": "fbi-ltl",
+    "k": 5,
+    "dimensions": [
+        "goal-ordering",
+        "cost"
+    ],
+    "search-configuration": {
+        "monitor": "dfa",
+        "closed_list": "literals-and-monitor",
+        "prune_early": true
+    }
+}

@@ -1,0 +1,10 @@
+{
+    "planner-tag": "fbi-ltl",
+    "planner": "fbi-ltl",
+    "k": 5,
+    "dimensions": [
+        "goal-ordering",
+        "cost"
+    ],
+    "search-configuration": {}
+}

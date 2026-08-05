@@ -1,0 +1,15 @@
+{
+    "planner-tag": "fbi-ltl-bfws",
+    "planner": "fbi-ltl",
+    "k": 5,
+    "dimensions": [
+        "goal-ordering",
+        "cost"
+    ],
+    "search-configuration": {
+        "search": "bfws",
+        "closed_list": "literals-and-monitor",
+        "prune_early": true,
+        "heuristic": "hb-attract"
+    }
+}
