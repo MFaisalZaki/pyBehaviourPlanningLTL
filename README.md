@@ -110,6 +110,7 @@ planner.solver_timeout = 60   # or None for no limit
 | 3 | [Custom simulators & dimensions](docs/03-custom-simulators.md) | Plan over your own environment; write a dimension |
 | 4 | [Reproducing the paper experiments](docs/04-paper-experiments.md) | Task files, the runner, SLURM, the analyser |
 | 5 | [Troubleshooting & known issues](docs/05-troubleshooting.md) | Install failures, empty results, the IW novelty rule |
+| 6 | [Search configuration](docs/06-search-configuration.md) | Opt-in flags: DFA monitors, trap/value pruning, the corrected novelty rule, BFWS, h_B |
 
 Runnable versions of the tutorial code live in [`examples/`](examples/).
 
@@ -137,8 +138,12 @@ behaviour_planning_ltl/
   fbi/planner.py                  ForbiddenBehaviorLTLPlanner — the forbid-behaviour loop
   bss/behaviour_space.py          BehaviorSpaceLTL — traces -> LTLf, assumption checking
   bss/behaviour_diversity_count.py  BehaviourDiversityCount — the paper's diversity metric
+  bss/search_config.py            SearchConfig — the opt-in flags (defaults = published planner)
+  bss/ltlf_monitor.py             LTLf progression / DFA compilation, trap states
+  bss/value_space.py              Reachable behaviour values, the h_B heuristic
   bss/tree_search_planners/
     iw_planner.py                 IWPlanner — width-based search with behaviour pruning
+    bfws_planner.py               BFWSPlanner — best-first width search over <w, #g, h_B>
     sequential_plan.py            TreeSearchSequentialPlan — a plan (actions + state trace)
   bss/features/
     base.py                       DimensionConstructorTreeSearch — subclass this
@@ -146,6 +151,7 @@ behaviour_planning_ltl/
     goal_predicate_ordering.py    Behaviour = order goal predicates are achieved
     resources.py                  Behaviour = which resources are used
 paper_experiments/                Benchmark generation, SLURM runner, results analyser
+benchmarks/                       ltlbench — the standalone benchmark harness (see benchmarks/README.md)
 examples/                         Runnable tutorial scripts
 ```
 
@@ -157,11 +163,13 @@ successors adding *fewer* than `i` new literals, so a larger `i` searches *less*
 iterates `i` upward expecting to widen. Domains that need to revisit a state — `PDDLEnvGripper-v0` is
 the clearest case — therefore return no plans at all.
 
-This is **left as-is on purpose**: correcting it would change which plans the planner finds and move
-the numbers in the published paper. It is pinned by a strict `xfail` in
-[`tests/test_known_issues.py`](tests/test_known_issues.py) and explained in
+The **default configuration leaves this as-is on purpose**: correcting it in place would change
+which plans the planner finds and move the numbers in the published paper. It is pinned by a strict
+`xfail` in [`tests/test_known_issues.py`](tests/test_known_issues.py) and explained in
 [Troubleshooting](docs/05-troubleshooting.md#cause-the-iw-novelty-rule-is-inverted), which also lists
-the domains that do work.
+the domains that do work. The corrected rule is available behind
+`SearchConfig(novelty_rule='standard')`, and `SearchConfig(search='bfws')` sidesteps the filter
+entirely — see [Search configuration](docs/06-search-configuration.md).
 
 There is no in-process memory bound: cap memory with SLURM or `ulimit` around the run.
 `solver_timeout` *is* enforced (see below).

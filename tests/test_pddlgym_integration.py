@@ -167,8 +167,10 @@ def test_resource_behaviour_is_reproducible_across_processes():
 @pytest.mark.xfail(
     strict=True,
     reason="Gripper needs the robot to re-enter a visited room, which adds no new literal "
-    "and is pruned by the IW novelty rule, so the search returns nothing. Left as-is "
-    "deliberately: changing the rule would move the published results.",
+    "and is pruned by the default IW novelty rule, so the search returns nothing. The "
+    "default is left as-is deliberately: changing the rule would move the published "
+    "results. The corrected rule lives behind SearchConfig(novelty_rule='standard') "
+    "and BFWS behind SearchConfig(search='bfws') — see the tests below.",
 )
 def test_gripper_is_solvable():
     env = build_env("PDDLEnvGripper-v0")
@@ -176,3 +178,49 @@ def test_gripper_is_solvable():
     plans = ForbiddenBehaviorLTLPlanner(env, [CostBoundTreeSearch({"env": env})]).plan(1)
 
     assert len(plans) == 1
+
+
+def test_gripper_returns_plans_under_the_standard_novelty_rule():
+    """The acceptance case for the corrected rule: the revisit that kills the
+    default search is admitted at width 2 (a new literal *pair*)."""
+    from behaviour_planning_ltl.bss.search_config import SearchConfig
+
+    env = build_env("PDDLEnvGripper-v0")
+    planner = ForbiddenBehaviorLTLPlanner(env, [CostBoundTreeSearch({"env": env})],
+                                          config=SearchConfig(novelty_rule="standard"))
+
+    plans = planner.plan(1)
+
+    assert len(plans) == 1
+    plan = next(iter(plans))
+    final_state = env.simulate(plan.actions)[-1]
+    assert env.is_goal(final_state), "the returned plan must actually reach the goal"
+
+
+def test_gripper_returns_plans_under_bfws():
+    from behaviour_planning_ltl.bss.search_config import SearchConfig
+
+    env = build_env("PDDLEnvGripper-v0")
+    planner = ForbiddenBehaviorLTLPlanner(env, [CostBoundTreeSearch({"env": env})],
+                                          config=SearchConfig(search="bfws"))
+
+    assert len(planner.plan(1)) == 1
+
+
+def test_baking_dfa_monitor_reproduces_the_default_behaviours():
+    """Equivalence on a real domain: the compiled-monitor path must return the
+    same behaviour set as formula re-evaluation."""
+    from behaviour_planning_ltl.bss.search_config import SearchConfig
+
+    default_env = build_env("PDDLEnvBaking-v0")
+    default_plans = ForbiddenBehaviorLTLPlanner(default_env, default_dimensions(default_env)).plan(3)
+
+    dfa_env = build_env("PDDLEnvBaking-v0")
+    dfa_planner = ForbiddenBehaviorLTLPlanner(dfa_env, default_dimensions(dfa_env),
+                                              config=SearchConfig(behaviour_monitor="dfa"))
+    dfa_plans = dfa_planner.plan(3)
+
+    assert {p.behaviour for p in dfa_plans} == {p.behaviour for p in default_plans}
+    metrics = dfa_planner.metrics()
+    assert metrics["behaviours_found"] == 2
+    assert metrics["simulator_calls_per_behaviour"] > 0

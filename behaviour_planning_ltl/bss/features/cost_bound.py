@@ -1,10 +1,33 @@
 
-from behaviour_planning_ltl.bss.features.base import DimensionConstructorTreeSearch
+import re
+
+from behaviour_planning_ltl.bss.features.base import DimensionConstructorTreeSearch, ValueSet
+
+
+class CostInterval(ValueSet):
+    """[lo, hi] (hi None = no horizon): the costs a completion can still end at."""
+
+    def __init__(self, lo, hi=None):
+        self.lo = lo
+        self.hi = hi
+
+    def contains(self, value):
+        return isinstance(value, int) and value >= self.lo and (self.hi is None or value <= self.hi)
+
+    def size(self):
+        return None if self.hi is None else max(0, self.hi - self.lo + 1)
+
 
 class CostBoundTreeSearch(DimensionConstructorTreeSearch):
     def __init__(self, additional_infomation:int):
         super().__init__("CostDimensionTreeSearch", additional_infomation)
         self.cost_is_str_prefix = 'cost_is'
+        # Optional horizon: without one the reachable interval is [cost(n), ∞),
+        # the subset prune can never fire and coverage stays 0 — cost prunes late
+        # by its nature (see docs/06-search-configuration.md). The attraction
+        # heuristic works either way.
+        self.horizon = self.additional_information.get('horizon') \
+            if isinstance(self.additional_information, dict) else None
 
     def extract_ltl(self, t, action_trace, states_trace):
         cost_state_ltl = {}
@@ -26,3 +49,40 @@ class CostBoundTreeSearch(DimensionConstructorTreeSearch):
         self.var_domain_values.add(ret_behaviour_ltl)
         self.logs.append([f'behaviour #{len(self.logs)}: {ret_behaviour_ltl}'])
         return ret_behaviour_ltl
+
+    # -- value hooks --------------------------------------------------------
+    # The behaviour value is the plan cost (its length): monotone along a
+    # prefix, so the reachable set is the interval [cost(n), horizon].
+
+    def supports_values(self):
+        return True
+
+    def initial_value_state(self):
+        return 0
+
+    def advance_value_state(self, value_state, timestep, action, ltl_entry):
+        return value_state + 1
+
+    def reachable_values(self, value_state):
+        return CostInterval(value_state, self.horizon)
+
+    def forbidden_value_from_behaviour(self, behaviour):
+        match = re.search(rf"{self.cost_is_str_prefix}_(\d+)\b", behaviour)
+        return int(match.group(1)) if match else None
+
+    def exact_value(self, value_state):
+        return value_state
+
+    def candidate_targets(self, value_state, limit):
+        # Costs below the current one are gone; each further step adds one.
+        targets = []
+        cost = value_state
+        while len(targets) < limit and (self.horizon is None or cost <= self.horizon):
+            targets.append((cost - value_state, cost))
+            cost += 1
+        return targets
+
+    def partition_component(self, value_state, target_value):
+        # Deliberately out of the partition: cost tracks depth, and one novelty
+        # budget per depth would make nearly every node look novel.
+        return None

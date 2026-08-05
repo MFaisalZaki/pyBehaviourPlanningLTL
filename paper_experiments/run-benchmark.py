@@ -11,7 +11,7 @@ def create_parser():
     parser.add_argument('--taskfile', type=str, help='task file in json format')
     return parser
 
-def construct_results_file(taskdetails, env, plans):
+def construct_results_file(taskdetails, env, plans, planner_metrics=None):
     resultsfile = {
         'plans': list(map(lambda p: '->'.join(map(str, p.actions)) + f'\n;behaviour: {p.behaviour}', plans)),
         'diversity-scores': {
@@ -27,6 +27,16 @@ def construct_results_file(taskdetails, env, plans):
             'q': 1.0
         },
     }
+    if planner_metrics is not None:
+        # Search effort alongside the diversity count: what each behaviour cost in
+        # simulator work, and what a call budget bought in plans.
+        resultsfile['search-effort'] = {
+            'simulator-calls': planner_metrics.get('simulator_calls'),
+            'simulator-calls-per-behaviour': planner_metrics.get('simulator_calls_per_behaviour'),
+            'plans-per-1k-simulator-calls': planner_metrics.get('plans_per_1k_simulator_calls'),
+            'searches': planner_metrics.get('searches'),
+            'wall-time-seconds': planner_metrics.get('wall_time_seconds'),
+        }
     return resultsfile
 
 def get_resources_env(envname, env):
@@ -154,12 +164,16 @@ def get_env_and_dims(envname, index):
 
 def run_fbi_ltl(taskdetails):
     from behaviour_planning_ltl.fbi.planner import ForbiddenBehaviorLTLPlanner
+    from behaviour_planning_ltl.bss.search_config import SearchConfig
     env, dims = get_env_and_dims(taskdetails['envname'], taskdetails['index'])
-    planner = ForbiddenBehaviorLTLPlanner(env, [] if 'naive' in taskdetails['planner'] else dims)
+    # Optional per-task search configuration; absent means the published defaults.
+    config = SearchConfig(**taskdetails.get('search-config', {}))
+    planner = ForbiddenBehaviorLTLPlanner(env, [] if 'naive' in taskdetails['planner'] else dims,
+                                          config=config)
     plans   = planner.plan(taskdetails['k'])
     bspace  = BehaviourDiversityCount(env, plans, dims)
     bspace.count()
-    return construct_results_file(taskdetails, env, bspace.planslist)
+    return construct_results_file(taskdetails, env, bspace.planslist, planner.metrics())
 
 
 def solve(args):

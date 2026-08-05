@@ -136,6 +136,16 @@ forbidden and the planner degenerates into plain top-k. This is the `fbi-ltl-nai
 paper compares against — the point of the comparison is that top-k finds plans with fewer distinct
 behaviours than FBI does for the same `k`.
 
+## Optional value hooks
+
+Beyond the two required extraction methods, a dimension may implement the value hooks on the base
+class (`supports_values`, `initial_value_state`, `advance_value_state`, `reachable_values`,
+`forbidden_value_from_behaviour`, `exact_value`, `candidate_targets`, `partition_component`). They
+let the opt-in search modes prune on "every reachable behaviour value is already forbidden" and
+compute the h_B heuristic. The default `reachable_values` returns TOP — everything reachable — so a
+dimension without the hooks stays sound and simply contributes no value information. The three
+built-ins implement them; see [Search configuration](06-search-configuration.md).
+
 ## Next
 
 - [Custom simulators & dimensions](03-custom-simulators.md) — write your own dimension.
