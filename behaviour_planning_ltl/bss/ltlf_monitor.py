@@ -367,7 +367,8 @@ class AssumptionMonitors:
 
     def __init__(self, behaviours, dfa_atom_cap=12, dfa_transition_budget=200_000):
         self.monitors = [
-            CompiledMonitor(b, dfa_atom_cap=dfa_atom_cap, dfa_transition_budget=dfa_transition_budget)
+            b if isinstance(b, CompiledMonitor)
+            else CompiledMonitor(b, dfa_atom_cap=dfa_atom_cap, dfa_transition_budget=dfa_transition_budget)
             for b in behaviours
         ]
 
