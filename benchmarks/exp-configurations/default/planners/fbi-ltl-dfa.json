@@ -1,0 +1,12 @@
+{
+    "planner-tag": "fbi-ltl-dfa",
+    "planner": "fbi-ltl",
+    "k": 5,
+    "search-config": {"behaviour_monitor": "dfa"},
+    "comment": [
+        "Compiled behaviour monitors (docs/06-search-configuration.md).",
+        "Output-equivalent to fbi-ltl by construction; benchmarking it measures",
+        "the per-node monitoring speedup, so compare its runtime column, not",
+        "its diversity column."
+    ]
+}

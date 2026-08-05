@@ -1,0 +1,10 @@
+{
+    "planner-tag": "fbi-ltl-naive",
+    "planner": "fbi-ltl-naive",
+    "k": 5,
+    "comment": [
+        "Top-k baseline: no behaviour dimensions, so nothing is ever forbidden",
+        "and every plan is labelled 'false'. The diversity comparison in the",
+        "paper is against this."
+    ]
+}

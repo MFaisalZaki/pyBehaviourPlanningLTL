@@ -1,0 +1,18 @@
+{
+    "planner-tag": "fbi-ltl-bfws",
+    "planner": "fbi-ltl",
+    "k": 5,
+    "search-config": {
+        "search": "bfws",
+        "behaviour_monitor": "dfa",
+        "heuristic": "attract",
+        "fill_cells_per_search": true
+    },
+    "comment": [
+        "Best-first width search over <w_(#g,cell), #g, h_B> with the",
+        "attraction heuristic and cell filling. Judge it by plans per",
+        "simulator-call budget alongside the diversity count: over-weighting",
+        "h_B can trade plans for behaviourally-novel dead ends",
+        "(docs/06-search-configuration.md)."
+    ]
+}

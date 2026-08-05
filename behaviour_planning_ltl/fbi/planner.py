@@ -49,18 +49,21 @@ class ForbiddenBehaviorLTLPlanner:
         self.behaviour_count = 0
         rejected = []
         try:
+            # Only the trap cut and the cell heuristics can resurface a plan whose
+            # behaviour is already recorded; there the recorded behaviour string is
+            # the arbiter of distinctness. The default modes cannot (and the naive
+            # baseline deliberately collects duplicate-'false' plans), so they keep
+            # the published add-everything loop.
+            dedupe = self.config.trap_pruning or self.config.fill_cells_per_search
             while len(self.plan_set) < k :
                 batch = k - len(self.plan_set) if self.config.fill_cells_per_search else 1
                 plans = self.__behaviour_generator__(self.plan_set, deadline, batch, rejected)
                 if not plans: break
-                # The recorded behaviour string is the arbiter of distinctness:
-                # under the default cut a returned plan is always novel, but the
-                # trap cut and the cell heuristics can resurface a known one.
                 known = {p.behaviour for p in self.plan_set}
                 added = False
                 newly_rejected = 0
                 for plan in plans:
-                    if plan.behaviour in known:
+                    if dedupe and plan.behaviour in known:
                         rejected.append(plan)
                         newly_rejected += 1
                         continue

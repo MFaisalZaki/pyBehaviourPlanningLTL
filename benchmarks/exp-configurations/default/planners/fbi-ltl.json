@@ -1,0 +1,9 @@
+{
+    "planner-tag": "fbi-ltl",
+    "planner": "fbi-ltl",
+    "k": 5,
+    "comment": [
+        "The published planner: default SearchConfig, every flag off. This is",
+        "the configuration the paper's numbers come from."
+    ]
+}
