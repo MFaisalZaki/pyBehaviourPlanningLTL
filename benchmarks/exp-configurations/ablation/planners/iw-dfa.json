@@ -1,0 +1,13 @@
+{
+  "planner-tag": "iw-dfa",
+  "planner": "fbi-ltl",
+  "k": 5,
+  "search-config": {"monitor": "progression"},
+  "comment": [
+    "The same IW search with behaviours compiled to DFAs once and monitored",
+    "incrementally (LTLf progression). Pruning decisions are identical to iw-legacy",
+    "by construction, so plans, behaviours and simulator calls must match row for",
+    "row; the isolated difference is monitoring cost - read mean-solve-seconds.",
+    "check_order/closed_list/trap_prune are separate axes, deliberately untouched."
+  ]
+}

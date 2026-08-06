@@ -1,0 +1,10 @@
+{
+  "planner-tag": "iw-legacy",
+  "planner": "fbi-ltl",
+  "k": 5,
+  "search-config": {},
+  "comment": [
+    "IW with the published trace-based behaviour forbidding: every SearchConfig",
+    "field at its default. The baseline every other configuration is read against."
+  ]
+}

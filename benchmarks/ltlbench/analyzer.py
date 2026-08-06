@@ -108,6 +108,10 @@ def summarize(rows):
         solved = [r for r in subset if is_solved(r)]
         rates = [r["simulator_calls_per_behaviour"] for r in solved if r["simulator_calls_per_behaviour"]]
         plans_rates = [r["plans_per_1k_simulator_calls"] for r in solved if r["plans_per_1k_simulator_calls"]]
+        # Runtime on solved tasks. This is the discriminating number for configurations
+        # that make identical pruning decisions by construction (e.g. the trace-based
+        # vs the DFA behaviour check): equal simulator calls, different seconds.
+        times = sorted(r["solve_seconds"] for r in solved if r["solve_seconds"] is not None)
         return {
             "attempted": len(subset),
             "solved": len(solved),
@@ -116,6 +120,8 @@ def summarize(rows):
             "plans-total": sum(r["plans_found"] for r in solved),
             "mean-simulator-calls-per-behaviour": (sum(rates) / len(rates)) if rates else None,
             "mean-plans-per-1k-simulator-calls": (sum(plans_rates) / len(plans_rates)) if plans_rates else None,
+            "mean-solve-seconds": (sum(times) / len(times)) if times else None,
+            "median-solve-seconds": times[len(times) // 2] if times else None,
             "statuses": {status: sum(1 for r in subset if r["status"] == status) for status in STATUSES},
         }
 
@@ -154,9 +160,10 @@ def render_summary_text(summary):
             overall["behaviours-total"], overall["plans-total"],
             _fmt(overall["mean-simulator-calls-per-behaviour"]),
             _fmt(overall["mean-plans-per-1k-simulator-calls"], 2),
+            _fmt(overall["mean-solve-seconds"], 3),
         ])
     sections.append("== Coverage & diversity ==\n" + _table(
-        ["planner", "attempted", "solved", "k-sat", "behaviours", "plans", "calls/behaviour", "plans/1k-calls"],
+        ["planner", "attempted", "solved", "k-sat", "behaviours", "plans", "calls/behaviour", "plans/1k-calls", "mean-s"],
         coverage_rows,
     ))
 

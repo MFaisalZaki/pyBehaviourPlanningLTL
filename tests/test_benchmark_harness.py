@@ -52,6 +52,41 @@ class TestConfig:
             Experiment.load(tmp_path / "exp")
 
 
+class TestShippedExperiments:
+    def test_default_experiment_search_configs_are_valid(self):
+        from behaviour_planning_ltl.bss.search_config import SearchConfig
+
+        experiment = Experiment.load(BENCHMARKS_DIR / "exp-configurations" / "default")
+        for planner in experiment.planners:
+            SearchConfig.from_dict(planner.search_config)
+
+    def test_ablation_ships_the_four_way_comparison(self):
+        """IW trace-based vs IW DFA-monitored; BFWS without vs with h_B. The pairs must
+        stay minimal diffs — that is what makes them ablations."""
+        from behaviour_planning_ltl.bss.search_config import SearchConfig
+
+        experiment = Experiment.load(BENCHMARKS_DIR / "exp-configurations" / "ablation")
+        by_tag = {p.tag: p for p in experiment.planners}
+        assert set(by_tag) == {"iw-legacy", "iw-dfa", "bfws-plain", "bfws-hb"}
+
+        assert by_tag["iw-legacy"].search_config == {}
+        assert by_tag["iw-dfa"].search_config == {"monitor": "progression"}, (
+            "iw-dfa must differ from iw-legacy in the monitor alone"
+        )
+
+        plain = by_tag["bfws-plain"].search_config
+        with_h = by_tag["bfws-hb"].search_config
+        assert {k: v for k, v in plain.items() if k != "heuristic"} == \
+               {k: v for k, v in with_h.items() if k != "heuristic"}, (
+            "the BFWS pair must differ only in the heuristic"
+        )
+        assert plain.get("heuristic", "none") == "none"
+        assert with_h["heuristic"] == "attract"
+
+        for planner in experiment.planners:
+            SearchConfig.from_dict(planner.search_config)
+
+
 class TestTasksAndBuiltins:
     def test_discover_builtin(self):
         tasks = discover(["builtin"])
@@ -137,6 +172,7 @@ class TestSolveAnalyzeReport:
 
         analysis_dir = analyze(sandbox.root, per_domain=True)
         summary = json.loads((analysis_dir / "summary.json").read_text())
+        assert summary["planners"]["fbi-ltl"]["overall"]["mean-solve-seconds"] is not None
         assert summary["planners"]["fbi-ltl"]["overall"]["solved"] == 1
         assert summary["planners"]["fbi-ltl-bfws"]["overall"]["solved"] == 1
         assert summary["planners"]["fbi-ltl"]["overall"]["statuses"]["UNSOLVABLE"] == 1

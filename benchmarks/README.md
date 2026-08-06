@@ -52,6 +52,45 @@ other stage is stdlib. Generate a sweep on a laptop; only compute nodes need ins
 - **planiverse** — puzznic, nasim, pandemic, mfgrl, urban_planning via
   `paper_experiments/run-benchmark.py`'s builders. Needs planiverse.
 
+## The ablation experiment
+
+`exp-configurations/ablation/` ships a ready-made four-way comparison in minimal
+diffs — each pair isolates exactly one mechanism:
+
+| tag | search-config | isolates |
+|---|---|---|
+| `iw-legacy` | `{}` | the published planner: IW + trace-based behaviour forbidding |
+| `iw-dfa` | `{"monitor": "progression"}` | behaviours compiled to DFAs, monitored incrementally |
+| `bfws-plain` | `{"planner": "bfws", "heuristic": "none"}` | BFWS ordered by ⟨novelty, #g⟩ alone |
+| `bfws-hb` | `{"planner": "bfws", "heuristic": "attract"}` | the behaviour heuristic h_B |
+
+```bash
+ltlbench generate --exp-dir exp-configurations/ablation --sandbox ../ablation-run
+../ablation-run/run_local.sh 4
+ltlbench analyze --sandbox ../ablation-run
+```
+
+How to read the results:
+
+- **`iw-legacy` vs `iw-dfa`** make *identical pruning decisions by construction* — the
+  progression monitor reproduces `truth()`-on-prefix exactly — so solved, behaviours,
+  plans and simulator calls must match row for row (a mismatch is a bug, not a
+  finding). The isolated difference is monitoring cost: read **`mean-s`** /
+  `solve_seconds` at equal simulator calls. Expect the DFA path to pay off on long
+  prefixes and many forbidden behaviours (the real tracks with 30-minute budgets), and
+  to be a wash or slightly behind on toy instances where compilation isn't amortised.
+- **`bfws-plain` vs `bfws-hb`** differ only in the open-list tie-break, so
+  **`calls/behaviour`** (guidance quality) is the impact column, with `behaviours` and
+  `plans/1k-calls` guarding against the failure mode of trading plans for novelty.
+- **`iw-*` vs `bfws-*`** additionally differ in completeness: the builtin `revisit`
+  task is UNSOLVABLE for both IW rows and SOLVED for both BFWS rows by design.
+
+A `tests/test_benchmark_harness.py` test pins the pairs as minimal diffs so the
+ablation cannot drift. To ablate the other h_B variant, copy `bfws-hb.json` with
+`"heuristic": "coverage"`; to ablate the §1 check reordering or the (state, q) closed
+list, copy `iw-dfa.json` and add `"check_order": "behaviour_first"` or
+`"closed_list": "state_q"`.
+
 ## Configuration
 
 `exp-configurations/default/exp-details.json`:

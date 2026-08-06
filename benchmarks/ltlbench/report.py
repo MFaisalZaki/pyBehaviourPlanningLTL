@@ -64,9 +64,11 @@ def report(sandbox_root):
             overall["plans-total"],
             "-" if overall["mean-simulator-calls-per-behaviour"] is None
             else f"{overall['mean-simulator-calls-per-behaviour']:.1f}",
+            "-" if overall["mean-solve-seconds"] is None
+            else f"{overall['mean-solve-seconds']:.3f}",
         ])
     (sandbox.report_dir / "coverage.tex").write_text(_booktabs(
-        ["Planner", "Attempted", "Solved", "Behaviours", "Plans", "Calls/behaviour"],
+        ["Planner", "Attempted", "Solved", "Behaviours", "Plans", "Calls/behaviour", "Mean s"],
         coverage_rows, "Coverage and diversity per planner", "tab:ltlbench-coverage",
     ))
 
