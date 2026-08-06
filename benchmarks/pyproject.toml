@@ -18,3 +18,8 @@ build-backend = "setuptools.build_meta"
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["ltlbench*"]
+
+# The instance catalog is data, not code, but `ltlbench tasks/generate` cannot run
+# without it — a wheel that omitted it would install a harness that discovers nothing.
+[tool.setuptools.package-data]
+ltlbench = ["catalog.json"]

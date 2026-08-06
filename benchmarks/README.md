@@ -78,6 +78,7 @@ between k=100 and k=1000; budget the 30-minute per-task limit accordingly, and r
 | stage | what it does | needs the library? |
 |---|---|---|
 | `init` | writes `exp-details.json` + `planners/*.json` (`--matrix all` for the full set) | no |
+| `catalog` | shows the instance catalog; `--refresh` rediscovers it from the installed environments | only for `--refresh` |
 | `tasks` | lists the task catalog the experiment selects | no |
 | `generate` | writes the sandbox: `tasks.json`, one command per (planner, task, k), slurm job arrays, `run_local.sh` | no |
 | `solve` | runs ONE (planner, task, k) under time/memory limits, writes one result JSON | **yes** |
@@ -160,21 +161,64 @@ runs every row, so the matrix cannot drift into comparing two things at once.
 - **IW vs BFWS.** These additionally differ in completeness — BFWS uses novelty as a
   sort key rather than a filter, so nothing is discarded.
 
-## Tracks
+## Tracks and the instance catalog
+
+| track | domains | instances | needs |
+|---|--:|--:|---|
+| `builtin` | 6 | 6 | nothing |
+| `pddlgym` | 82 | 1290 | `pip install '..[pddlgym]'` + planiverse's `PDDLGymEnv` wrapper |
+| `planiverse` | 3 | 75 | planiverse |
 
 - **builtin** — `delivery`, `three-route`, `many-route`, `wide-delivery`, `revisit`,
   `fork-join` (see `ltlbench/builtin_envs.py`). Runs anywhere. `revisit` separates the
   novelty-rule configurations (the `PDDLEnvGripper-v0` failure shape), `fork-join`
   separates the closed-list configurations, and `many-route` separates the naive
   baseline at small k.
-- **pddlgym** — the paper's PDDLGym domains (Baking, Blocks, Depot, Gripper,
-  Easygripper, Travel, Meetpass). Needs `pip install '..[pddlgym]'` and planiverse's
-  `PDDLGymEnv` wrapper (install planiverse with `--no-deps`, see the repository README).
-- **planiverse** — puzznic, nasim, pandemic, mfgrl, urban_planning via
-  `paper_experiments/run-benchmark.py`'s builders. Needs planiverse.
+- **pddlgym** — **every** non-Test `PDDL*` environment in the gym registry, each with
+  **all** its problems, exactly as
+  `paper_experiments/generate-benchmark-slurm-tasks.py` enumerates them (`'PDDL' in
+  name and not 'Test' in name`, then `len(env.problems)`). That is 82 domains and 1290
+  instances, not a hand-picked handful. Three `Manyblocks*` domains ship no problem
+  files and contribute nothing rather than a phantom instance 0.
+- **planiverse** — puzznic (50), nasim (18), pandemic (7): the three environments and
+  the counts that generator hard-codes. `mfgrl` and `urban_planning` are supported by
+  `run-benchmark.py` but are not in its env list and have no published instance count,
+  so they are **omitted rather than given an invented one** — add them to
+  `ltlbench/catalog.json` if you know theirs.
+
+Instance counts live in `ltlbench/catalog.json`, one count per (track, domain), from
+which the instances are `0`..`n-1` — the indices `fix_problem_index` / `fix_index`
+expect. They are **discovered, not written by hand**:
+
+```bash
+ltlbench catalog              # what the sweep will cover
+ltlbench catalog --refresh    # re-import pddlgym and rewrite the counts
+```
+
+Keeping them in a file is what lets `tasks` and `generate` stay stdlib-only: the counts
+are discovered once, on a machine with the environments installed, instead of importing
+pddlgym every time a sweep is generated. Refresh after upgrading pddlgym.
+
+**Scale.** The full matrix over every track is 1371 tasks x 10 planners x 4 k =
+**54,840 runs**. Cap it with `tasks.max-instances-per-domain` (`--max-instances N`),
+which takes the first N problems of each domain: at N=2 the same sweep is 6,160 runs.
+Drop planner configurations by deleting their files, and narrow k with `--k-values`.
 
 `setup_benchmark.sh` installs the pddlgym extra and the planiverse wrappers
 automatically when the tracks you pick call for them, into the venv or into the image.
+
+### Behaviour dimensions per track
+
+The runner builds the same dimensions `paper_experiments/run-benchmark.py` does, since
+a behaviour count computed over a different dimension set is not comparable with the
+paper's:
+
+- **pddlgym** — goal-predicate ordering + cost. (`run-benchmark.py` also defines
+  `get_resources_env()`, but never calls it on this branch; `tasks.PDDLGYM_RESOURCES`
+  keeps the object map for anyone who wants resources as a separate experiment.)
+- **planiverse** — the per-environment dimensions in
+  `paper_experiments/env_dependent_dims.py`, loaded through that module.
+- **builtin** — per environment, see `builtin_envs.build_dimensions`.
 
 ## Running inside a container
 
@@ -213,6 +257,20 @@ Notes:
   run touches (a shared scratch filesystem, a dataset) needs its own `--bind`.
 - Either `apptainer` or `singularity` on `PATH` will do. The build tries unprivileged
   first and retries with `--fakeroot`, since which of the two works is a site decision.
+  If neither is installed the script says so **as soon as you answer the prompt**,
+  rather than after the remaining questions, and stops without writing anything.
+- **Build there, generate here.** Neither macOS nor most laptops run Apptainer. Build
+  the image once on the cluster, then generate the sweep locally against it:
+
+  ```bash
+  # on the cluster
+  ./setup_benchmark.sh --apptainer --skip-install=false --yes   # or apptainer build by hand
+  # on your laptop, pointing at the image's path on the shared filesystem
+  ./setup_benchmark.sh --apptainer-image /shared/ltlbench.sif --skip-install
+  ```
+
+  Generation is stdlib-only, so the second command needs no planner install at all — it
+  just writes commands that will run inside that image.
 - Already have an image? `--apptainer-image /shared/ltlbench.sif --skip-install` skips
   the build and just generates against it.
 - Generation still runs on the host — it is stdlib-only by design, so only the compute

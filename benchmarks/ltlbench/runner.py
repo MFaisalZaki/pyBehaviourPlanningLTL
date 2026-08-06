@@ -67,23 +67,18 @@ def _build_pddlgym(domain, instance, search_config):
 
     from behaviour_planning_ltl.bss.features.cost_bound import CostBoundTreeSearch
     from behaviour_planning_ltl.bss.features.goal_predicate_ordering import GoalPredicatesOrderingTreeSearch
-    from behaviour_planning_ltl.bss.features.resources import ResourcesTreeSearch
-
-    from .tasks import PDDLGYM_RESOURCES
 
     gym_env = pddlgym.make(domain)
     gym_env.fix_problem_index(int(instance))
     gym_env.env.seed(0)
     gym_env.reset()
     env = PDDLGymEnv(domain, gym_env)
-    dims = [GoalPredicatesOrderingTreeSearch({"env": env}), CostBoundTreeSearch({"env": env})]
-    wanted = PDDLGYM_RESOURCES.get(domain)
-    if wanted:
-        init_state, _ = env.reset()
-        objects = [o for o in init_state.objects if str(o) in wanted]
-        if objects:
-            dims.append(ResourcesTreeSearch({"env": env, "resourceslist": objects}))
-    return env, dims
+    # Goal ordering + cost, and nothing else: run-benchmark.py's pddlgym branch builds
+    # exactly these two. It also defines get_resources_env(), but never calls it on this
+    # branch — adding a resources dimension here would change every behaviour count and
+    # make the numbers incomparable with the paper's. tasks.PDDLGYM_RESOURCES keeps the
+    # object map for anyone who wants that as a separate experiment.
+    return env, [GoalPredicatesOrderingTreeSearch({"env": env}), CostBoundTreeSearch({"env": env})]
 
 
 def _build_planiverse(domain, instance, search_config):

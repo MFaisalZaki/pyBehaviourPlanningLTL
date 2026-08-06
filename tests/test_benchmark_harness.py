@@ -7,6 +7,7 @@ the core suite covers it without a second editable install.
 import argparse
 import json
 import sys
+from collections import defaultdict
 from pathlib import Path
 
 import pytest
@@ -22,7 +23,7 @@ from ltlbench.config import (  # noqa: E402
 from ltlbench.generator import Sandbox, generate, slug_of  # noqa: E402
 from ltlbench.report import report  # noqa: E402
 from ltlbench.runner import solve  # noqa: E402
-from ltlbench.tasks import discover  # noqa: E402
+from ltlbench.tasks import discover, load_catalog  # noqa: E402
 
 
 class TestConfig:
@@ -172,6 +173,52 @@ class TestTasksAndBuiltins:
         assert [t.task_id for t in only] == ["builtin:revisit:0"]
         without = discover(["builtin"], exclude_domains=["revisit"])
         assert all(t.domain != "revisit" for t in without)
+
+
+class TestCatalog:
+    """The instance counts are discovered from the installed environments (`ltlbench
+    catalog --refresh`), not hand-listed. These pin the shape and the arithmetic, since
+    a catalog that silently under-counts produces a sweep that looks complete and is not."""
+
+    def test_every_domain_expands_to_its_full_instance_range(self):
+        catalog = load_catalog()
+        for track, domains in catalog.items():
+            tasks = discover([track])
+            assert len(tasks) == sum(domains.values()), track
+            for domain, count in domains.items():
+                got = sorted(int(t.instance) for t in tasks if t.domain == domain)
+                assert got == list(range(count)), f"{track}:{domain}"
+
+    def test_zero_instance_domains_contribute_nothing(self):
+        """pddlgym registers three Manyblocks* domains with no problem files; an
+        instance 0 for them would be a guaranteed ERROR row in every sweep."""
+        catalog = load_catalog()
+        empty = [d for d, count in catalog["pddlgym"].items() if count == 0]
+        assert empty, "expected pddlgym to still have problem-less domains"
+        tasks = {t.domain for t in discover(["pddlgym"])}
+        assert not (set(empty) & tasks)
+
+    def test_catalog_matches_the_paper_task_generator(self):
+        """paper_experiments/generate-benchmark-slurm-tasks.py enumerates every non-Test
+        PDDLEnv* in the gym registry and hard-codes puzznic/nasim/pandemic. The harness
+        must sweep the same instances or its coverage numbers mean something else."""
+        catalog = load_catalog()
+        assert catalog["planiverse"] == {"puzznic": 50, "nasim": 18, "pandemic": 7}
+        # The generator's filter is `'PDDL' in name and not 'Test' in name` — which
+        # takes in the PDDLSearchAndRescueLevel* envs alongside the PDDLEnv* ones, so
+        # the catalog must too.
+        assert all("PDDL" in d and "Test" not in d for d in catalog["pddlgym"])
+        assert len(catalog["pddlgym"]) > 50, "the pddlgym track is the whole registry"
+        assert any(d.startswith("PDDLSearchAndRescue") for d in catalog["pddlgym"])
+
+    def test_max_instances_caps_without_exceeding_a_domain(self):
+        catalog = load_catalog()
+        capped = discover(["pddlgym"], max_instances_per_domain=3)
+        by_domain = defaultdict(list)
+        for task in capped:
+            by_domain[task.domain].append(task)
+        for domain, tasks in by_domain.items():
+            assert len(tasks) == min(3, catalog["pddlgym"][domain]), domain
 
     def test_every_builtin_env_constructs_with_dimensions(self):
         for domain in ("delivery", "three-route", "many-route", "wide-delivery", "revisit", "fork-join"):
@@ -492,3 +539,96 @@ class TestAllConfigurationsRun:
 
 def test_slug_is_filesystem_safe():
     assert slug_of("builtin:fork-join:0") == "builtin_fork-join_0"
+
+
+class TestSetupScriptPrompts:
+    """setup_benchmark.sh's prompt helpers, exercised as themselves.
+
+    `ask_yes_no` hands `ask` a variable to write into, and bash scoping is dynamic: a
+    `local` in `ask` named the same as that variable silently shadows it, so the answer
+    is written to the shadow and lost on return. That failure mode is invisible — the
+    prompt appears, accepts input, and returns its default — and it disabled the
+    Apptainer option entirely. These pin the round-trip rather than the implementation.
+    """
+
+    SETUP_SCRIPT = BENCHMARKS_DIR / "setup_benchmark.sh"
+
+    def helpers(self):
+        """The ask/ask_yes_no definitions lifted out of the script, so the test runs the
+        shipped code rather than a copy of it."""
+        import re
+
+        text = self.SETUP_SCRIPT.read_text()
+        out = []
+        for name in ("ask", "ask_yes_no"):
+            match = re.search(rf"^{name}\(\) \{{\n(?:.*\n)*?^\}}$", text, re.MULTILINE)
+            assert match, f"could not find {name}() in {self.SETUP_SCRIPT}"
+            out.append(match.group(0))
+        return "\n".join(out)
+
+    def run(self, snippet):
+        """Non-interactive: ASSUME_YES or a non-tty stdin makes ask() take the default."""
+        import subprocess
+
+        script = f'ASSUME_YES="no"\n{self.helpers()}\n{snippet}'
+        result = subprocess.run(["bash", "-c", script], capture_output=True, text=True)
+        assert result.returncode == 0, result.stderr
+        return result.stdout.strip().splitlines()[-1]
+
+    def run_typed(self, snippet, typed, tmp_path):
+        """Interactive: a real pty, because `ask` reads stdin only when it is a terminal
+        — piping answers in would silently exercise the default branch instead, which is
+        the branch that was never broken."""
+        import os, pty, select
+
+        target = tmp_path / "reply"
+        script = (f'ASSUME_YES="no"\n{self.helpers()}\n{snippet}\n'
+                  f'printf "%s" "$REPLY_VAR" > {target}')
+        pid, fd = pty.fork()
+        if pid == 0:
+            os.execvp("bash", ["bash", "-c", script])
+            os._exit(1)
+        os.write(fd, f"{typed}\n".encode())
+        while True:
+            ready, _, _ = select.select([fd], [], [], 10)
+            if not ready:
+                break
+            try:
+                if not os.read(fd, 1024):
+                    break
+            except OSError:
+                break
+        _, status = os.waitpid(pid, 0)
+        assert os.waitstatus_to_exitcode(status) == 0
+        return target.read_text()
+
+    @pytest.mark.parametrize("default, expected", [("yes", "yes"), ("no", "no")])
+    def test_ask_yes_no_returns_the_default_when_not_prompting(self, default, expected):
+        assert self.run(
+            f'ASSUME_YES=yes; ask_yes_no "Build?" "{default}" REPLY_VAR; echo "$REPLY_VAR"'
+        ) == expected
+
+    @pytest.mark.parametrize("typed, expected",
+                             [("yes", "yes"), ("y", "yes"), ("YES", "yes"), ("1", "yes"),
+                              ("no", "no"), ("n", "no"), ("nonsense", "no"), ("", "no")])
+    def test_ask_yes_no_honours_what_was_typed(self, typed, expected, tmp_path):
+        """The default is 'no', so a bug that drops the answer looks like a pass for
+        every 'no' case and a failure only for the 'yes' ones — which is exactly how it
+        went unnoticed."""
+        assert self.run_typed('ask_yes_no "Build?" "no" REPLY_VAR', typed, tmp_path) == expected
+
+    def test_ask_returns_what_was_typed(self, tmp_path):
+        assert self.run_typed('ask "Where" "fallback" REPLY_VAR', "/tmp/chosen",
+                              tmp_path) == "/tmp/chosen"
+
+    def test_ask_writes_to_the_name_it_is_given(self):
+        assert self.run('ask "Where" "fallback" TARGET; echo "$TARGET"') == "fallback"
+
+    def test_ask_refuses_a_name_it_would_shadow(self):
+        """The guard that turns the silent bug into a loud one."""
+        import subprocess
+
+        script = f'ASSUME_YES=yes\n{self.helpers()}\nask "x" "y" __value; echo "$__value"'
+        result = subprocess.run(["bash", "-c", script], capture_output=True, text=True)
+        assert result.returncode == 70
+        assert "shadow" in result.stderr

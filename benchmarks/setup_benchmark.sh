@@ -65,7 +65,8 @@ Options:
   --time-limit VALUE       per task, e.g. 00:30:00 or 30m
   --memory-limit VALUE     per task, e.g. 8GB
   --tracks "a b c"         subset of: builtin pddlgym planiverse
-  --max-instances N        instances per domain, 0 for all
+  --max-instances N        first N problems per domain, 0 for all (pddlgym has 1290
+                           instances across 82 domains -- cap it for a trial sweep)
   --k-values "5 10 100"    the k sweep: every task is run once per value
   --partition NAME         slurm partition
   --account NAME           slurm account
@@ -116,25 +117,47 @@ warn() { printf '\033[33m warning:\033[0m %s\n' "$*" >&2; }
 die()  { printf '\033[31m error:\033[0m %s\n' "$*" >&2; exit 1; }
 
 # ask <prompt> <default> <variable-name>
+#
+# The locals are __-prefixed, and writing to a name this function shadows is a hard
+# error rather than a silent one. Bash scoping is dynamic: a `local answer` here hides a
+# caller's `answer`, so `printf -v answer` would assign to the local and the value would
+# be gone the moment the function returns. ask_yes_no passes a variable through ask
+# exactly that way, so this is the difference between the prompt working and the prompt
+# always returning its default.
 ask() {
-    local prompt="$1" default="$2" varname="$3" answer=""
+    local __prompt="$1" __default="$2" __var="$3" __value=""
+    case "$__var" in
+        __prompt|__default|__var|__value)
+            printf 'internal error: ask() would shadow the target variable %s\n' "$__var" >&2
+            exit 70 ;;
+    esac
     if [ "$ASSUME_YES" = "yes" ] || [ ! -t 0 ]; then
-        answer="$default"
+        __value="$__default"
     else
-        read -r -p "$(printf '%s [%s]: ' "$prompt" "$default")" answer || answer=""
-        answer="${answer:-$default}"
+        read -r -p "$(printf '%s [%s]: ' "$__prompt" "$__default")" __value || __value=""
+        __value="${__value:-$__default}"
     fi
-    printf -v "$varname" '%s' "$answer"
+    printf -v "$__var" '%s' "$__value"
 }
 
 ask_yes_no() {
-    local prompt="$1" default="$2" varname="$3" answer=""
-    ask "$prompt (yes/no)" "$default" answer
-    # tr rather than ${answer,,}: macOS still ships bash 3.2.
-    case "$(printf '%s' "$answer" | tr '[:upper:]' '[:lower:]')" in
-        y|yes|true|1) printf -v "$varname" '%s' 'yes' ;;
-        *)            printf -v "$varname" '%s' 'no' ;;
+    local __reply=""
+    ask "$1 (yes/no)" "$2" __reply
+    # tr rather than ${reply,,}: macOS still ships bash 3.2.
+    case "$(printf '%s' "$__reply" | tr '[:upper:]' '[:lower:]')" in
+        y|yes|true|1) printf -v "$3" '%s' 'yes' ;;
+        *)            printf -v "$3" '%s' 'no' ;;
     esac
+}
+
+# Prints the container runtime to use, or nothing. Sites ship one or the other, and
+# singularity still answers to the same build/exec verbs.
+find_container_runtime() {
+    local candidate
+    for candidate in apptainer singularity; do
+        if command -v "$candidate" >/dev/null 2>&1; then printf '%s' "$candidate"; return 0; fi
+    done
+    return 1
 }
 
 # --------------------------------------------------------------- prompting --
@@ -157,6 +180,20 @@ ask "Plans per task, k (swept)"                 "$K_VALUES"        K_VALUES
 # on a filesystem all the nodes can see.
 if [ -z "$USE_APPTAINER" ]; then
     ask_yes_no "Build and run the sweep inside an Apptainer container?" "no" USE_APPTAINER
+fi
+
+# Say so here rather than after the remaining prompts: answering yes on a machine with
+# no apptainer is a normal thing to do (build on the cluster, generate here), but
+# finding out about it several questions later reads like the answer was ignored.
+if [ "$USE_APPTAINER" = "yes" ] && ! find_container_runtime >/dev/null; then
+    warn "neither apptainer nor singularity is on PATH."
+    warn "  build the image on a machine that has one, then re-run here with"
+    warn "  --apptainer-image /path/to/ltlbench.sif --skip-install"
+    warn "  (or --no-apptainer to run the sweep in a virtualenv instead)"
+    if [ "$SKIP_INSTALL" != "yes" ] && [ -z "$APPTAINER_IMAGE" ]; then
+        ask_yes_no "Continue anyway (the build will fail)?" "no" CONTINUE_WITHOUT_RUNTIME
+        [ "$CONTINUE_WITHOUT_RUNTIME" = "yes" ] || die "stopping before the prompts; nothing has been written"
+    fi
 fi
 
 ask "Slurm partition (blank = site default)"    "$PARTITION"       PARTITION
@@ -236,10 +273,9 @@ say "planners (${PLANNER_COUNT}): $(ls "${EXP_DIR}/planners" | sed 's/\.json$//'
 # ----------------------------------------------------------------- install --
 build_apptainer_image() {
     local runtime=""
-    for candidate in apptainer singularity; do
-        if command -v "$candidate" >/dev/null 2>&1; then runtime="$candidate"; break; fi
-    done
-    [ -n "$runtime" ] || die "neither apptainer nor singularity is on PATH; re-run with --no-apptainer"
+    runtime="$(find_container_runtime)" \
+        || die "neither apptainer nor singularity is on PATH; build the image elsewhere and
+ re-run with --apptainer-image /path/to/ltlbench.sif --skip-install, or use --no-apptainer"
 
     if [ -f "$APPTAINER_IMAGE" ] && [ "$REBUILD_IMAGE" != "yes" ]; then
         say "reusing image ${APPTAINER_IMAGE}"

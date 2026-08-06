@@ -30,6 +30,33 @@ def _init(args):
     return 0
 
 
+def _add_catalog(subparsers):
+    p = subparsers.add_parser(
+        "catalog",
+        help="show the instance catalog, or rediscover it from the installed environments")
+    p.add_argument("--refresh", action="store_true",
+                   help="import pddlgym and rewrite catalog.json with the real per-domain "
+                        "problem counts (the only ltlbench stage other than solve that "
+                        "needs the environments installed)")
+    p.set_defaults(func=_catalog)
+
+
+def _catalog(args):
+    from .tasks import CATALOG_PATH, load_catalog, refresh_catalog
+
+    if args.refresh:
+        path, changes = refresh_catalog()
+        print(f"refreshed {path}")
+        print(json.dumps(changes, indent=2))
+    tracks = load_catalog()
+    for track, domains in tracks.items():
+        empty = sum(1 for count in domains.values() if count == 0)
+        note = f" ({empty} with no problem files)" if empty else ""
+        print(f"{track:12} domains={len(domains):4} instances={sum(domains.values()):5}{note}")
+    print(f"catalog: {CATALOG_PATH}")
+    return 0
+
+
 def _add_tasks(subparsers):
     p = subparsers.add_parser("tasks", help="list the task catalog for an experiment")
     p.add_argument("--exp-dir", required=True)
@@ -142,7 +169,8 @@ def _report(args):
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="ltlbench", description=__doc__)
     subparsers = parser.add_subparsers(dest="command", required=True)
-    for add in (_add_init, _add_tasks, _add_generate, _add_solve, _add_analyze, _add_report):
+    for add in (_add_init, _add_catalog, _add_tasks, _add_generate, _add_solve,
+                _add_analyze, _add_report):
         add(subparsers)
     args = parser.parse_args(argv)
     return args.func(args)
