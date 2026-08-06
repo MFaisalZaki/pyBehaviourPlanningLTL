@@ -60,14 +60,22 @@ class TestShippedExperiments:
         for planner in experiment.planners:
             SearchConfig.from_dict(planner.search_config)
 
-    def test_ablation_ships_the_four_way_comparison(self):
-        """IW trace-based vs IW DFA-monitored; BFWS without vs with h_B. The pairs must
-        stay minimal diffs — that is what makes them ablations."""
+    def test_ablation_ships_the_five_way_comparison(self):
+        """Naive top-k; IW trace-based vs IW DFA-monitored; BFWS without vs with h_B.
+        The pairs must stay minimal diffs — that is what makes them ablations."""
         from behaviour_planning_ltl.bss.search_config import SearchConfig
 
         experiment = Experiment.load(BENCHMARKS_DIR / "exp-configurations" / "ablation")
         by_tag = {p.tag: p for p in experiment.planners}
-        assert set(by_tag) == {"iw-legacy", "iw-dfa", "bfws-plain", "bfws-hb"}
+        assert set(by_tag) == {"naive", "iw-legacy", "iw-dfa", "bfws-plain", "bfws-hb"}
+
+        assert by_tag["naive"].planner == "fbi-ltl-naive", (
+            "the naive baseline passes no dimensions to the planner"
+        )
+        assert by_tag["naive"].search_config == {}, (
+            "naive must run the same published search as iw-legacy — only the "
+            "dimensions differ, so the pair isolates behaviour forbidding itself"
+        )
 
         assert by_tag["iw-legacy"].search_config == {}
         assert by_tag["iw-dfa"].search_config == {"monitor": "progression"}, (
@@ -90,7 +98,9 @@ class TestShippedExperiments:
 class TestTasksAndBuiltins:
     def test_discover_builtin(self):
         tasks = discover(["builtin"])
-        assert {t.domain for t in tasks} == {"delivery", "three-route", "wide-delivery", "revisit", "fork-join"}
+        assert {t.domain for t in tasks} == {
+            "delivery", "three-route", "many-route", "wide-delivery", "revisit", "fork-join",
+        }
 
     def test_filters(self):
         only = discover(["builtin"], include_domains=["revisit"])
@@ -99,11 +109,29 @@ class TestTasksAndBuiltins:
         assert all(t.domain != "revisit" for t in without)
 
     def test_every_builtin_env_constructs_with_dimensions(self):
-        for domain in ("delivery", "three-route", "wide-delivery", "revisit", "fork-join"):
+        for domain in ("delivery", "three-route", "many-route", "wide-delivery", "revisit", "fork-join"):
             env = builtin_envs.build(domain)
             dims = builtin_envs.build_dimensions(domain, env)
             state, _ = env.reset()
             assert dims and env.successors(state)
+
+    def test_many_route_separates_naive_from_forbidding_at_benchmark_k(self):
+        """The instance exists so the naive row is informative at k=5: top-k fills up
+        on five behaviourally identical cost-2 plans; forbidding reaches cost 3."""
+        from behaviour_planning_ltl.bss.behaviour_diversity_count import BehaviourDiversityCount
+        from behaviour_planning_ltl.fbi.planner import ForbiddenBehaviorLTLPlanner
+
+        naive_env = builtin_envs.build("many-route")
+        naive_plans = ForbiddenBehaviorLTLPlanner(naive_env, []).plan(5)
+        naive_score = BehaviourDiversityCount(naive_env, naive_plans, builtin_envs.build_dimensions("many-route", naive_env)).count()
+
+        fbi_env = builtin_envs.build("many-route")
+        fbi_dims = builtin_envs.build_dimensions("many-route", fbi_env)
+        fbi_plans = ForbiddenBehaviorLTLPlanner(fbi_env, fbi_dims).plan(5)
+        fbi_score = BehaviourDiversityCount(fbi_env, fbi_plans, fbi_dims).count()
+
+        assert len(naive_plans) == 5 and naive_score == 1
+        assert fbi_score == 2
 
 
 @pytest.fixture

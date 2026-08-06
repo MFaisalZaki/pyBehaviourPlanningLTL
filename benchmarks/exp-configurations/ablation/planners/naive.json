@@ -1,0 +1,13 @@
+{
+  "planner-tag": "naive",
+  "planner": "fbi-ltl-naive",
+  "k": 5,
+  "search-config": {},
+  "comment": [
+    "Top-k baseline: no behaviour dimensions passed to the planner, so nothing is",
+    "ever forbidden and the search degenerates into plain top-k over the same",
+    "published IW search as iw-legacy. Diversity is still scored against the full",
+    "dimension set, exactly as the paper's fbi-ltl-naive - so the behaviours column",
+    "against iw-legacy is the value of behaviour forbidding itself."
+  ]
+}

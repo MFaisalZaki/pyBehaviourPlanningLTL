@@ -54,15 +54,16 @@ other stage is stdlib. Generate a sweep on a laptop; only compute nodes need ins
 
 ## The ablation experiment
 
-`exp-configurations/ablation/` ships a ready-made four-way comparison in minimal
+`exp-configurations/ablation/` ships a ready-made five-way comparison in minimal
 diffs — each pair isolates exactly one mechanism:
 
-| tag | search-config | isolates |
+| tag | planner / search-config | isolates |
 |---|---|---|
-| `iw-legacy` | `{}` | the published planner: IW + trace-based behaviour forbidding |
-| `iw-dfa` | `{"monitor": "progression"}` | behaviours compiled to DFAs, monitored incrementally |
-| `bfws-plain` | `{"planner": "bfws", "heuristic": "none"}` | BFWS ordered by ⟨novelty, #g⟩ alone |
-| `bfws-hb` | `{"planner": "bfws", "heuristic": "attract"}` | the behaviour heuristic h_B |
+| `naive` | `fbi-ltl-naive`, `{}` | top-k baseline: no dimensions, nothing forbidden, same search as `iw-legacy` |
+| `iw-legacy` | `fbi-ltl`, `{}` | the published planner: IW + trace-based behaviour forbidding |
+| `iw-dfa` | `fbi-ltl`, `{"monitor": "progression"}` | behaviours compiled to DFAs, monitored incrementally |
+| `bfws-plain` | `fbi-ltl`, `{"planner": "bfws", "heuristic": "none"}` | BFWS ordered by ⟨novelty, #g⟩ alone |
+| `bfws-hb` | `fbi-ltl`, `{"planner": "bfws", "heuristic": "attract"}` | the behaviour heuristic h_B |
 
 ```bash
 ltlbench generate --exp-dir exp-configurations/ablation --sandbox ../ablation-run
@@ -72,6 +73,14 @@ ltlbench analyze --sandbox ../ablation-run
 
 How to read the results:
 
+- **`naive` vs `iw-legacy`** run the same published search; only the dimensions differ
+  (naive passes none, so nothing is ever forbidden), and naive is still *scored*
+  against the full dimension set, exactly like the paper's `fbi-ltl-naive`. The
+  **`behaviours`** column between the two is the value of behaviour forbidding itself.
+  The `many-route` instance exists to keep this row informative at the benchmark's
+  k=5 — five cost-2 routes share one behaviour, so top-k fills up on behaviourally
+  identical plans (5 plans, 1 behaviour) while forbidding reaches the cost-3 behaviour;
+  the smaller instances are exhausted by every planner at k=5 and tie.
 - **`iw-legacy` vs `iw-dfa`** make *identical pruning decisions by construction* — the
   progression monitor reproduces `truth()`-on-prefix exactly — so solved, behaviours,
   plans and simulator calls must match row for row (a mismatch is a bug, not a

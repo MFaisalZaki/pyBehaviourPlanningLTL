@@ -32,6 +32,7 @@ CATALOG = {
     "builtin": {
         "delivery": ["0"],
         "three-route": ["0"],
+        "many-route": ["0"],
         "wide-delivery": ["0"],
         "revisit": ["0"],
         "fork-join": ["0"],

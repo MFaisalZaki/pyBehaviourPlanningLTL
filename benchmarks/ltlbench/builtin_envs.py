@@ -95,6 +95,21 @@ class WideDeliveryEnv(GraphEnv):
     }
 
 
+class ManyRouteEnv(GraphEnv):
+    """Five cost-2 routes sharing one behaviour (under the cost dimension), plus a
+    single cost-3 route. At the benchmark's k=5, plain top-k fills up on five
+    behaviourally identical cheap plans while behaviour forbidding reaches the cost-3
+    behaviour — the instance that separates the naive baseline at full k, where the
+    smaller instances are simply exhausted by every planner."""
+
+    EDGES = {
+        "start": ["q1", "q2", "q3", "q4", "q5", "r1"],
+        "q1": ["depot"], "q2": ["depot"], "q3": ["depot"], "q4": ["depot"], "q5": ["depot"],
+        "r1": ["r2"], "r2": ["depot"],
+        "depot": [],
+    }
+
+
 class RevisitState:
     def __init__(self, at, has_key):
         self.at = at
@@ -196,6 +211,7 @@ def build(env_name):
     envs = {
         "delivery": DeliveryEnv,
         "three-route": ThreeRouteEnv,
+        "many-route": ManyRouteEnv,
         "wide-delivery": WideDeliveryEnv,
         "revisit": RevisitEnv,
         "fork-join": ForkJoinEnv,
@@ -243,5 +259,10 @@ def build_dimensions(env_name, env):
     if env_name == "fork-join":
         return [ResourcesTreeSearch({"env": env, "resourceslist": ForkJoinEnv.RESOURCES})]
     if env_name == "revisit":
+        return [CostBoundTreeSearch({"env": env})]
+    if env_name in ("three-route", "many-route"):
+        # Cost only, by design: their cheap routes share a behaviour, which is what
+        # separates behaviour forbidding from plain top-k (a waypoint dimension would
+        # make every route distinct and erase the separation).
         return [CostBoundTreeSearch({"env": env})]
     return [WaypointsTreeSearch({"env": env}), CostBoundTreeSearch({"env": env})]
