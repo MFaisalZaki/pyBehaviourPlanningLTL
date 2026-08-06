@@ -202,3 +202,11 @@ v-env/
 ibm-diversescore/
 *.error
 scotland-latest.osm.pbf
+
+# ltlbench sweeps: the work directory setup_benchmark.sh writes (commands, results,
+# logs, the venv or image it built), and the staging tree for an Apptainer build.
+benchmark-run/
+ablation-run/
+apptainer-build/
+*.sif
+benchmarks/ltlbench.egg-info/

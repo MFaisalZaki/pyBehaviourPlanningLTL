@@ -1,8 +1,9 @@
 {
   "planner-tag": "iw-dfa",
   "planner": "fbi-ltl",
-  "k": 5,
-  "search-config": {"monitor": "progression"},
+  "search-config": {
+    "monitor": "progression"
+  },
   "comment": [
     "The same IW search with behaviours compiled to DFAs once and monitored",
     "incrementally (LTLf progression). Pruning decisions are identical to iw-legacy",

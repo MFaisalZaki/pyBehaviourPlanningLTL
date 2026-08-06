@@ -1,0 +1,14 @@
+{
+  "planner-tag": "bfws-plain",
+  "planner": "fbi-ltl",
+  "search-config": {
+    "planner": "bfws",
+    "heuristic": "none"
+  },
+  "comment": [
+    "Best-first width search with novelty as a sort key rather than a filter,",
+    "ordered by <w, #g> only: no behaviour heuristic, h_B = 0, ties FIFO. The",
+    "control for bfws-hb. BFWS is DFA-monitored and keyed on (state, q) by",
+    "construction, so there is no LTL/DFA axis here."
+  ]
+}

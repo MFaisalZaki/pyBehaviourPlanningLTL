@@ -114,7 +114,10 @@ planner.solver_timeout = 60   # or None for no limit
 
 Runnable versions of the tutorial code live in [`examples/`](examples/). For benchmarking planner
 configurations against each other, see [`benchmarks/`](benchmarks/README.md) (`ltlbench`, modelled on
-ASPPlanners' `aspbench`).
+ASPPlanners' `aspbench`). `benchmarks/setup_benchmark.sh` sets up a sweep over the full planner
+matrix — IW with the old/new novelty rule crossed with behaviours as LTL formulae or compiled DFAs,
+BFWS with and without the behaviour heuristic, and the naive top-k counterpart of each search — each
+swept over k = 5, 10, 100 and 1000, in a virtualenv or inside an Apptainer container.
 
 ## Running the tests
 

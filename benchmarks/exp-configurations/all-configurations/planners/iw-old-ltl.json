@@ -1,0 +1,11 @@
+{
+  "planner-tag": "iw-old-ltl",
+  "planner": "fbi-ltl",
+  "search-config": {},
+  "comment": [
+    "The published planner, unchanged: IW with the old novelty rule and",
+    "behaviours checked as LTLf formulas re-evaluated over the whole prefix at",
+    "every node. Every SearchConfig field at its default - this is the baseline",
+    "every other row is read against."
+  ]
+}

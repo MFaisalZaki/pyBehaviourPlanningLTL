@@ -1,0 +1,14 @@
+{
+  "planner-tag": "bfws-hb-coverage",
+  "planner": "fbi-ltl",
+  "search-config": {
+    "planner": "bfws",
+    "heuristic": "coverage"
+  },
+  "comment": [
+    "The other h_B: share of reachable completions already forbidden, rather than",
+    "distance to an unfilled cell. Repulsion from filled cells instead of",
+    "attraction to empty ones - the variant the paper argues against, kept here so",
+    "the argument is measured rather than asserted. Delete this file to drop it."
+  ]
+}

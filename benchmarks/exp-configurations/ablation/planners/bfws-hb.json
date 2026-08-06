@@ -1,8 +1,10 @@
 {
   "planner-tag": "bfws-hb",
   "planner": "fbi-ltl",
-  "k": 5,
-  "search-config": {"planner": "bfws", "heuristic": "attract"},
+  "search-config": {
+    "planner": "bfws",
+    "heuristic": "attract"
+  },
   "comment": [
     "BFWS with the attract h_B (steps to the nearest unfilled behaviour cell)",
     "breaking ties. The ONLY field that differs from bfws-plain, so the pair",

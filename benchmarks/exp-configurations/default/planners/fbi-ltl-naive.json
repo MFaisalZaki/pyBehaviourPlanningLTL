@@ -1,7 +1,6 @@
 {
   "planner-tag": "fbi-ltl-naive",
   "planner": "fbi-ltl-naive",
-  "k": 5,
   "search-config": {},
   "comment": [
     "Top-k baseline: no behaviour dimensions, behaviours all 'false'."

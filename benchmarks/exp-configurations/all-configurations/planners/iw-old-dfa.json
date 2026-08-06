@@ -1,0 +1,14 @@
+{
+  "planner-tag": "iw-old-dfa",
+  "planner": "fbi-ltl",
+  "search-config": {
+    "monitor": "progression"
+  },
+  "comment": [
+    "Same search, same novelty rule; behaviours compiled to DFAs once and",
+    "monitored incrementally by LTLf progression. Pruning decisions are identical",
+    "to iw-old-ltl by construction, so plans, behaviours and simulator calls must",
+    "match row for row - the isolated difference is monitoring cost, so read",
+    "mean-solve-seconds. A mismatch in any other column is a bug, not a result."
+  ]
+}

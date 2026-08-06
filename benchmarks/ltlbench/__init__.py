@@ -9,7 +9,7 @@ Design invariants carried over from aspbench:
   generator, analyzer and report all go through it.
 - ``analyzer.load_rows`` and ``analyzer.is_solved`` are shared by analyze and report so
   the two can never disagree on the denominator.
-- ``tasks.json`` records every (planner, task) pair the sweep attempted; pairs with no
+- ``tasks.json`` records every (planner, task, k) run the sweep attempted; runs with no
   result become MISSING and stale ``.running`` markers become KILLED, so coverage is
   never computed over a quietly smaller denominator.
 - The status vocabulary is harness-owned and decoupled from the library's exceptions;
@@ -19,7 +19,10 @@ What changes for diverse planning over simulators: a run's payload is a *plan se
 the per-run metrics are set-level — behaviour count (the paper's
 BehaviourDiversityCount), plans found, simulator calls, simulator calls per behaviour,
 and plans per 1k simulator calls — and "solved" means the run returned at least one
-plan.
+plan. And the number of plans requested, k, is a *sweep axis* rather than a constant:
+every (planner, task) is run once per k in the experiment's ``k-values`` (5, 10, 100,
+1000 by default), k is part of every on-disk path, and the analysis never averages over
+it — a behaviour count is only comparable against another at the same k.
 """
 
 __version__ = "0.1.0"

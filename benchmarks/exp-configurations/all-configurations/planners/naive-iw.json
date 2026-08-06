@@ -1,0 +1,13 @@
+{
+  "planner-tag": "naive-iw",
+  "planner": "fbi-ltl-naive",
+  "search-config": {},
+  "comment": [
+    "Top-k baseline over IW: no behaviour dimensions are handed to the planner,",
+    "so every behaviour is 'false', nothing is ever forbidden and the search",
+    "degenerates into plain top-k over the same published IW as iw-old-ltl.",
+    "Diversity is still scored against the full dimension set, exactly as the",
+    "paper's fbi-ltl-naive, so naive-iw against iw-old-ltl is the value of",
+    "behaviour forbidding itself."
+  ]
+}

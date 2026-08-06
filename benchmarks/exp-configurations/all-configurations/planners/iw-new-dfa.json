@@ -1,0 +1,13 @@
+{
+  "planner-tag": "iw-new-dfa",
+  "planner": "fbi-ltl",
+  "search-config": {
+    "monitor": "progression",
+    "novelty_rule": "standard"
+  },
+  "comment": [
+    "The corrected novelty rule with DFA-monitored behaviours: the fourth corner",
+    "of the IW square. Its pair with iw-new-ltl isolates the monitor exactly as",
+    "iw-old-dfa/iw-old-ltl does, under the other novelty rule."
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "planner-tag": "iw-new-ltl",
+  "planner": "fbi-ltl",
+  "search-config": {
+    "novelty_rule": "standard"
+  },
+  "comment": [
+    "IW with the corrected novelty rule (a state is novel iff it contains an",
+    "unseen atom tuple of size <= i), behaviours still checked as LTLf over the",
+    "prefix. Differs from iw-old-ltl in the novelty rule alone: it reaches the",
+    "revisiting instances the published rule cannot, and finds fewer plans on the",
+    "rest (see benchmarks/README.md - the width IW pins on its first success is",
+    "reused by every later forbid-iteration)."
+  ]
+}

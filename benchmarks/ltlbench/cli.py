@@ -11,8 +11,12 @@ from pathlib import Path
 
 
 def _add_init(subparsers):
-    p = subparsers.add_parser("init", help="write a default experiment configuration")
+    p = subparsers.add_parser("init", help="write an experiment configuration")
     p.add_argument("--exp-dir", required=True)
+    p.add_argument("--matrix", choices=("default", "all"), default="default",
+                   help="'all' writes the full planner matrix: old/new IW x LTL/DFA "
+                        "behaviours, BFWS without/with h_B, and the naive counterpart "
+                        "of each search (default: the four-row set)")
     p.add_argument("--force", action="store_true")
     p.set_defaults(func=_init)
 
@@ -20,8 +24,9 @@ def _add_init(subparsers):
 def _init(args):
     from .config import write_default_experiment
 
-    path = write_default_experiment(args.exp_dir, force=args.force)
-    print(f"wrote {path} (+ planners/)")
+    path = write_default_experiment(args.exp_dir, force=args.force, matrix=args.matrix)
+    planners = sorted(p.stem for p in (Path(args.exp_dir) / "planners").glob("*.json"))
+    print(f"wrote {path} (+ planners/: {' '.join(planners)})")
     return 0
 
 
@@ -49,7 +54,12 @@ def _add_generate(subparsers):
     p.add_argument("--exp-dir", required=True)
     p.add_argument("--sandbox", required=True)
     p.add_argument("--venv", default=None, help="venv whose activate each command sources")
-    p.add_argument("--skip-existing", action="store_true", help="commands skip pairs with results")
+    p.add_argument("--apptainer-image", default=None,
+                   help="run each command inside this .sif instead of sourcing a venv")
+    p.add_argument("--apptainer-bind", action="append", default=[], metavar="PATH[:DEST]",
+                   help="extra bind mount (repeatable); the sandbox and experiment dirs "
+                        "are always bound")
+    p.add_argument("--skip-existing", action="store_true", help="commands skip runs with results")
     p.set_defaults(func=_generate)
 
 
@@ -62,8 +72,18 @@ def _generate(args):
     tasks = discover(experiment.tracks, experiment.include_domains, experiment.exclude_domains,
                      experiment.max_instances_per_domain)
     sandbox = Sandbox(args.sandbox)
-    pairs = generate(experiment, tasks, sandbox, venv=args.venv, skip_existing=args.skip_existing)
-    print(f"{len(pairs)} (planner, task) pairs -> {sandbox.root}")
+    runs = generate(
+        experiment, tasks, sandbox,
+        venv=args.venv,
+        skip_existing=args.skip_existing,
+        apptainer_image=args.apptainer_image,
+        apptainer_binds=args.apptainer_bind,
+    )
+    print(f"{len(runs)} (planner, task, k) runs -> {sandbox.root}")
+    print(f"planners: {' '.join(p.tag for p in experiment.planners)}")
+    print(f"k values: {' '.join(str(k) for k in experiment.k_values)}")
+    if args.apptainer_image:
+        print(f"runs in: {args.apptainer_image}")
     print(f"submit:  {sandbox.slurm_dir / 'submit_all.sh'}")
     print(f"local:   {sandbox.root / 'run_local.sh'} [jobs]")
     return 0
@@ -73,6 +93,8 @@ def _add_solve(subparsers):
     p = subparsers.add_parser("solve", help="run one (planner, task) pair under limits")
     p.add_argument("--planner-cfg", required=True)
     p.add_argument("--task-id", required=True, help="track:domain:instance")
+    p.add_argument("--k", type=int, default=None,
+                   help="plans requested; overrides the planner config (the sweep sets it)")
     p.add_argument("--results-dir", required=True)
     p.add_argument("--errors-dir", required=True)
     p.add_argument("--time-limit", type=int, required=True, help="seconds")

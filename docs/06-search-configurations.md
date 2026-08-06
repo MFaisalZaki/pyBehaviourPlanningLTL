@@ -29,6 +29,11 @@ print(ForbiddenBehaviorLTLPlanner(env, dimensions, config=config).metrics_report
 
 The benchmark harness (`benchmarks/`) accepts the same fields verbatim in a planner
 config's `"search-config"`, so any combination is benchmarkable.
+`benchmarks/exp-configurations/all-configurations/` ships the full matrix — IW over
+(old/new `novelty_rule`) x (LTL/DFA `monitor`), BFWS without/with h_B, and the naive
+top-k counterpart of each search — with each pair of rows a one-field diff. See
+[`benchmarks/README.md`](../benchmarks/README.md#the-planner-matrix) for how to read the
+columns each axis moves.
 
 ## The behaviour monitor (`monitor="progression"`)
 

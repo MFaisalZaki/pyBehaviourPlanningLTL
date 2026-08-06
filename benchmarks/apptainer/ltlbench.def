@@ -1,0 +1,91 @@
+Bootstrap: docker
+From: python:3.12-slim
+
+# Apptainer image for an ltlbench sweep: Python 3.12, behaviour_planning_ltl and the
+# harness, so `apptainer exec ltlbench.sif ltlbench solve ...` runs a (planner, task)
+# pair on any node with apptainer and no Python of its own.
+#
+# Build it through the setup script, which stages the sources this file expects:
+#
+#     ./setup_benchmark.sh --apptainer
+#
+# or by hand, from a staging directory holding a `src/` copy of the repository:
+#
+#     mkdir -p build/src && cp -R ../behaviour_planning_ltl ../benchmarks \
+#         ../paper_experiments ../pyproject.toml ../README.md build/src/
+#     cp ltlbench.def build/ && cd build
+#     apptainer build ltlbench.sif ltlbench.def      # add --fakeroot if unprivileged
+#
+# The staging copy exists because %files paths resolve against the build's working
+# directory: pointing it straight at the repository would drag .git and any previous
+# benchmark-run/ into the image.
+#
+# To add the PDDLGym environments, write the extras into the staging tree before
+# building (the setup script does this when the tracks call for it):
+#
+#     echo pddlgym > build/src/.ltlbench-extras
+
+%files
+    src /opt/ltlbench
+
+%post
+    set -eu
+    apt-get update
+    # git: the Planiverse wrappers are only distributed as a repository.
+    apt-get install -y --no-install-recommends git
+    rm -rf /var/lib/apt/lists/*
+
+    python -m pip install --no-cache-dir --upgrade pip setuptools wheel
+    python -m pip install --no-cache-dir /opt/ltlbench
+    python -m pip install --no-cache-dir /opt/ltlbench/benchmarks
+
+    # Optional environment stacks, requested by staging a .ltlbench-extras file. They
+    # are deliberately NOT fatal: a sweep whose builtin track works is worth more than
+    # no image at all, and the pddlgym/planiverse tracks record ERROR rows with the
+    # traceback rather than vanishing.
+    EXTRAS=/opt/ltlbench/.ltlbench-extras
+    if [ -f "$EXTRAS" ] && grep -q pddlgym "$EXTRAS"; then
+        python -m pip install --no-cache-dir "/opt/ltlbench[pddlgym]" \
+            || echo "WARNING: the pddlgym extra failed to install" >&2
+        # --no-deps is required: Planiverse's optional stack pins a scipy that will not
+        # build on Python 3.12 (see the repository README).
+        python -m pip install --no-cache-dir --no-deps \
+            "git+https://github.com/MFaisalZaki/Planiverse.git" \
+            || echo "WARNING: planiverse failed to install" >&2
+    fi
+
+    # Bind targets for the host sandbox and experiment directories. Apptainer can only
+    # bind onto a path that exists in the image when the overlay is read-only, which is
+    # the default on most clusters.
+    mkdir -p /sandbox /experiment
+
+%environment
+    export PYTHONUNBUFFERED=1
+    export LC_ALL=C.UTF-8
+    export LANG=C.UTF-8
+
+%runscript
+    exec "$@"
+
+%test
+    # Reports rather than fails on the optional stacks, matching the %post policy.
+    python -c "import behaviour_planning_ltl, flloat; print('core: ok')"
+    ltlbench --help > /dev/null && echo "ltlbench: ok"
+    python -c "import pddlgym; print('pddlgym: ok')" 2>/dev/null || echo "pddlgym: absent"
+    python -c "import planiverse; print('planiverse: ok')" 2>/dev/null || echo "planiverse: absent"
+
+%labels
+    Name ltlbench
+    Description Benchmark harness for behaviour_planning_ltl (diverse planning over simulators via LTLf)
+
+%help
+    Runs one (planner, task) pair of an ltlbench sweep.
+
+        apptainer exec --cleanenv --bind /path/to/sandbox --bind /path/to/experiment \
+            ltlbench.sif ltlbench solve --planner-cfg ... --task-id builtin:delivery:0 ...
+
+    `ltlbench generate --apptainer-image ltlbench.sif` writes exactly those commands,
+    binding the sandbox and experiment directories at their host paths so the results,
+    the analyzer and the report all agree on where things are.
+
+    Subcommands: init, tasks, generate, solve, analyze, report.

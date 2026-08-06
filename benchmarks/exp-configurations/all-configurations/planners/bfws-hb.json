@@ -1,0 +1,15 @@
+{
+  "planner-tag": "bfws-hb",
+  "planner": "fbi-ltl",
+  "search-config": {
+    "planner": "bfws",
+    "heuristic": "attract"
+  },
+  "comment": [
+    "The same BFWS with the attract h_B (steps to the nearest unfilled behaviour",
+    "cell) breaking ties. The ONLY field that differs from bfws-plain, so the pair",
+    "isolates the heuristic - read simulator-calls-per-behaviour, and watch",
+    "plans-per-1k-simulator-calls for the failure mode where h_B steers into",
+    "behaviourally novel but plan-free regions."
+  ]
+}

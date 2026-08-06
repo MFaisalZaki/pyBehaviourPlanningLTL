@@ -1,23 +1,33 @@
 """Sweep generation: the sandbox layout, one command per (planner, task), slurm job
 arrays, and a local runner.
 
+A *run* is a (planner, task, k) triple: k is swept, not fixed, so the same pair appears
+once per requested plan count and k is part of every on-disk path.
+
 Sandbox layout (the single source of truth for paths — analyzer/report go through it):
 
     sandbox/
-    ├── tasks.json                       {"summary": ..., "pairs": [...]}  — the attempted denominator
-    ├── cmds/<planner-tag>.txt           one shell command per line
-    ├── cmds/generated_cmds.sh           all of them
-    ├── slurm/ltlbench-<tag>[.N].sbatch  one job array per planner
+    ├── tasks.json                          {"summary": ..., "runs": [...]}  — the attempted denominator
+    ├── cmds/<planner-tag>-k<K>.txt         one shell command per line
+    ├── cmds/generated_cmds.sh              all of them
+    ├── slurm/ltlbench-<tag>-k<K>[.N].sbatch  one job array per (planner, k)
     ├── slurm/submit_all.sh
     ├── slurm/logs/
     ├── run_local.sh
-    ├── results/<planner-tag>/<slug>.json  (+ <slug>.running markers)
-    ├── errors/<tag>__<slug>.log
+    ├── results/<planner-tag>/k<K>/<slug>.json  (+ <slug>.running markers)
+    ├── errors/<tag>__k<K>__<slug>.log
     └── analysis/ , report/
 
-One job array per planner (not one job per pair): tens of thousands of pairs are slow
-to submit individually and hostile to rate-limited schedulers, and one scancel kills a
-planner's sweep. Each array index runs its own line of cmds/<tag>.txt via sed -n.
+One job array per (planner, k), not one job per run: tens of thousands of runs are slow
+to submit individually and hostile to rate-limited schedulers. Splitting on k as well as
+planner keeps the arrays small and makes the expensive end of the sweep separately
+cancellable — k=1000 is where the budget goes, and scancel on its array leaves the k=5
+results standing. Each array index runs its own line of cmds/<tag>-k<K>.txt via sed -n.
+
+A command reaches `ltlbench` one of two ways (`_launcher_prefix`): by sourcing a
+virtualenv, or by running inside an Apptainer image. Only the prefix differs — the
+sbatch arrays, run_local.sh and the result layout are identical either way, so a sweep
+can be moved between the two without regenerating anything downstream.
 """
 
 import json
@@ -61,28 +71,51 @@ class Sandbox:
     def report_dir(self):
         return self.root / "report"
 
-    def results_dir(self, planner_tag):
-        return self.root / "results" / planner_tag
+    def results_dir(self, planner_tag, k):
+        return self.root / "results" / planner_tag / f"k{k}"
 
-    def result_path(self, planner_tag, task_id):
-        return self.results_dir(planner_tag) / f"{slug_of(task_id)}.json"
+    def result_path(self, planner_tag, task_id, k):
+        return self.results_dir(planner_tag, k) / f"{slug_of(task_id)}.json"
 
-    def running_marker(self, planner_tag, task_id):
-        return self.results_dir(planner_tag) / f"{slug_of(task_id)}.running"
+    def running_marker(self, planner_tag, task_id, k):
+        return self.results_dir(planner_tag, k) / f"{slug_of(task_id)}.running"
 
     def create(self):
         for path in (self.cmds_dir, self.slurm_dir / "logs", self.errors_dir, self.analysis_dir, self.report_dir):
             path.mkdir(parents=True, exist_ok=True)
 
 
-def solve_command(experiment, planner, task, sandbox, venv=None, skip_existing=False):
-    parts = []
+def _launcher_prefix(sandbox, experiment, venv=None, apptainer_image=None, apptainer_binds=()):
+    """What has to happen before `ltlbench` is on PATH on the compute node.
+
+    The image wins when both are given: inside the container the host virtualenv is not
+    on the filesystem, so sourcing it would fail. Every path the run touches — the
+    sandbox it writes into, the experiment it reads the planner config from — is bound
+    in at its host path, so the commands, the result files and the analyzer all keep
+    talking about the same paths whether or not a container is involved.
+    """
+    if apptainer_image:
+        binds = [str(Path(sandbox.root).resolve()), str(Path(experiment.path).resolve())]
+        binds += [str(Path(b).resolve()) if ":" not in str(b) else str(b) for b in apptainer_binds]
+        parts = ["apptainer", "exec", "--cleanenv"]
+        for bind in dict.fromkeys(binds):  # ordered, de-duplicated
+            parts += ["--bind", bind]
+        parts.append(str(Path(apptainer_image).resolve()))
+        return " ".join(shlex.quote(part) for part in parts) + " "
     if venv:
-        parts.append(f". {shlex.quote(str(Path(venv) / 'bin' / 'activate'))} &&")
+        return f". {shlex.quote(str(Path(venv) / 'bin' / 'activate'))} && "
+    return ""
+
+
+def solve_command(experiment, planner, task, k, sandbox, launcher="", skip_existing=False):
+    parts = []
+    if launcher:
+        parts.append(launcher.rstrip())
     parts.append("ltlbench solve")
     parts.append(f"--planner-cfg {shlex.quote(planner.path)}")
     parts.append(f"--task-id {shlex.quote(task.task_id)}")
-    parts.append(f"--results-dir {shlex.quote(str(sandbox.results_dir(planner.tag)))}")
+    parts.append(f"--k {k}")
+    parts.append(f"--results-dir {shlex.quote(str(sandbox.results_dir(planner.tag, k)))}")
     parts.append(f"--errors-dir {shlex.quote(str(sandbox.errors_dir))}")
     parts.append(f"--time-limit {experiment.time_limit}")
     parts.append(f"--memory-limit {experiment.memory_limit}")
@@ -91,34 +124,51 @@ def solve_command(experiment, planner, task, sandbox, venv=None, skip_existing=F
     return " ".join(parts)
 
 
-def generate(experiment, tasks, sandbox, venv=None, skip_existing=False):
+def generate(experiment, tasks, sandbox, venv=None, skip_existing=False,
+             apptainer_image=None, apptainer_binds=()):
     sandbox.create()
-    pairs = []
-    commands_by_planner = {}
+    launcher = _launcher_prefix(sandbox, experiment, venv, apptainer_image, apptainer_binds)
+    runs = []
+    commands_by_group = {}  # (planner tag, k) -> command lines
     for planner in experiment.planners:
-        sandbox.results_dir(planner.tag).mkdir(parents=True, exist_ok=True)
-        lines = []
-        for task in tasks:
-            if not planner.runs_track(task.track):
-                continue
-            pairs.append({"planner": planner.tag, "task": to_json(task)})
-            lines.append(solve_command(experiment, planner, task, sandbox, venv, skip_existing))
-        commands_by_planner[planner.tag] = lines
-        (sandbox.cmds_dir / f"{planner.tag}.txt").write_text("\n".join(lines) + ("\n" if lines else ""))
+        for k in planner.runs_k(experiment.k_values):
+            sandbox.results_dir(planner.tag, k).mkdir(parents=True, exist_ok=True)
+            lines = []
+            for task in tasks:
+                if not planner.runs_track(task.track):
+                    continue
+                runs.append({"planner": planner.tag, "k": k, "task": to_json(task)})
+                lines.append(solve_command(experiment, planner, task, k, sandbox, launcher, skip_existing))
+            commands_by_group[(planner.tag, k)] = lines
+            (sandbox.cmds_dir / f"{planner.tag}-k{k}.txt").write_text(
+                "\n".join(lines) + ("\n" if lines else "")
+            )
 
-    all_lines = [line for lines in commands_by_planner.values() for line in lines]
+    # Ordered by k, then planner: run_local.sh walks this file top to bottom, so the
+    # cheap end of the sweep lands first and a run interrupted halfway still has every
+    # planner at the small k rather than half the planners at all of them.
+    all_lines = [line for group in sorted(commands_by_group, key=lambda g: (g[1], g[0]))
+                 for line in commands_by_group[group]]
     (sandbox.cmds_dir / "generated_cmds.sh").write_text("\n".join(["#!/usr/bin/env bash"] + all_lines) + "\n")
 
     from .tasks import summarize
 
     sandbox.tasks_json.write_text(json.dumps({
-        "summary": summarize(tasks) | {"pairs": len(pairs)},
-        "pairs": pairs,
+        "summary": summarize(tasks) | {"runs": len(runs), "k-values": experiment.k_values},
+        # Provenance: which experiment produced these runs and how the commands reach
+        # the planner. A sweep is otherwise indistinguishable from one run in a venv.
+        "experiment": {"name": experiment.name, "path": str(Path(experiment.path).resolve())},
+        "launcher": {
+            "kind": "apptainer" if apptainer_image else ("venv" if venv else "path"),
+            "apptainer-image": str(Path(apptainer_image).resolve()) if apptainer_image else None,
+            "venv": str(Path(venv).resolve()) if venv else None,
+        },
+        "runs": runs,
     }, indent=2) + "\n")
 
-    _write_slurm_arrays(experiment, commands_by_planner, sandbox)
+    _write_slurm_arrays(experiment, commands_by_group, sandbox)
     _write_local_runner(sandbox)
-    return pairs
+    return runs
 
 
 def _slurm_directives(experiment, tag, array_spec, log_prefix):
@@ -141,24 +191,28 @@ def _slurm_directives(experiment, tag, array_spec, log_prefix):
     return lines
 
 
-def _write_slurm_arrays(experiment, commands_by_planner, sandbox):
+def _write_slurm_arrays(experiment, commands_by_group, sandbox):
     slurm = experiment.slurm or {}
     max_array = int(slurm.get("max-array-size", 1000))
     throttle = int(slurm.get("max-parallel-jobs", 50))
     scripts = []
-    for tag, lines in commands_by_planner.items():
+    # Submitted smallest k first: the cheap arrays clear the queue while the expensive
+    # ones are still running, and a sweep cut short has every planner at the small k.
+    for (tag, k) in sorted(commands_by_group, key=lambda g: (g[1], g[0])):
+        lines = commands_by_group[(tag, k)]
         if not lines:
             continue
-        cmd_file = sandbox.cmds_dir / f"{tag}.txt"
+        group = f"{tag}-k{k}"
+        cmd_file = sandbox.cmds_dir / f"{group}.txt"
         chunks = [(start, min(start + max_array, len(lines))) for start in range(0, len(lines), max_array)]
         for index, (start, end) in enumerate(chunks):
             suffix = f".{index}" if len(chunks) > 1 else ""
             array_spec = f"0-{end - start - 1}%{throttle}"
-            script_path = sandbox.slurm_dir / f"ltlbench-{tag}{suffix}.sbatch"
-            log_prefix = sandbox.slurm_dir / "logs" / f"{tag}{suffix}"
+            script_path = sandbox.slurm_dir / f"ltlbench-{group}{suffix}.sbatch"
+            log_prefix = sandbox.slurm_dir / "logs" / f"{group}{suffix}"
             body = "\n".join([
                 "#!/usr/bin/env bash",
-                *_slurm_directives(experiment, tag, array_spec, log_prefix),
+                *_slurm_directives(experiment, group, array_spec, log_prefix),
                 "",
                 f"OFFSET={start}",
                 'LINE=$((SLURM_ARRAY_TASK_ID + OFFSET + 1))',

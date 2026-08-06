@@ -1,0 +1,16 @@
+{
+  "planner-tag": "bfws-hb-archive",
+  "planner": "fbi-ltl",
+  "search-config": {
+    "planner": "bfws",
+    "heuristic": "attract",
+    "reachable_prune": true,
+    "collect": "archive"
+  },
+  "comment": [
+    "The fully-loaded configuration: attract h_B, the R(n) subseteq F prune, and",
+    "one search filling many behaviour cells (collect=archive) so the outer forbid",
+    "loop collapses into the search. Not a minimal diff against anything - it is",
+    "the 'everything on' row, read against bfws-hb for what the extras buy."
+  ]
+}

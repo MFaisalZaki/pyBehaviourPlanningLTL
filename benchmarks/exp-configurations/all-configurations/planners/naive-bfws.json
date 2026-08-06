@@ -1,0 +1,11 @@
+{
+  "planner-tag": "naive-bfws",
+  "planner": "fbi-ltl-naive",
+  "search-config": {
+    "planner": "bfws"
+  },
+  "comment": [
+    "The same top-k baseline over BFWS: the control for bfws-plain, and what",
+    "separates 'BFWS finds more behaviours' from 'BFWS finds more plans'."
+  ]
+}

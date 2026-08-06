@@ -4,8 +4,15 @@ Correctness rules mirrored from aspbench:
 - is_solved(row) := status == SOLVED — and report.py imports it from here, so the two
   outputs can never disagree on the denominator;
 - a leftover .running marker with no result JSON becomes KILLED;
-- a pair listed in tasks.json with neither becomes MISSING;
+- a run listed in tasks.json with neither becomes MISSING;
 so coverage is always computed over everything the sweep attempted.
+
+k is an aggregation axis, not a column to average over. Every planner is summarised
+per k as well as overall, and the head-to-head comparison is computed *within* a k:
+5 behaviours out of 5 requested and 5 out of 1000 are different results, and pooling
+them would let a planner that saturates early look identical to one that keeps finding
+behaviours. The "overall" block sums across k for a coverage-at-a-glance figure; the
+per-k block is the one to quote.
 """
 
 import csv
@@ -17,7 +24,7 @@ from .generator import Sandbox
 STATUSES = ["SOLVED", "UNSOLVABLE", "TIMEOUT", "MEMOUT", "ERROR", "KILLED", "MISSING"]
 
 CSV_COLUMNS = [
-    "planner", "track", "domain", "instance", "status",
+    "planner", "k", "track", "domain", "instance", "status",
     "k_requested", "plans_found", "k_satisfied", "behaviour_count",
     "simulator_calls", "simulator_calls_per_behaviour", "plans_per_1k_simulator_calls",
     "nodes_generated", "searches",
@@ -31,17 +38,19 @@ def is_solved(row):
 
 
 def load_rows(sandbox):
-    """One flat dict per (planner, task) pair listed in tasks.json."""
+    """One flat dict per (planner, task, k) run listed in tasks.json."""
     sandbox = Sandbox(sandbox.root if isinstance(sandbox, Sandbox) else sandbox)
     manifest = json.loads(sandbox.tasks_json.read_text())
     rows = []
-    for pair in manifest["pairs"]:
-        tag = pair["planner"]
-        task = pair["task"]
+    for run in manifest["runs"]:
+        tag = run["planner"]
+        k = run["k"]
+        task = run["task"]
         task_id = task["task-id"]
-        result_path = sandbox.result_path(tag, task_id)
+        result_path = sandbox.result_path(tag, task_id, k)
         row = {
             "planner": tag,
+            "k": k,
             "track": task["track"],
             "domain": task["domain"],
             "instance": task["instance"],
@@ -75,7 +84,7 @@ def load_rows(sandbox):
                 "time_limit": limits.get("time-seconds"),
                 "memory_limit": limits.get("memory-mb"),
             })
-        elif sandbox.running_marker(tag, task_id).exists():
+        elif sandbox.running_marker(tag, task_id, k).exists():
             row["status"] = "KILLED"
         rows.append(row)
     return rows
@@ -99,10 +108,12 @@ def _table(headers, rows):
 
 
 def summarize(rows):
-    """summary.json payload: coverage, diversity and effort per planner (and track)."""
+    """summary.json payload: coverage, diversity and effort per planner, per k and per
+    track. Head-to-head is computed within a k — see the module docstring."""
     by_planner = defaultdict(list)
     for row in rows:
         by_planner[row["planner"]].append(row)
+    k_values = sorted({row["k"] for row in rows})
 
     def aggregate(subset):
         solved = [r for r in subset if is_solved(r)]
@@ -125,60 +136,89 @@ def summarize(rows):
             "statuses": {status: sum(1 for r in subset if r["status"] == status) for status in STATUSES},
         }
 
-    summary = {"planners": {}, "head-to-head": {}}
+    summary = {"k-values": k_values, "planners": {}, "head-to-head": {}}
     for tag, subset in sorted(by_planner.items()):
-        entry = {"overall": aggregate(subset), "tracks": {}}
-        tracks = sorted({r["track"] for r in subset})
-        for track in tracks:
+        entry = {"overall": aggregate(subset), "by-k": {}, "tracks": {}}
+        for k in k_values:
+            at_k = [r for r in subset if r["k"] == k]
+            if at_k:
+                entry["by-k"][str(k)] = aggregate(at_k)
+        for track in sorted({r["track"] for r in subset}):
             entry["tracks"][track] = aggregate([r for r in subset if r["track"] == track])
         summary["planners"][tag] = entry
 
-    # Head-to-head restricted to tasks every planner attempted, with unique solves.
+    # Head-to-head restricted to tasks every planner attempted, with unique solves —
+    # computed separately at each k, since that is the only level at which the
+    # behaviour counts are comparable.
     if len(by_planner) > 1:
-        common = set.intersection(*(set(r["task_id"] for r in subset) for subset in by_planner.values()))
-        solved_by = {tag: {r["task_id"] for r in subset if is_solved(r) and r["task_id"] in common}
-                     for tag, subset in by_planner.items()}
-        for tag in sorted(by_planner):
-            others = set.union(*(s for other, s in solved_by.items() if other != tag)) if len(solved_by) > 1 else set()
-            behaviours = sum(r["behaviour_count"] for r in by_planner[tag] if is_solved(r) and r["task_id"] in common)
-            summary["head-to-head"][tag] = {
-                "common-attempted": len(common),
-                "solved": len(solved_by[tag]),
-                "unique-solved": len(solved_by[tag] - others),
-                "behaviours-on-common": behaviours,
-            }
+        for k in k_values:
+            at_k = {tag: [r for r in subset if r["k"] == k] for tag, subset in by_planner.items()}
+            at_k = {tag: subset for tag, subset in at_k.items() if subset}
+            if len(at_k) < 2:
+                continue
+            common = set.intersection(*(set(r["task_id"] for r in subset) for subset in at_k.values()))
+            solved_by = {tag: {r["task_id"] for r in subset if is_solved(r) and r["task_id"] in common}
+                         for tag, subset in at_k.items()}
+            entry = {}
+            for tag in sorted(at_k):
+                others = set.union(*(s for other, s in solved_by.items() if other != tag))
+                behaviours = sum(r["behaviour_count"] for r in at_k[tag]
+                                 if is_solved(r) and r["task_id"] in common)
+                entry[tag] = {
+                    "common-attempted": len(common),
+                    "solved": len(solved_by[tag]),
+                    "unique-solved": len(solved_by[tag] - others),
+                    "behaviours-on-common": behaviours,
+                }
+            summary["head-to-head"][str(k)] = entry
     return summary
+
+
+_COVERAGE_HEADERS = ["planner", "k", "attempted", "solved", "k-sat", "behaviours", "plans",
+                     "calls/behaviour", "plans/1k-calls", "mean-s"]
+
+
+def _coverage_row(tag, k, entry):
+    return [
+        tag, k, entry["attempted"], entry["solved"], entry["k-satisfied"],
+        entry["behaviours-total"], entry["plans-total"],
+        _fmt(entry["mean-simulator-calls-per-behaviour"]),
+        _fmt(entry["mean-plans-per-1k-simulator-calls"], 2),
+        _fmt(entry["mean-solve-seconds"], 3),
+    ]
 
 
 def render_summary_text(summary):
     sections = []
-    coverage_rows = []
-    for tag, entry in summary["planners"].items():
-        overall = entry["overall"]
-        coverage_rows.append([
-            tag, overall["attempted"], overall["solved"], overall["k-satisfied"],
-            overall["behaviours-total"], overall["plans-total"],
-            _fmt(overall["mean-simulator-calls-per-behaviour"]),
-            _fmt(overall["mean-plans-per-1k-simulator-calls"], 2),
-            _fmt(overall["mean-solve-seconds"], 3),
-        ])
-    sections.append("== Coverage & diversity ==\n" + _table(
-        ["planner", "attempted", "solved", "k-sat", "behaviours", "plans", "calls/behaviour", "plans/1k-calls", "mean-s"],
-        coverage_rows,
-    ))
+    k_values = summary.get("k-values", [])
+
+    # Per k first: it is the comparable table, and the pooled one below is a summary of
+    # summaries that nothing should be quoted from without the k breakdown beside it.
+    per_k_rows = []
+    for k in k_values:
+        for tag, entry in summary["planners"].items():
+            at_k = entry.get("by-k", {}).get(str(k))
+            if at_k:
+                per_k_rows.append(_coverage_row(tag, k, at_k))
+    if per_k_rows:
+        sections.append("== Coverage & diversity, per k ==\n" + _table(_COVERAGE_HEADERS, per_k_rows))
+
+    coverage_rows = [_coverage_row(tag, "all", entry["overall"])
+                     for tag, entry in summary["planners"].items()]
+    sections.append("== Coverage & diversity, summed over k ==\n" + _table(_COVERAGE_HEADERS, coverage_rows))
 
     status_rows = []
     for tag, entry in summary["planners"].items():
         statuses = entry["overall"]["statuses"]
         status_rows.append([tag] + [statuses.get(s, 0) for s in STATUSES])
-    sections.append("== Status breakdown ==\n" + _table(["planner"] + STATUSES, status_rows))
+    sections.append("== Status breakdown (summed over k) ==\n" + _table(["planner"] + STATUSES, status_rows))
 
-    if summary["head-to-head"]:
+    for k, per_planner in summary["head-to-head"].items():
         head_rows = [
             [tag, h["common-attempted"], h["solved"], h["unique-solved"], h["behaviours-on-common"]]
-            for tag, h in summary["head-to-head"].items()
+            for tag, h in per_planner.items()
         ]
-        sections.append("== Head-to-head (tasks every planner attempted) ==\n" + _table(
+        sections.append(f"== Head-to-head at k={k} (tasks every planner attempted) ==\n" + _table(
             ["planner", "common", "solved", "unique", "behaviours"], head_rows,
         ))
     return "\n\n".join(sections) + "\n"
@@ -192,7 +232,7 @@ def analyze(sandbox_root, per_domain=False):
     with open(sandbox.analysis_dir / "results.csv", "w", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=CSV_COLUMNS)
         writer.writeheader()
-        writer.writerows({k: row.get(k) for k in CSV_COLUMNS} for row in rows)
+        writer.writerows({column: row.get(column) for column in CSV_COLUMNS} for row in rows)
 
     summary = summarize(rows)
     (sandbox.analysis_dir / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
@@ -200,15 +240,16 @@ def analyze(sandbox_root, per_domain=False):
     if per_domain:
         by_domain = defaultdict(lambda: defaultdict(list))
         for row in rows:
-            by_domain[(row["track"], row["domain"])][row["planner"]].append(row)
+            by_domain[(row["track"], row["domain"], row["k"])][row["planner"]].append(row)
         domain_rows = []
-        for (track, domain), planners in sorted(by_domain.items()):
+        for (track, domain, k), planners in sorted(by_domain.items(), key=lambda e: (e[0][2], e[0][0], e[0][1])):
             for tag, subset in sorted(planners.items()):
                 solved = [r for r in subset if is_solved(r)]
                 domain_rows.append([
-                    f"{track}:{domain}", tag, len(subset), len(solved),
+                    f"{track}:{domain}", k, tag, len(subset), len(solved),
                     sum(r["behaviour_count"] for r in solved),
                 ])
-        text += "\n== Per-domain ==\n" + _table(["domain", "planner", "attempted", "solved", "behaviours"], domain_rows) + "\n"
+        text += "\n== Per-domain, per k ==\n" + _table(
+            ["domain", "k", "planner", "attempted", "solved", "behaviours"], domain_rows) + "\n"
     (sandbox.analysis_dir / "summary.txt").write_text(text)
     return sandbox.analysis_dir

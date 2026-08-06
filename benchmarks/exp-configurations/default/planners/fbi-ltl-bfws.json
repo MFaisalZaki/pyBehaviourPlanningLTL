@@ -1,7 +1,6 @@
 {
   "planner-tag": "fbi-ltl-bfws",
   "planner": "fbi-ltl",
-  "k": 5,
   "search-config": {
     "planner": "bfws",
     "heuristic": "attract",

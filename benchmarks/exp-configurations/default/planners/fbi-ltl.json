@@ -1,7 +1,6 @@
 {
   "planner-tag": "fbi-ltl",
   "planner": "fbi-ltl",
-  "k": 5,
   "search-config": {},
   "comment": [
     "The published planner: all SearchConfig defaults."

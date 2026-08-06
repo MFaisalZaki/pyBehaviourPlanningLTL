@@ -115,6 +115,9 @@ def solve(args):
     from ltlbench.generator import slug_of
 
     planner_cfg = PlannerConfig.load(args.planner_cfg)
+    # k comes from the sweep, not the configuration file: the same configuration is run
+    # once per k, and the results directory the generator hands us is already k-specific.
+    k = args.k if getattr(args, "k", None) else (planner_cfg.k_values or [5])[0]
     track, domain, instance = args.task_id.split(":", 2)
     results_dir = Path(args.results_dir)
     errors_dir = Path(args.errors_dir)
@@ -132,7 +135,7 @@ def solve(args):
         "planner": {
             "tag": planner_cfg.tag,
             "planner": planner_cfg.planner,
-            "k": planner_cfg.k,
+            "k": k,
             "search-config": planner_cfg.search_config,
             "config-file": str(args.planner_cfg),
         },
@@ -170,7 +173,7 @@ def solve(args):
 
         solve_started = time.monotonic()
         try:
-            plans = planner.plan(planner_cfg.k)
+            plans = planner.plan(k)
             payload["status"] = "SOLVED" if plans else "UNSOLVABLE"
         except TimeoutError:
             plans = planner.plan_set
@@ -184,9 +187,9 @@ def solve(args):
         behaviour_count = diversity.count() if plans else 0
         report = planner.metrics_report()
         payload["metrics"] = {
-            "k-requested": planner_cfg.k,
+            "k-requested": k,
             "plans-found": len(plans),
-            "k-satisfied": len(plans) >= planner_cfg.k,
+            "k-satisfied": len(plans) >= k,
             "behaviour-count": behaviour_count,
             "plan-lengths": sorted(len(p.actions) for p in plans),
             "simulator-calls": report["simulator_calls"],
@@ -206,7 +209,7 @@ def solve(args):
         payload["status"] = "MEMOUT"
     except Exception:
         payload["status"] = "ERROR"
-        error_file = errors_dir / f"{planner_cfg.tag}__{slug_of(args.task_id)}.log"
+        error_file = errors_dir / f"{planner_cfg.tag}__k{k}__{slug_of(args.task_id)}.log"
         error_file.write_text(traceback.format_exc())
         payload["logs"].append(f"traceback in {error_file}")
     finally:
@@ -214,5 +217,5 @@ def solve(args):
         payload["timings"]["total-seconds"] = round(time.monotonic() - started, 3)
         _atomic_write(result_path, payload)
         marker.unlink(missing_ok=True)
-        print(f"{payload['status']}: {args.task_id} [{planner_cfg.tag}] -> {result_path}")
+        print(f"{payload['status']}: {args.task_id} [{planner_cfg.tag} k={k}] -> {result_path}")
     return 0

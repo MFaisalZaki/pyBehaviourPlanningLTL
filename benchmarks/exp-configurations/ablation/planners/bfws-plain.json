@@ -1,8 +1,10 @@
 {
   "planner-tag": "bfws-plain",
   "planner": "fbi-ltl",
-  "k": 5,
-  "search-config": {"planner": "bfws", "heuristic": "none"},
+  "search-config": {
+    "planner": "bfws",
+    "heuristic": "none"
+  },
   "comment": [
     "BFWS ordered by <novelty, #g> only - no behaviour heuristic (h_B = 0, ties",
     "FIFO). The control for bfws-hb."

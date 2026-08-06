@@ -3,6 +3,12 @@
   "cfgs": {
     "timelimit": "00:30:00",
     "memorylimit": "8GB",
+    "k-values": [
+      5,
+      10,
+      100,
+      1000
+    ],
     "slurm-time-headroom": "00:05:00",
     "slurm-memory-headroom": "1GB",
     "slurm": {
