@@ -83,12 +83,20 @@ expansions:
 Gripper needs the robot to return to a room it has already visited, and such a move adds no new
 literal, so every solution path is cut and the planner returns nothing.
 
-This rule is **deliberately left alone**: correcting it would change which plans are found and move
-the numbers in the published paper. [`tests/test_known_issues.py`](../tests/test_known_issues.py)
-pins the intended behaviour as a strict `xfail`, so the day the rule changes, the suite says so.
+The **default** rule is deliberately left alone: correcting it in place would change which plans are
+found and move the numbers in the published paper.
+[`tests/test_known_issues.py`](../tests/test_known_issues.py) pins the default behaviour as a strict
+`xfail`, so the day the default changes, the suite says so. The corrected rule exists behind a flag —
+`SearchConfig(novelty_rule="standard")`, or `SearchConfig(planner="bfws")` which uses correct
+partitioned novelty as a sort key rather than a filter; both solve Gripper (see
+[Search configurations](06-search-configurations.md)).
 
 **Workarounds:**
 
+- **Turn on the corrected rule** if reproducing the published numbers is not the goal:
+  `ForbiddenBehaviorLTLPlanner(env, dims, config=SearchConfig(novelty_rule="standard"))` — or
+  `planner="bfws"`. Verified on `PDDLEnvGripper-v0`: a length-11 plan where the default returns
+  nothing.
 - **Choose a domain that fits the rule.** Verified working: `PDDLEnvBaking-v0`, `PDDLEnvBlocks-v0`,
   `PDDLEnvMeetpass-v0`, `PDDLEnvDepot-v0`, `PDDLEnvHiking-v0`, `PDDLEnvMinecraft-v0`, the
   `PDDLEnvNavigation*` family. Domains needing state-revisiting (Gripper) do not work.

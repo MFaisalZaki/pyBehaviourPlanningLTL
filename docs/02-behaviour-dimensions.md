@@ -136,7 +136,31 @@ forbidden and the planner degenerates into plain top-k. This is the `fbi-ltl-nai
 paper compares against — the point of the comparison is that top-k finds plans with fewer distinct
 behaviours than FBI does for the same `k`.
 
+## The value-space API (optional)
+
+Beyond the two required methods, a dimension may describe its *value space* — what its
+behaviour formula pins about a completed plan (final cost, exact used-resource set,
+goal-predicate order). The base class defaults make all of it opt-in; a dimension that
+implements none of it keeps working, with pruning decisions unchanged:
+
+```python
+def init_summary(self): ...            # per-node summary of the prefix
+def update_summary(self, summary, t, action_trace, state): ...
+def plan_value(self, action_trace, ltl_trace): ...   # pure: the completed plan's value
+def forbid_value(self, value): ...     # register a found plan's value
+def reachable_values(self, prefix):    # over-approximation of values reachable by
+    return TOP                         # any completion; TOP is always sound
+def partition_key(self, summary): ...  # coarse cell for BFWS novelty partitioning
+```
+
+The value space powers the flagged search improvements — the R(n) ⊆ F prune, the h_B
+heuristic, BFWS's behaviour cells and archive collection. See
+[Search configurations](06-search-configurations.md) for what each flag does and the
+shipped dimensions (`cost_bound.py`, `resources.py`, `goal_predicate_ordering.py`) for
+three worked implementations.
+
 ## Next
 
 - [Custom simulators & dimensions](03-custom-simulators.md) — write your own dimension.
 - [Reproducing the paper experiments](04-paper-experiments.md) — the domain-specific dimensions.
+- [Search configurations](06-search-configurations.md) — the flagged search improvements.

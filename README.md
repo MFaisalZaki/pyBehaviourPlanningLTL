@@ -110,8 +110,11 @@ planner.solver_timeout = 60   # or None for no limit
 | 3 | [Custom simulators & dimensions](docs/03-custom-simulators.md) | Plan over your own environment; write a dimension |
 | 4 | [Reproducing the paper experiments](docs/04-paper-experiments.md) | Task files, the runner, SLURM, the analyser |
 | 5 | [Troubleshooting & known issues](docs/05-troubleshooting.md) | Install failures, empty results, the IW novelty rule |
+| 6 | [Search configurations](docs/06-search-configurations.md) | The flagged search improvements: progression monitor, (state, q) closed list, R(n) ⊆ F pruning, h_B, BFWS, corrected novelty |
 
-Runnable versions of the tutorial code live in [`examples/`](examples/).
+Runnable versions of the tutorial code live in [`examples/`](examples/). For benchmarking planner
+configurations against each other, see [`benchmarks/`](benchmarks/README.md) (`ltlbench`, modelled on
+ASPPlanners' `aspbench`).
 
 ## Running the tests
 
@@ -137,31 +140,40 @@ behaviour_planning_ltl/
   fbi/planner.py                  ForbiddenBehaviorLTLPlanner — the forbid-behaviour loop
   bss/behaviour_space.py          BehaviorSpaceLTL — traces -> LTLf, assumption checking
   bss/behaviour_diversity_count.py  BehaviourDiversityCount — the paper's diversity metric
+  bss/search_config.py            SearchConfig — every non-default search behaviour, flagged
+  bss/ltl_progression.py          In-house LTLf progression + DFA analysis (no MONA/sympy)
+  bss/behaviour_monitor.py        Incremental monitoring of the forbidden set
+  bss/behaviour_values.py         Behaviour value space: R(n) ⊆ F prune, h_B, cell archive
+  bss/metrics.py                  Simulator-call and pruning counters
   bss/tree_search_planners/
     iw_planner.py                 IWPlanner — width-based search with behaviour pruning
+    bfws_planner.py               BFWSPlanner — best-first width search over behaviour space
     sequential_plan.py            TreeSearchSequentialPlan — a plan (actions + state trace)
   bss/features/
     base.py                       DimensionConstructorTreeSearch — subclass this
     cost_bound.py                 Behaviour = plan cost
     goal_predicate_ordering.py    Behaviour = order goal predicates are achieved
     resources.py                  Behaviour = which resources are used
-paper_experiments/                Benchmark generation, SLURM runner, results analyser
+paper_experiments/                The published benchmark generation, SLURM runner, analyser
+benchmarks/                       ltlbench — benchmark harness (modelled on ASPPlanners' aspbench)
 examples/                         Runnable tutorial scripts
 ```
 
 ## Known limitations
 
-**The IW novelty rule is inverted.**
-[`iw_planner.py`](behaviour_planning_ltl/bss/tree_search_planners/iw_planner.py#L77) prunes
+**The default IW novelty rule is inverted.**
+[`iw_planner.py`](behaviour_planning_ltl/bss/tree_search_planners/iw_planner.py) prunes
 successors adding *fewer* than `i` new literals, so a larger `i` searches *less*, while `search`
 iterates `i` upward expecting to widen. Domains that need to revisit a state — `PDDLEnvGripper-v0` is
-the clearest case — therefore return no plans at all.
+the clearest case — therefore return no plans at all under the defaults.
 
-This is **left as-is on purpose**: correcting it would change which plans the planner finds and move
-the numbers in the published paper. It is pinned by a strict `xfail` in
+The **default** is left as-is on purpose: correcting it in place would change which plans the planner
+finds and move the numbers in the published paper. It is pinned by a strict `xfail` in
 [`tests/test_known_issues.py`](tests/test_known_issues.py) and explained in
 [Troubleshooting](docs/05-troubleshooting.md#cause-the-iw-novelty-rule-is-inverted), which also lists
-the domains that do work.
+the domains that do work. The corrected rule (and a BFWS planner, an incremental behaviour monitor,
+value-space pruning and the h_B heuristic) exist behind flags whose defaults preserve the published
+behaviour — see [Search configurations](docs/06-search-configurations.md).
 
 There is no in-process memory bound: cap memory with SLURM or `ulimit` around the run.
 `solver_timeout` *is* enforced (see below).
