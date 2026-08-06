@@ -18,6 +18,7 @@ class Move:
 
     def __init__(self, destination):
         self.destination = destination
+        self.variables = []  # what ResourcesTreeSearch reads; a plain move uses nothing
 
     def __str__(self):
         return f"move({self.destination})"
@@ -162,7 +163,11 @@ class RevisitEnv:
 
 
 class RouteTreeSearch(DimensionConstructorTreeSearch):
-    """Behaviour = which waypoints the route passes through."""
+    """Behaviour = which waypoints the route passes through.
+
+    Carries a value model (value = the visited-waypoint set) so archive-mode tests can
+    discriminate routes; reachable_values() deliberately stays at the base-class TOP to
+    keep exercising the default."""
 
     def __init__(self, additional_information):
         super().__init__("RouteTreeSearch", additional_information)
@@ -180,6 +185,84 @@ class RouteTreeSearch(DimensionConstructorTreeSearch):
         formula = f"FG({' & '.join(atom if last[atom] else f'!{atom}' for atom in mine)})"
         self.var_domain_values.add(formula)
         return formula
+
+    def init_summary(self):
+        return frozenset()
+
+    def update_summary(self, summary, t, action_trace, state):
+        return frozenset(w for w in GraphEnv.WAYPOINTS if f"visited_{w}" in state.literals)
+
+    def plan_value(self, action_trace, ltl_trace):
+        return frozenset(w for w in GraphEnv.WAYPOINTS if ltl_trace[-1][f"visited_{w}"])
+
+
+class GoalCountGraphEnv(GraphEnv):
+    """GraphEnv plus the optional goal-count protocol, for the BFWS #g open-list key."""
+
+    def unachieved_goals(self, state):
+        return 0 if state.at == "depot" else 1
+
+
+class Tool:
+    """An action carrying `variables`, the attribute ResourcesTreeSearch reads."""
+
+    def __init__(self, name, destination):
+        self.name = name
+        self.destination = destination
+        self.variables = [name]
+
+    def __str__(self):
+        return f"pick({self.name})"
+
+    __repr__ = __str__
+
+    def __eq__(self, other):
+        return isinstance(other, Tool) and other.name == self.name
+
+    def __hash__(self):
+        return hash(("tool", self.name))
+
+
+class ForkJoinEnv:
+    """Two actions that reach the *same* state via different resource choices.
+
+        start ──pick(tool_a)──> ready ──finish──> done
+          └────pick(tool_b)──────^
+
+    The state after either pick has identical literals ({at_ready}); which tool was
+    picked lives only in the action history. That is exactly the shape where the
+    published closed list (keyed on literals alone) merges two different behaviour
+    prefixes and loses one of the two used-resource behaviours.
+    """
+
+    RESOURCES = ["tool_a", "tool_b"]
+
+    def reset(self):
+        return GraphState("start", set()), {}
+
+    def successors(self, state):
+        if state.at == "start":
+            return [
+                (Tool("tool_a", "ready"), GraphState("ready", set())),
+                (Tool("tool_b", "ready"), GraphState("ready", set())),
+            ]
+        if state.at == "ready":
+            return [(Move("done"), GraphState("done", set()))]
+        return []
+
+    def is_goal(self, state):
+        return state.at == "done"
+
+    def is_terminal(self, state):
+        return False
+
+    def simulate(self, actions):
+        state, _ = self.reset()
+        trace = [state]
+        for action in actions:
+            state = GraphState(action.destination, set())
+            trace.append(state)
+        return trace
 
 
 def bfs_reaches_goal(env):

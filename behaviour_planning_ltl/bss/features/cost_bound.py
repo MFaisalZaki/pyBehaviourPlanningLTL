@@ -1,10 +1,12 @@
 
+from behaviour_planning_ltl.bss.behaviour_values import IntervalValues
 from behaviour_planning_ltl.bss.features.base import DimensionConstructorTreeSearch
 
 class CostBoundTreeSearch(DimensionConstructorTreeSearch):
     def __init__(self, additional_infomation:int):
         super().__init__("CostDimensionTreeSearch", additional_infomation)
         self.cost_is_str_prefix = 'cost_is'
+        self.forbidden_costs = set()
 
     def extract_ltl(self, t, action_trace, states_trace):
         cost_state_ltl = {}
@@ -26,3 +28,28 @@ class CostBoundTreeSearch(DimensionConstructorTreeSearch):
         self.var_domain_values.add(ret_behaviour_ltl)
         self.logs.append([f'behaviour #{len(self.logs)}: {ret_behaviour_ltl}'])
         return ret_behaviour_ltl
+
+    # ------------------------------------------------------------------ value space --
+    # Value = final plan length. Cost only grows along a prefix, so any completion of a
+    # depth-d node ends in [d, horizon]. Without a horizon the tail never saturates and
+    # the hard prune cannot fire — cost prunes late by its nature.
+
+    def init_summary(self):
+        return 0
+
+    def update_summary(self, summary, t, action_trace, state):
+        return len(action_trace)
+
+    def plan_value(self, action_trace, ltl_trace):
+        return len(action_trace)
+
+    def forbid_value(self, value):
+        self.forbidden_costs.add(value)
+
+    def reachable_values(self, prefix):
+        return IntervalValues(prefix, self.horizon, self.forbidden_costs)
+
+    def partition_key(self, summary):
+        # Depth as a partition key would make every node novel; cost contributes no
+        # partition refinement.
+        return None

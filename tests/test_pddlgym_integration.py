@@ -167,12 +167,39 @@ def test_resource_behaviour_is_reproducible_across_processes():
 @pytest.mark.xfail(
     strict=True,
     reason="Gripper needs the robot to re-enter a visited room, which adds no new literal "
-    "and is pruned by the IW novelty rule, so the search returns nothing. Left as-is "
-    "deliberately: changing the rule would move the published results.",
+    "and is pruned by the default IW novelty rule, so the search returns nothing. The "
+    "default is left as-is deliberately: changing the rule would move the published "
+    "results. The corrected rule lives behind SearchConfig(novelty_rule='standard') — "
+    "see test_gripper_solvable_with_standard_novelty below.",
 )
 def test_gripper_is_solvable():
     env = build_env("PDDLEnvGripper-v0")
 
     plans = ForbiddenBehaviorLTLPlanner(env, [CostBoundTreeSearch({"env": env})]).plan(1)
+
+    assert len(plans) == 1
+
+
+def test_gripper_solvable_with_standard_novelty():
+    """The companion to the xfail above: the corrected novelty rule (behind its flag)
+    returns a plan on the very domain the published rule cannot solve."""
+    from behaviour_planning_ltl.bss.search_config import SearchConfig
+
+    env = build_env("PDDLEnvGripper-v0")
+    config = SearchConfig(novelty_rule="standard")
+
+    plans = ForbiddenBehaviorLTLPlanner(env, [CostBoundTreeSearch({"env": env})], config=config).plan(1)
+
+    assert len(plans) == 1
+
+
+def test_gripper_solvable_with_bfws():
+    from behaviour_planning_ltl.bss.search_config import SearchConfig
+
+    env = build_env("PDDLEnvGripper-v0")
+
+    plans = ForbiddenBehaviorLTLPlanner(
+        env, [CostBoundTreeSearch({"env": env})], config=SearchConfig(planner="bfws")
+    ).plan(1)
 
     assert len(plans) == 1
