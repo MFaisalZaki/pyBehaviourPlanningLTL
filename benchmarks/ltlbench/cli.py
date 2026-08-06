@@ -109,6 +109,17 @@ def _generate(args):
     print(f"{len(runs)} (planner, task, k) runs -> {sandbox.root}")
     print(f"planners: {' '.join(p.tag for p in experiment.planners)}")
     print(f"k values: {' '.join(str(k) for k in experiment.k_values)}")
+    # A planner may narrow the sweep, and a narrowed sweep that reports the experiment's
+    # k values reads as complete when it is not. Name the exceptions.
+    narrowed = [(p.tag, p.runs_k(experiment.k_values)) for p in experiment.planners
+                if p.runs_k(experiment.k_values) != experiment.k_values]
+    for tag, values in narrowed:
+        print(f"  NOTE: {tag} runs only k={','.join(str(k) for k in values)} "
+              f"(its own \"k-values\"), not the full sweep")
+    expected = len(experiment.planners) * len(tasks) * len(experiment.k_values)
+    if len(runs) != expected:
+        print(f"  {expected - len(runs)} of {expected} (planner, task, k) combinations are "
+              f"not generated — see the notes above and any per-planner \"tracks\"")
     if args.apptainer_image:
         print(f"runs in: {args.apptainer_image}")
     print(f"submit:  {sandbox.slurm_dir / 'submit_all.sh'}")

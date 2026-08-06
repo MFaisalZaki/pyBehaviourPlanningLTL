@@ -270,6 +270,27 @@ PLANNER_COUNT=$(find "${EXP_DIR}/planners" -maxdepth 1 -name '*.json' | wc -l | 
 [ "$PLANNER_COUNT" -gt 0 ] || die "no planner configuration in ${EXP_DIR}/planners"
 say "planners (${PLANNER_COUNT}): $(ls "${EXP_DIR}/planners" | sed 's/\.json$//' | tr '\n' ' ')"
 
+# A work directory created before k became a sweep has planner files carrying a scalar
+# "k". Those files are reused, not overwritten, so without this the experiment would
+# claim four k values and generate one. Strip the field here -- this is the script's own
+# copy in the work directory, and exp-details.json is the authority on k either way.
+if grep -l '"k"[[:space:]]*:' "${EXP_DIR}/planners/"*.json >/dev/null 2>&1; then
+    say "updating planner configurations left over from before k was swept"
+    for planner in "${EXP_DIR}/planners/"*.json; do
+        "${PYTHON_BIN}" - "$planner" <<'PY'
+import json, sys
+from pathlib import Path
+
+path = Path(sys.argv[1])
+config = json.loads(path.read_text())
+if "k" in config:
+    removed = config.pop("k")
+    path.write_text(json.dumps(config, indent=2) + "\n")
+    print(f'  {path.name}: dropped "k": {removed} (k now comes from the experiment sweep)')
+PY
+    done
+fi
+
 # ----------------------------------------------------------------- install --
 build_apptainer_image() {
     local runtime=""

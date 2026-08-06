@@ -297,9 +297,20 @@ class PlannerConfig:
         planner = data.get("planner", "fbi-ltl")
         if planner not in ("fbi-ltl", "fbi-ltl-naive"):
             raise ValueError(f"{path}: unknown planner {planner!r}")
-        # A scalar "k" predates the sweep; read it as a one-element filter so an old
-        # configuration keeps running at exactly the k it named.
-        raw_k = data.get("k-values", data.get("k"))
+        # A scalar "k" predates the k sweep. Reading it as a one-element narrowing was
+        # the obvious back-compat move and it is a trap: setup_benchmark.sh reuses an
+        # existing experiment's planner files, so a directory created by the older
+        # script keeps its "k": 5 and quietly runs a quarter of the sweep while every
+        # summary line still says 5, 10, 100, 1000. Refuse it and say what to do.
+        if "k" in data:
+            raise ValueError(
+                f"{path}: 'k' is no longer a planner field — k is the experiment's sweep "
+                f"(cfgs['k-values'] in exp-details.json), and one configuration silently "
+                f"pinning itself to k={data['k']!r} would run a fraction of the sweep "
+                f"under a summary that says otherwise. Delete the field to sweep every k, "
+                f"or write \"k-values\": [{data['k']}] to mean it deliberately."
+            )
+        raw_k = data.get("k-values")
         return cls(
             tag=tag,
             planner=planner,

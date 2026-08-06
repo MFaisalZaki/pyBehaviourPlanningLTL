@@ -43,10 +43,19 @@ A run is a **(planner, task, k) triple**. Every experiment sweeps
 so each planner runs each task once per k, and k appears in every path
 (`results/<tag>/k<K>/<slug>.json`), every command (`--k <K>`), every job array
 (`ltlbench-<tag>-k<K>.sbatch`) and every aggregate. Change it once, in the experiment —
-`./setup_benchmark.sh --k-values "5 10"` writes it for you. A planner configuration may
-narrow the set with its own `"k-values": [5]`; the older scalar `"k": 5` is read as
-exactly that one-element narrowing, so configurations predating the sweep still run at
-the single k they named.
+`./setup_benchmark.sh --k-values "5 10"` writes it for you.
+
+A planner configuration may narrow the set with its own `"k-values": [5]`. When one
+does, `generate` names it and reports how many combinations are therefore missing —
+a narrowed sweep that printed the experiment's k values would read as complete when it
+is not.
+
+A scalar `"k"` on a planner is **rejected**, not read as a one-element narrowing. It
+predates the sweep, and `setup_benchmark.sh` reuses an existing experiment's planner
+files rather than overwriting them — so a work directory created by the older script
+would keep `"k": 5` and generate a quarter of the sweep while every summary line still
+said 5, 10, 100, 1000. Re-running `setup_benchmark.sh` over such a directory strips the
+stale field and says so; a hand-written one gets an error naming the fix.
 
 **k is never pooled away in the analysis.** `behaviour-count` is a count, not a rate:
 5 behaviours out of 5 requested and 5 out of 1000 are opposite results, and averaging

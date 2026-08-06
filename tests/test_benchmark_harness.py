@@ -301,15 +301,60 @@ class TestGenerator:
         assert by_tag["fbi-ltl"].runs_k(experiment.k_values) == [5]
         assert by_tag["fbi-ltl-bfws"].runs_k(experiment.k_values) == [5, 10, 100]
 
-    def test_legacy_scalar_k_pins_a_single_value(self, tmp_path):
-        """A configuration written before k was swept named one k; it keeps running at
-        exactly that one rather than silently inheriting four times the work."""
+        # And the generated sweep is short by exactly that planner's missing k values,
+        # which is what the CLI's NOTE line reports.
+        sandbox = Sandbox(tmp_path / "sandbox")
+        tasks = discover(["builtin"], include_domains=["delivery"])
+        runs = generate(experiment, tasks, sandbox)
+        assert len(runs) == (len(experiment.planners) - 1) * len(tasks) * 3 + len(tasks)
+
+    def test_legacy_scalar_k_is_rejected(self, tmp_path):
+        """A scalar 'k' predates the sweep, and setup_benchmark.sh reuses an existing
+        experiment's planner files — so treating it as a one-element narrowing meant a
+        work directory from the older script ran a quarter of the sweep while every
+        summary line still said 5/10/100/1000. It has to fail loudly instead."""
         write_experiment(tmp_path / "exp", [5, 10, 100])
         legacy = tmp_path / "exp" / "planners" / "fbi-ltl.json"
-        config = json.loads(legacy.read_text()) | {"k": 10}
-        legacy.write_text(json.dumps(config))
-        experiment = Experiment.load(tmp_path / "exp")
-        assert next(p for p in experiment.planners if p.tag == "fbi-ltl").runs_k(experiment.k_values) == [10]
+        legacy.write_text(json.dumps(json.loads(legacy.read_text()) | {"k": 10}))
+        with pytest.raises(ValueError, match="no longer a planner field"):
+            Experiment.load(tmp_path / "exp")
+
+    def test_setup_script_strips_a_stale_scalar_k(self, tmp_path):
+        """The end-to-end shape of the bug: a work directory created before k was swept
+        keeps its planner files (setup_benchmark.sh reuses, never overwrites them), so
+        the script has to clear the stale field or the sweep it reports is four times
+        the sweep it generates."""
+        import subprocess
+
+        exp = tmp_path / "experiment"
+        (exp / "planners").mkdir(parents=True)
+        template = BENCHMARKS_DIR / "exp-configurations" / "all-configurations"
+        (exp / "exp-details.json").write_text((template / "exp-details.json").read_text())
+        for source in (template / "planners").glob("*.json"):
+            config = json.loads(source.read_text()) | {"k": 5}   # as the old script left it
+            (exp / "planners" / source.name).write_text(json.dumps(config, indent=2))
+
+        with pytest.raises(ValueError, match="no longer a planner field"):
+            Experiment.load(exp)
+
+        # --apptainer-image + --skip-install so the script generates through
+        # `python3 -m ltlbench.cli` (stdlib only) instead of demanding an installed venv.
+        image = tmp_path / "prebuilt.sif"
+        image.write_bytes(b"")
+        result = subprocess.run(
+            ["bash", str(BENCHMARKS_DIR / "setup_benchmark.sh"), "--yes",
+             "--work-dir", str(tmp_path / "work"), "--exp-dir", str(exp),
+             "--apptainer-image", str(image), "--skip-install", "--k-values", "5 10"],
+            capture_output=True, text=True)
+        assert result.returncode == 0, result.stdout + result.stderr
+        assert "dropped" in result.stdout
+
+        experiment = Experiment.load(exp)
+        assert experiment.k_values == [5, 10]
+        for planner in experiment.planners:
+            assert planner.runs_k(experiment.k_values) == [5, 10], planner.tag
+        runs = json.loads((tmp_path / "work" / "tasks.json").read_text())["runs"]
+        assert len(runs) == len(experiment.planners) * len(discover(["builtin"])) * 2
 
     def test_planner_restricted_to_an_unswept_k_is_rejected(self, tmp_path):
         """It would generate no commands and vanish from the comparison silently."""
