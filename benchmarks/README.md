@@ -26,11 +26,21 @@ ltlbench analyze  --sandbox ../benchmark-run --per-domain
 ltlbench report   --sandbox ../benchmark-run
 ```
 
-The default experiment runs the **builtin** track: six dependency-free simulators from
-this repository's docs and tests, so the whole pipeline runs anywhere — no pddlgym, no
-planiverse. It exists for exactly the reason aspbench keeps a fixture smoke test: you
-validate the harness before you burn cluster time. For a *fast* validation add
-`--k-values 5`; the full k sweep below is not a seconds-long check.
+**The default sweep is the whole benchmark**: all three tracks, every instance of every
+domain, no per-domain cap, at k = 5, 10, 100, 1000. That is 1371 tasks x 10 planners x
+4 k = **54,840 runs**, and it needs pddlgym and planiverse installed (the setup script
+does that for you). Nothing is capped unless you cap it.
+
+For a fast check that the pipeline works before you spend cluster time:
+
+```bash
+./setup_benchmark.sh --tracks builtin --k-values 5 --yes    # 60 runs, seconds, no extras
+```
+
+The **builtin** track is six dependency-free simulators from this repository's docs and
+tests, so it runs anywhere — the same role aspbench's fixture smoke test plays. To trim
+the real sweep instead of replacing it, use `--max-instances N` (first N problems per
+domain) rather than dropping tracks.
 
 ## k is a sweep axis
 
@@ -208,10 +218,11 @@ Keeping them in a file is what lets `tasks` and `generate` stay stdlib-only: the
 are discovered once, on a machine with the environments installed, instead of importing
 pddlgym every time a sweep is generated. Refresh after upgrading pddlgym.
 
-**Scale.** The full matrix over every track is 1371 tasks x 10 planners x 4 k =
-**54,840 runs**. Cap it with `tasks.max-instances-per-domain` (`--max-instances N`),
-which takes the first N problems of each domain: at N=2 the same sweep is 6,160 runs.
-Drop planner configurations by deleting their files, and narrow k with `--k-values`.
+**Scale.** The default — every track, every instance — is 1371 tasks x 10 planners x
+4 k = **54,840 runs**. Cap it with `tasks.max-instances-per-domain` (`--max-instances
+N`), which takes the first N problems of each domain: at N=2 the same sweep is 6,160
+runs. Drop planner configurations by deleting their files, and narrow k with
+`--k-values`.
 
 `setup_benchmark.sh` installs the pddlgym extra and the planiverse wrappers
 automatically when the tracks you pick call for them, into the venv or into the image.
@@ -258,6 +269,14 @@ between them.
 | `--apptainer-image PATH` | build into, or reuse, this `.sif` (default `<work-dir>/ltlbench.sif`) |
 | `--rebuild-image` | rebuild even if the image exists |
 | `--bind PATH[:DEST]` | extra bind mount, repeatable |
+
+The image installs the pddlgym extra and the Planiverse wrappers whenever the tracks
+call for them. That path needs a compiler and headers in the image: `pddlgym 0.0.7`
+pins `pillow <10`, the newest Pillow under that cap is 9.5.0, and Pillow only began
+publishing cp312 wheels at 10.0 — so on Python 3.12 pip *must* build Pillow from source,
+which the `python:3.12-slim` base cannot do unaided (`RequiredDependencyException:
+zlib`). `ltlbench.def` installs `build-essential zlib1g-dev libjpeg-dev
+libfreetype6-dev` on that branch only, so an image built without the extras stays slim.
 
 Notes:
 

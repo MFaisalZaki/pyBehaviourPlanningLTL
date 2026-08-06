@@ -23,7 +23,9 @@
   },
   "tasks": {
     "tracks": [
-      "builtin"
+      "builtin",
+      "pddlgym",
+      "planiverse"
     ],
     "max-instances-per-domain": 0,
     "include-domains": [],

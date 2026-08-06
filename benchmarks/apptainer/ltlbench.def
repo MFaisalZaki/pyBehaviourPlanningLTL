@@ -33,7 +33,6 @@ From: python:3.12-slim
     apt-get update
     # git: the Planiverse wrappers are only distributed as a repository.
     apt-get install -y --no-install-recommends git
-    rm -rf /var/lib/apt/lists/*
 
     python -m pip install --no-cache-dir --upgrade pip setuptools wheel
     python -m pip install --no-cache-dir /opt/ltlbench
@@ -45,6 +44,15 @@ From: python:3.12-slim
     # traceback rather than vanishing.
     EXTRAS=/opt/ltlbench/.ltlbench-extras
     if [ -f "$EXTRAS" ] && grep -q pddlgym "$EXTRAS"; then
+        # pddlgym 0.0.7 pins `pillow <10,>=8`, and the newest Pillow under that cap is
+        # 9.5.0, whose manylinux wheels stop at cp311 -- Pillow only started publishing
+        # cp312 wheels at 10.0. So on this image pip *must* compile Pillow from source,
+        # and the slim base has no zlib/jpeg headers to compile it against. These are
+        # installed only on this branch, so an image built without the extras stays
+        # slim. They are kept rather than purged: removing the -dev packages risks
+        # autoremoving the runtime libraries Pillow now links against.
+        apt-get install -y --no-install-recommends \
+            build-essential zlib1g-dev libjpeg-dev libfreetype6-dev
         python -m pip install --no-cache-dir "/opt/ltlbench[pddlgym]" \
             || echo "WARNING: the pddlgym extra failed to install" >&2
         # --no-deps is required: Planiverse's optional stack pins a scipy that will not
@@ -52,7 +60,22 @@ From: python:3.12-slim
         python -m pip install --no-cache-dir --no-deps \
             "git+https://github.com/MFaisalZaki/Planiverse.git" \
             || echo "WARNING: planiverse failed to install" >&2
+
+        # Record what actually landed, so a half-installed image is discoverable from
+        # the outside instead of only from a scrollback the builder may not have kept.
+        python - <<'PYCHECK' > /opt/ltlbench/.ltlbench-extras-status || true
+import importlib
+for name in ("pddlgym", "planiverse"):
+    try:
+        importlib.import_module(name)
+        print(f"{name}: ok")
+    except Exception as exc:
+        print(f"{name}: MISSING ({type(exc).__name__}: {exc})")
+PYCHECK
+        cat /opt/ltlbench/.ltlbench-extras-status
     fi
+
+    rm -rf /var/lib/apt/lists/*
 
     # Bind targets for the host sandbox and experiment directories. Apptainer can only
     # bind onto a path that exists in the image when the overlay is read-only, which is

@@ -32,7 +32,7 @@ EXP_DIR=""
 CONFIGURATIONS="all-configurations"
 TIME_LIMIT="00:30:00"
 MEMORY_LIMIT="8GB"
-TRACKS="builtin"
+TRACKS="builtin pddlgym planiverse"
 MAX_INSTANCES="0"
 K_VALUES="5 10 100 1000"
 PARTITION=""
@@ -64,7 +64,8 @@ Options:
   --venv DIR               virtualenv location               (default: <work-dir>/venv)
   --time-limit VALUE       per task, e.g. 00:30:00 or 30m
   --memory-limit VALUE     per task, e.g. 8GB
-  --tracks "a b c"         subset of: builtin pddlgym planiverse
+  --tracks "a b c"         subset of: builtin pddlgym planiverse (default: all three;
+                           "--tracks builtin" is the dependency-free smoke track)
   --max-instances N        first N problems per domain, 0 for all (pddlgym has 1290
                            instances across 82 domains -- cap it for a trial sweep)
   --k-values "5 10 100"    the k sweep: every task is run once per value

@@ -42,7 +42,8 @@ class TestConfig:
         write_default_experiment(tmp_path / "exp")
         experiment = Experiment.load(tmp_path / "exp")
         assert experiment.time_limit == 1800
-        assert experiment.tracks == ["builtin"]
+        assert experiment.tracks == ["builtin", "pddlgym", "planiverse"]
+        assert experiment.max_instances_per_domain == 0
         assert {p.tag for p in experiment.planners} == {
             "fbi-ltl", "fbi-ltl-naive", "fbi-ltl-bfws", "fbi-ltl-bfws-archive",
         }
@@ -198,6 +199,21 @@ class TestCatalog:
         tasks = {t.domain for t in discover(["pddlgym"])}
         assert not (set(empty) & tasks)
 
+    def test_the_shipped_experiments_sweep_every_instance_by_default(self):
+        """The default is the whole benchmark, not a corner of it: all three tracks, no
+        per-domain cap. A default that quietly covered six toy simulators is how numbers
+        get quoted from a sweep that never ran the paper's domains."""
+        catalog = load_catalog()
+        everything = sum(sum(domains.values()) for domains in catalog.values())
+        for name in ("all-configurations", "default", "ablation"):
+            experiment = Experiment.load(BENCHMARKS_DIR / "exp-configurations" / name)
+            assert experiment.tracks == ["builtin", "pddlgym", "planiverse"], name
+            assert experiment.max_instances_per_domain == 0, name
+            assert not experiment.include_domains and not experiment.exclude_domains, name
+            tasks = discover(experiment.tracks, experiment.include_domains,
+                             experiment.exclude_domains, experiment.max_instances_per_domain)
+            assert len(tasks) == everything, name
+
     def test_catalog_matches_the_paper_task_generator(self):
         """paper_experiments/generate-benchmark-slurm-tasks.py enumerates every non-Test
         PDDLEnv* in the gym registry and hard-codes puzznic/nasim/pandemic. The harness
@@ -344,7 +360,8 @@ class TestGenerator:
         result = subprocess.run(
             ["bash", str(BENCHMARKS_DIR / "setup_benchmark.sh"), "--yes",
              "--work-dir", str(tmp_path / "work"), "--exp-dir", str(exp),
-             "--apptainer-image", str(image), "--skip-install", "--k-values", "5 10"],
+             "--apptainer-image", str(image), "--skip-install", "--k-values", "5 10",
+             "--tracks", "builtin"],   # builtin alone keeps the assertion below small
             capture_output=True, text=True)
         assert result.returncode == 0, result.stdout + result.stderr
         assert "dropped" in result.stdout

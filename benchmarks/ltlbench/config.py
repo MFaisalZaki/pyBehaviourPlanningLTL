@@ -10,7 +10,8 @@ exp-details.json
                 "slurm": { "cpus-per-task": 1, "partition": null, "account": null,
                            "qos": null, "max-parallel-jobs": 50,
                            "max-array-size": 1000, "extra-directives": [] } },
-      "tasks": { "tracks": ["builtin"], "max-instances-per-domain": 0,
+      "tasks": { "tracks": ["builtin", "pddlgym", "planiverse"],
+                 "max-instances-per-domain": 0,           // 0 = every instance
                  "include-domains": [], "exclude-domains": [] } }
 
 planners/<name>.json — one file per configuration; every .json in the directory is
@@ -24,9 +25,11 @@ benchmarked (to drop one, delete the file):
 
 k is a sweep axis, not a constant: a run is a (planner, task, k) triple and every pair
 is run once per value of `cfgs["k-values"]`. A planner may narrow that set with its own
-"k-values" (a filter, exactly like "tracks"); the legacy scalar "k" is read as a
-one-element filter, so a configuration written before the sweep existed still runs at
-the single k it named.
+"k-values" (a filter, exactly like "tracks"), and `generate` reports it when one does.
+A scalar "k" is rejected — see PlannerConfig.load.
+
+The default sweep is every track and every instance: `discover` caps nothing unless
+"max-instances-per-domain" says so.
 
 Limits accept "HH:MM:SS" / "30m" / plain seconds, and "8GB" / plain MiB.
 """
@@ -60,8 +63,12 @@ DEFAULT_EXP_DETAILS = {
             "extra-directives": [],
         },
     },
+    # Every track, every instance, no cap: the default sweep is the whole benchmark,
+    # because a default that quietly covered a corner of it is how you end up quoting
+    # numbers from six toy simulators. `--tracks builtin --k-values 5` is the fast
+    # smoke check; "max-instances-per-domain" caps a trial run.
     "tasks": {
-        "tracks": ["builtin"],
+        "tracks": ["builtin", "pddlgym", "planiverse"],
         "max-instances-per-domain": 0,
         "include-domains": [],
         "exclude-domains": [],
