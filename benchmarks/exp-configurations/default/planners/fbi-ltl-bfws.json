@@ -1,0 +1,13 @@
+{
+  "planner-tag": "fbi-ltl-bfws",
+  "planner": "fbi-ltl",
+  "k": 5,
+  "search-config": {
+    "planner": "bfws",
+    "heuristic": "attract",
+    "reachable_prune": true
+  },
+  "comment": [
+    "BFWS with the attract h_B and the R(n) subseteq F prune."
+  ]
+}

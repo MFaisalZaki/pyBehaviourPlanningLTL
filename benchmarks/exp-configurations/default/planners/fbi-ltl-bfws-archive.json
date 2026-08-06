@@ -1,0 +1,14 @@
+{
+  "planner-tag": "fbi-ltl-bfws-archive",
+  "planner": "fbi-ltl",
+  "k": 5,
+  "search-config": {
+    "planner": "bfws",
+    "collect": "archive",
+    "heuristic": "attract",
+    "reachable_prune": true
+  },
+  "comment": [
+    "One search fills many behaviour cells (collect=archive)."
+  ]
+}

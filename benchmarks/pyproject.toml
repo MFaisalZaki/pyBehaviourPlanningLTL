@@ -1,0 +1,20 @@
+[project]
+name = "ltlbench"
+version = "0.1.0"
+description = "Benchmark harness for behaviour_planning_ltl (modelled on ASPPlanners' aspbench)"
+requires-python = ">=3.12"
+# Deliberately dependency-free: only `ltlbench solve` needs the planning stack, and it
+# gets it from the sibling editable install (pip install -e ..) rather than duplicating
+# the pin here. Every other stage is stdlib.
+dependencies = []
+
+[project.scripts]
+ltlbench = "ltlbench.cli:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["ltlbench*"]
