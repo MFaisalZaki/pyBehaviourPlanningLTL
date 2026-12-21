@@ -43,7 +43,12 @@ class Monitor:
 
 @cache
 def monitor(formula):
-    return Monitor(LTLfParser()(formula))
+    return Monitor(_parser()(formula))
+
+
+@cache
+def _parser():
+    return LTLfParser()   # building its grammar costs as much as compiling a small formula
 
 
 @cache
