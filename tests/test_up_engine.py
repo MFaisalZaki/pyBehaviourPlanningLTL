@@ -73,10 +73,11 @@ def test_score_is_indicators_on_the_valid_distinct_plans(tmp_path):
                           'b_maxmin': indicators.b_maxmin(scored),
                           'b_novelty': indicators.b_novelty(scored, kappa=3)}
     assert sorted(result.plans) == [1, 4, 5, 6]
-    assert result.plans[1] == {'behaviour': str(scored[0].behaviour)}
+    assert result.plans[1] == {'behaviour': space.formula(scored[0].behaviour)}
 
 
 def test_replay_gives_the_planners_behaviours():
     space = BehaviourSpace(problem('puzznic', index=0).env, FEATURES, quality_bound=1.5)
     for plan in BCoveragePlanner(space).plan(5):
         assert replay(space, plan.actions).behaviour == plan.behaviour
+        assert replay(space, plan.actions).behaviour_str == plan.behaviour_str

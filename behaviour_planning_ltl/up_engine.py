@@ -58,7 +58,7 @@ def replay(space, actions):
     for action, state in zip(actions, states[1:]):
         partials = [f.step(p, action, state) for f, p in zip(space.features, partials)]
     behaviour = Behaviour(space.keys, tuple(f.value(p) for f, p in zip(space.features, partials)))
-    return BehaviourPlan(list(actions), states, behaviour, str(behaviour))
+    return BehaviourPlan(list(actions), states, behaviour, space.formula(behaviour))
 
 
 class BehaviourPlannerSim(up.engines.Engine, PlanSetPlannerMixin):
@@ -168,4 +168,4 @@ def score(run: StageRun) -> StageResult:
     values = {'dimensions': ';'.join(space.keys), 'plans': len(plans),
               **_indicators(Indicators(space), plans, run.options.get('kappa', 3))}
     return StageResult(run=values,
-                       plans={e.index: {'behaviour': str(p.behaviour)} for e, p in zip(entries, plans)})
+                       plans={e.index: {'behaviour': p.behaviour_str} for e, p in zip(entries, plans)})

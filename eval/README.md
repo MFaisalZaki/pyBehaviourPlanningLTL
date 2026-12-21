@@ -24,6 +24,9 @@ up-lab builds the planner's and the scoring stage's environments itself, with uv
 `experiment.yaml` installs this checkout (editable) and the Planiverse checkout next to it with
 the overrides of `planiverse-overrides.txt`, which drop the dependencies of the simulators the
 games do not use (up-lab passes a planner's `source` to `uv pip install` as it stands).
+The overrides also drop `lark-parser` (flloat's declared parser, which installs a module `lark`
+as Behaviour Spaces' `lark` 1.x does), so the environments hold lark 1.x only, which flloat
+runs on.
 
 ## Run
 
@@ -60,9 +63,11 @@ Results go to `eval/experiments/<name>/`: `runs/<run-id>/` (the plans, `validati
 The instances are a handful of those a breadth-first search solves in under 3 s and 70 MB
 (measured one at a time over indices 0 to 7 of each game; puzznic 2 does not finish in 20 s,
 lolo 6 and 7 have no plan, and amazing_tater 3 takes 16 s and 450 MB). Their shortest lengths
-are `reference_cost`. With k = 10 and the bound 1.5, `bp-sim-coverage` and `bp-sim-maxsum`
-finish on every task within 15 s and 200 MB, except lolo 4 and 5 (`bp-sim-coverage` 13 s and
-530 MB, `bp-sim-maxsum` stopped at 60 s with 1.5 GB and 2 or 3 plans).
+are `reference_cost`. Building a task's property automata takes 0.4 to 1.3 s, and those of
+`cost`, once the bound is known, up to 7 s (amazing_tater 0, 19 properties). With k = 10 and the
+bound 1.5, `bp-sim-coverage` and `bp-sim-maxsum` then finish on every task within 15 s and
+210 MB, except lolo 4 and 5 (`bp-sim-coverage` 16 s and 600 MB, `bp-sim-maxsum` stopped at
+60 s with 1.3 GB and one plan).
 
 The baselines are those of the ASP evaluation with the top-k version in place of Forbid
 Iterative: it finds `pool_factor * k` (10k) plans within the bound and Behaviour Spaces'
@@ -71,14 +76,21 @@ Iterative: it finds `pool_factor * k` (10k) plans within the bound and Behaviour
 Each task's `features` attribute is its behaviour space; the planners plan for it and the
 scoring stage scores every variant's plans under it, `bp-sim-topk` included:
 
-| Game | `go` events (order of first achievement) | `ru` resources |
+A behaviour is an LTLf formula: each dimension is a list of LTLf properties, a plan's value
+on it is the truth vector of those properties on its trace, and its behaviour is the
+conjunction of each property or its negation (the per-plan `behaviour` column holds it).
+`go` has F(e) per event and, per ordered pair, e first achieved strictly before f; `ru` has
+F(uses_x) per listed resource; `cost` has "at least c actions" per length above the shortest,
+up to the bound.
+
+| Game | `go` events | `ru` resources |
 |---|---|---|
 | puzznic | `cleared(box-<colour>` for each colour of the level | left, right, up, down |
 | lolo | `hearts-left(1)`, `at(egg`, `door-open` | left, right, up, down, shoot |
 | flipull | `holding(block-1` to `holding(block-4`: which colour comes into hand | up, down, throw |
 | amazing_tater | the first three non-positional literals the shortest plan makes true (turnstiles turned in 0, blocks pushed in 1) | left, right, up, down |
 
-and `cost`, the plan length, in all of them. The scoring stage is
+and `cost` in all of them. The scoring stage is
 `behaviour_planning_ltl.up_engine:score`: `Indicators` over the run's valid, distinct plans,
 with the result shape of up-lab's built-in `behaviour-spaces` stage, whose name it takes so
 that the columns match those of the ASP evaluation.

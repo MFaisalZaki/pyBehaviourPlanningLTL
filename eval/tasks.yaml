@@ -7,8 +7,9 @@
 #
 # `features` is the behaviour space of the task, as BehaviourSpace takes it: the
 # variants plan for it and the scoring stage scores every plan set under it.
-# `go` events are prefixes of the state's literals, `ru` counts the movement
-# words of the actions, `cost` is the plan length.
+# `go` events are prefixes of the state's literals (a property F(e) per event and one per
+# ordered pair, e first achieved before f), `ru` gives F(uses_x) for each listed movement
+# word, `cost` gives "at least c actions" for each length above the shortest.
 directions: &directions [ru, {pattern: "^[a-z]+", resources: [left, right, up, down]}]
 lolo: &lolo
   - [go, {events: ["hearts-left(1)", "at(egg", door-open]}]

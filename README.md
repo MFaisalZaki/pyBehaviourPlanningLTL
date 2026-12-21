@@ -188,7 +188,10 @@ behaviour, `FG(...)` formulas over the last state). They need that version of th
 [eval/README.md](eval/README.md): the current planners and a pool-then-select baseline on
 Planiverse's games, run with [up-lab](https://github.com/MFaisalZaki/uplab) through the UP
 engine `behaviour_planning_ltl.up_engine:BehaviourPlannerSim` (which needs up-lab's
-`up-lab-worker` and Python 3.13; its tests are skipped without them).
+`up-lab-worker` and Python 3.13; its tests are skipped without them). Each task names its behaviour
+space there as `go` events, `ru` resources and `cost`, and every variant's plans are scored
+under it by `behaviour_planning_ltl.up_engine:score`, with each plan's behaviour exported as its
+LTLf formula.
 
 ## Citation
 

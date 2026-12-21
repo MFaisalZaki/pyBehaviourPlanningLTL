@@ -19,3 +19,6 @@ pymunk; python_version < "0"
 factory-sim; python_version < "0"
 pyboy; python_version < "0"
 stable-retro; python_version < "0"
+# flloat declares lark-parser 0.12, whose module `lark` clashes with the lark 1.x Behaviour
+# Spaces needs; flloat runs on lark 1.x, so only that is installed.
+lark-parser; python_version < "0"
