@@ -2,7 +2,7 @@
 
 Puzznic level 1: slide blocks until every pair of the same colour has been cleared. The
 behaviour of a plan is an LTLf formula: whether and in which order the two colours are
-cleared, which of the four directions the cursor moves in, and how long the plan is.
+cleared, and which of the four directions the cursor moves in.
 
 Run with:
     python examples/quickstart.py
@@ -14,7 +14,6 @@ from behaviour_planning_ltl import BehaviourSpace, BMaxSumPlanner, BCoveragePlan
 FEATURES = [
     ('go', {'events': ['cleared(box-1', 'cleared(box-2']}),
     ('ru', {'pattern': r'^[a-z]+', 'resources': ['left', 'right', 'up', 'down']}),
-    'cost',
 ]
 
 

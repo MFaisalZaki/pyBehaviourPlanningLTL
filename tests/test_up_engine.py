@@ -4,7 +4,6 @@ import pytest
 pytest.importorskip('up_lab_worker', reason="the engine implements up-lab-worker's plan-set mixin")
 pytest.importorskip('planiverse.up', reason='the engine plans for planiverse.up problems')
 
-from planiverse.planners.width.result import Budget  # noqa: E402
 from planiverse.up import problem  # noqa: E402
 from unified_planning.engines.results import PlanGenerationResultStatus as Status  # noqa: E402
 from unified_planning.exceptions import UPUsageError  # noqa: E402
@@ -15,7 +14,7 @@ from behaviour_planning_ltl import BCoveragePlanner, BehaviourSpace, Indicators 
 from behaviour_planning_ltl.up_engine import BehaviourPlannerSim, replay, score  # noqa: E402
 
 FEATURES = [('go', {'events': ['cleared(box-1', 'cleared(box-2']}),
-            ('ru', {'pattern': r'^[a-z]+', 'resources': ['left', 'right', 'up', 'down']}), 'cost']
+            ('ru', {'pattern': r'^[a-z]+', 'resources': ['left', 'right', 'up', 'down']})]
 METRICS = {'outcome', 'features', 'behaviours', 'expansions', 'simulator_expansions',
            'optimal_length', 'cost_bound'}
 
@@ -32,8 +31,8 @@ def test_every_indicator_returns_valid_plans(indicator):
         with PlanValidator(problem_kind=task.kind, plan_kind=plan.kind) as validator:
             assert validator.validate(task, plan).status.name == 'VALID'
     assert METRICS <= set(result.metrics) and result.metrics['cost_bound'] == '15'
-    assert result.metrics['features'] == ('' if indicator == 'topk' else 'go,ru,cost')
-    assert result.metrics['behaviours'] == {'topk': '1', 'coverage': '5', 'maxsum': '5'}.get(indicator, '3')
+    assert result.metrics['features'] == ('' if indicator == 'topk' else 'go,ru')
+    assert result.metrics['behaviours'] == {'topk': '1', 'coverage': '3', 'maxsum': '3'}.get(indicator, '2')
     assert ('pool' in result.metrics) == indicator.startswith('pool')
 
 
@@ -60,14 +59,13 @@ def test_score_is_indicators_on_the_valid_distinct_plans(tmp_path):
     entries = [PlanEntry(i + 1, tmp_path, p, True, len(p.actions), None) for i, p in enumerate(up_plans)]
     entries[1] = PlanEntry(2, tmp_path, up_plans[1], False, None, None)       # invalid
     entries[2] = PlanEntry(3, tmp_path, up_plans[0], True, 10, 1)             # duplicate
-    run = StageRun('behaviour-spaces', {'features': FEATURES, 'quality_bound': 1.5}, {}, tmp_path,
+    run = StageRun('behaviour-spaces', {'features': FEATURES}, {}, tmp_path,
                    task, entries)
     result = score(run)
 
-    assert space.prepare(Budget().start()) is None
     scored = [replay(space, plans[i].actions) for i in (0, 3, 4, 5)]
     indicators = Indicators(space)
-    assert result.run == {'dimensions': 'go;ru;cost', 'plans': 4,
+    assert result.run == {'dimensions': 'go;ru', 'plans': 4,
                           'b_coverage': indicators.b_coverage(scored),
                           'b_maxsum': indicators.b_maxsum(scored),
                           'b_maxmin': indicators.b_maxmin(scored),

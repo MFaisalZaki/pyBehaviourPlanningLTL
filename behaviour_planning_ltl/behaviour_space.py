@@ -89,8 +89,6 @@ class BehaviourSpace:
             return 'timeout' if result.status == 'out_of_budget' else 'unsolvable'
         self.shortest = len(result.plan)
         self.cost_bound = floor(self.shortest * self.quality_bound)
-        for f in self.features:
-            f.bind(self.shortest, self.cost_bound)
         state, _ = self.env.reset()
         partials = tuple(f.start(self.env, state) for f in self.features)
         self.root = Node((state.literals, partials), state, partials, 0, self.env.is_goal(state))

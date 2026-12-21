@@ -45,7 +45,6 @@ env = make('puzznic', index=0)
 space = BehaviourSpace(env, [
     ('go', {'events': ['cleared(box-1', 'cleared(box-2']}),                      # which colour is cleared first
     ('ru', {'pattern': r'^[a-z]+', 'resources': ['left', 'right', 'up', 'down']}),  # directions used
-    'cost',                                                                       # plan length
 ], quality_bound=1.2)
 
 result = BMaxSumPlanner(space).plan(k=5, timeout=60)     # or BCoveragePlanner(space)
@@ -132,10 +131,8 @@ costs pruning, never correctness.
 |---|---|---|
 | `go` | per event e, `F(e)`; per ordered pair, a first achieved strictly before b: `(!b U (a & !b))` | `events`: literal prefixes of `str(literal)`, compiled regexes or callables on the state |
 | `ru` | per listed resource x, `F(uses_x)`: the set of resources used | `pattern` (regex on `str(action)`, or a callable), `resources` |
-| `cost` | per c from shortest + 1 to the cost bound, "at least c actions": c nested `X(true)` | none |
 
-The `cost` thresholds imply each other in LTLf itself, so the consistency table makes its
-reach a chain, and its psi is the length difference over the range. Event and resource names
+Event and resource names
 become atoms by lowering them and replacing other characters with `_` (`cleared(box-1` gives
 `cleared_box_1`).
 
@@ -146,7 +143,7 @@ from behaviour_planning_ltl import LTLDimension
 
 route = LTLDimension('route', {'via_c': 'F(at_c)', 'back_at_hub': 'X(F(at_hub))'},
                      atoms=lambda action, state: {f'at_{state.at.lower()}'})
-space = BehaviourSpace(env, ['cost', route])
+space = BehaviourSpace(env, [route])
 ```
 
 `atoms(action, state)` returns the set of true atoms (or a dict to bools); action is None at
@@ -189,7 +186,7 @@ behaviour, `FG(...)` formulas over the last state). They need that version of th
 Planiverse's games, run with [up-lab](https://github.com/MFaisalZaki/uplab) through the UP
 engine `behaviour_planning_ltl.up_engine:BehaviourPlannerSim` (which needs up-lab's
 `up-lab-worker` and Python 3.13; its tests are skipped without them). Each task names its behaviour
-space there as `go` events, `ru` resources and `cost`, and every variant's plans are scored
+space there as `go` events and `ru` resources, and every variant's plans are scored
 under it by `behaviour_planning_ltl.up_engine:score`, with each plan's behaviour exported as its
 LTLf formula.
 

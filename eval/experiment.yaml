@@ -52,13 +52,12 @@ variants:
     engine: "behaviour_planning_ltl.up_engine:BehaviourPlannerSim"
     params: {indicator: pool-maxsum, features: "${task.features}", pool_factor: 10}
 
-# k plans of at most 1.5 times the shortest length. Plan length is the only cost, and at 1.0
-# these games have few plans and one behaviour (1 to 24 shortest plans, all of one behaviour,
-# on five of the tasks); at 1.5 the same five have 7 to 19 behaviours among 100 plans.
+# k shortest plans only (quality_bound 1.0; plan length is the cost). See eval/README.md for
+# how few shortest plans, and behaviours, these tasks have.
 requests:
-  - {name: k5,   mode: planset, k: 5,   quality_bound: 1.5}
-  - {name: k10,  mode: planset, k: 10,  quality_bound: 1.5}
-  - {name: k100, mode: planset, k: 100, quality_bound: 1.5}
+  - {name: k5,   mode: planset, k: 5,   quality_bound: 1.0}
+  - {name: k10,  mode: planset, k: 10,  quality_bound: 1.0}
+  - {name: k100, mode: planset, k: 100, quality_bound: 1.0}
 
 limits: {time: 1800, memory_mb: 16384, cores: 1}   # enforced by Slurm; none on this machine
 
@@ -72,7 +71,6 @@ stages:
     python: "3.13"
     options:
       features: "${task.features}"
-      quality_bound: "${request.quality_bound}"
 
 executor:
   kind: local                     # slurm on the cluster

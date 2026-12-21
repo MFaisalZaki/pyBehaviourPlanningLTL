@@ -73,18 +73,12 @@ class LTLDimension:
 
     def __init__(self, key, properties, atoms):
         self.key, self.atoms = key, atoms
-        self.set_properties(properties)
-
-    def set_properties(self, properties):
         self.properties = dict(properties)
         self.formulas = list(self.properties.values())
         self.monitors = [monitor(f) for f in self.formulas]
         self.pairs = {(i, j): admitted(self.formulas[i], self.formulas[j])
                       for i, j in combinations(range(len(self.formulas)), 2)}
         self._reach, self._listed, self._bound = {}, {}, {}
-
-    def bind(self, shortest, cost_bound):
-        """Told the shortest plan length and the cost bound once the space knows them."""
 
     def _true(self, action, state):
         true = self.atoms(action, state)
@@ -167,24 +161,11 @@ def ru(pattern, resources):
                         lambda action, state: {names[x] for x in tokens(action) if x in names} if action else ())
 
 
-class _Cost(LTLDimension):
-    def bind(self, shortest, cost_bound):
-        # "At least c actions" as c nested X(true): the implications between thresholds hold
-        # in LTLf itself, so the pairwise table makes the reach a chain.
-        self.set_properties({f'at_least_{c}': 'X(' * c + 'true' + ')' * c
-                             for c in range(shortest + 1, cost_bound + 1)})
-
-
-def cost():
-    """Per c from shortest + 1 to the cost bound, "the plan has at least c actions"."""
-    return _Cost('cost', {}, lambda action, state: ())
-
-
-FEATURES = {'go': go, 'ru': ru, 'cost': cost}
+FEATURES = {'go': go, 'ru': ru}
 
 
 def make_feature(spec):
-    """A dimension from itself, a key (`'cost'`) or a key with options (`('go', {...})`)."""
+    """A dimension from itself, or a key with options (`('go', {...})`)."""
     if isinstance(spec, LTLDimension):
         return spec
     key, options = (spec, {}) if isinstance(spec, str) else spec

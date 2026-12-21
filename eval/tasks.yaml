@@ -9,32 +9,30 @@
 # variants plan for it and the scoring stage scores every plan set under it.
 # `go` events are prefixes of the state's literals (a property F(e) per event and one per
 # ordered pair, e first achieved before f), `ru` gives F(uses_x) for each listed movement
-# word, `cost` gives "at least c actions" for each length above the shortest.
+# word.
 directions: &directions [ru, {pattern: "^[a-z]+", resources: [left, right, up, down]}]
 lolo: &lolo
   - [go, {events: ["hearts-left(1)", "at(egg", door-open]}]
   - [ru, {pattern: "^[a-z]+", resources: [left, right, up, down, shoot]}]
-  - cost
 flipull: &flipull
   # which block colour comes into hand first
   - [go, {events: ["holding(block-1", "holding(block-2", "holding(block-3", "holding(block-4"]}]
   - [ru, {pattern: "^[a-z]+", resources: [up, down, throw]}]
-  - cost
 
 tasks:
   # Puzznic: which colour is cleared first; directions moved in.
   - {domain: puzznic, problem: "p00", format: python, factory: "planiverse.up:problem",
      factory_args: {env: puzznic, index: 0}, reference_cost: 10,
-     attributes: {features: [[go, {events: ["cleared(box-1", "cleared(box-2"]}], *directions, cost]}}
+     attributes: {features: [[go, {events: ["cleared(box-1", "cleared(box-2"]}], *directions]}}
   - {domain: puzznic, problem: "p01", format: python, factory: "planiverse.up:problem",
      factory_args: {env: puzznic, index: 1}, reference_cost: 8,
-     attributes: {features: [[go, {events: ["cleared(box-1", "cleared(box-2", "cleared(box-3", "cleared(box-4"]}], *directions, cost]}}
+     attributes: {features: [[go, {events: ["cleared(box-1", "cleared(box-2", "cleared(box-3", "cleared(box-4"]}], *directions]}}
   - {domain: puzznic, problem: "p03", format: python, factory: "planiverse.up:problem",
      factory_args: {env: puzznic, index: 3}, reference_cost: 11,
-     attributes: {features: [[go, {events: ["cleared(box-6", "cleared(box-7", "cleared(box-8"]}], *directions, cost]}}
+     attributes: {features: [[go, {events: ["cleared(box-6", "cleared(box-7", "cleared(box-8"]}], *directions]}}
   - {domain: puzznic, problem: "p07", format: python, factory: "planiverse.up:problem",
      factory_args: {env: puzznic, index: 7}, reference_cost: 13,
-     attributes: {features: [[go, {events: ["cleared(box-1", "cleared(box-2", "cleared(box-3"]}], *directions, cost]}}
+     attributes: {features: [[go, {events: ["cleared(box-1", "cleared(box-2", "cleared(box-3"]}], *directions]}}
   # Lolo: whether a heart is collected, an enemy shot into an egg or the door opened first.
   - {domain: lolo, problem: "p00", format: python, factory: "planiverse.up:problem",
      factory_args: {env: lolo, index: 0}, reference_cost: 19, attributes: {features: *lolo}}
@@ -51,7 +49,7 @@ tasks:
   # positions the shortest plan leaves them in (its first non-positional literals).
   - {domain: amazing_tater, problem: "p00", format: python, factory: "planiverse.up:problem",
      factory_args: {env: amazing_tater, index: 0}, reference_cost: 38,
-     attributes: {features: [[go, {events: ["turnstile(3, 9, 12)", "turnstile(4, 7, 6)", "turnstile(2, 6, 12)"]}], *directions, cost]}}
+     attributes: {features: [[go, {events: ["turnstile(3, 9, 12)", "turnstile(4, 7, 6)", "turnstile(2, 6, 12)"]}], *directions]}}
   - {domain: amazing_tater, problem: "p01", format: python, factory: "planiverse.up:problem",
      factory_args: {env: amazing_tater, index: 1}, reference_cost: 22,
-     attributes: {features: [[go, {events: ["at(block, 5, 10)", "at(block, 2, 9)", "at(block, 6, 7)"]}], *directions, cost]}}
+     attributes: {features: [[go, {events: ["at(block, 5, 10)", "at(block, 2, 9)", "at(block, 6, 7)"]}], *directions]}}

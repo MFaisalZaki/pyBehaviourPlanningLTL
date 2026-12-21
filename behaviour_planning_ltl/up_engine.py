@@ -15,7 +15,6 @@ from typing import IO, Any
 import unified_planning as up
 from planiverse.planners.blind import BreadthFirstSearch
 from planiverse.planners.width import IW
-from planiverse.planners.width.result import Budget
 from planiverse.up import SimulatorProblem
 from unified_planning.engines.results import LogLevel, LogMessage, PlanGenerationResultStatus
 from unified_planning.exceptions import UPUsageError
@@ -51,7 +50,7 @@ _UP_STATUS = {
 
 
 def replay(space, actions):
-    """The plan of these simulator actions in a prepared `space`, with its behaviour there:
+    """The plan of these simulator actions in `space`, with its behaviour there:
     how plans found by another search, or read back from files, are scored."""
     states = space.env.simulate(actions)
     partials = [f.start(space.env, states[0]) for f in space.features]
@@ -122,11 +121,7 @@ class BehaviourPlannerSim(up.engines.Engine, PlanSetPlannerMixin):
             pool_space = self._space(problem.env, [], quality_bound)
             result = BCoveragePlanner(pool_space).plan(self.pool_factor * k, timeout=timeout)
             space = self._space(problem.env, self.features, quality_bound)
-            space.cache = pool_space.cache   # its reference search then needs no simulator call
-            pool = []
-            if result.optimal_length is not None:   # else the pool's reference search timed out
-                space.prepare(Budget().start())
-                pool = [replay(space, p.actions) for p in result.plans]
+            pool = [replay(space, p.actions) for p in result.plans]
             plans = Indicators(space).extract(pool, k, POOLS[self.indicator])
             if report:
                 for plan in plans:
@@ -154,15 +149,11 @@ class BehaviourPlannerSim(up.engines.Engine, PlanSetPlannerMixin):
 
 def score(run: StageRun) -> StageResult:
     """up-lab stage: B-Coverage, B-MaxSum, B-MaxMin and B-Novelty of the run's valid, distinct
-    plans under the stage options' ``features`` and ``quality_bound``, with the result shape
+    plans under the stage options' ``features``, with the result shape
     of up-lab's built-in ``behaviour-spaces`` stage. One scorer for every variant."""
     if run.problem is None:
         raise ValueError("the task could not be loaded")
-    space = BehaviourSpace(run.problem.env, run.options.get('features') or [],
-                           quality_bound=run.options.get('quality_bound') or 1.0)
-    # The cost feature's dissimilarity is scaled by the shortest length, which this finds.
-    if space.prepare(Budget().start()) is not None:
-        raise ValueError("the reference planner found no plan")
+    space = BehaviourSpace(run.problem.env, run.options.get('features') or [])
     entries = _scored(run.plans)
     plans = [replay(space, run.problem.simulator_actions(e.plan)) for e in entries]
     values = {'dimensions': ';'.join(space.keys), 'plans': len(plans),

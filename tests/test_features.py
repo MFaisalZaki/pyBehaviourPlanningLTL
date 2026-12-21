@@ -50,11 +50,3 @@ def test_verdicts_reach_and_bound_are_sound(quality_bound):
                 worst = max((f.psi(w, v) for w in finals), default=0.0)
                 assert f.bound(partials[i], v) >= worst - 1e-12, (f.key, prefix, v)
 
-
-def test_cost_reach_is_a_chain_and_psi_the_length_difference():
-    space = prepared_space(ALL_FEATURES, 2.0)
-    cost = space.features[-1]
-    assert (space.shortest, space.cost_bound, len(cost.formulas)) == (3, 6, 3)
-    partial = cost.start(space.env, space.env.reset()[0])
-    assert sorted(cost.reach(partial)) == [(False,) * 3, (True, False, False), (True, True, False), (True,) * 3]
-    assert cost.psi((True, False, False), (True, True, True)) == pytest.approx(2 / 3)

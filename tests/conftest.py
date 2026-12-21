@@ -9,7 +9,7 @@ from custom_simulator import FEATURES, ROUTE, DeliveryEnv  # noqa: E402
 
 from behaviour_planning_ltl import Behaviour, BehaviourSpace  # noqa: E402
 
-ALL_FEATURES = FEATURES + [ROUTE, 'cost']
+ALL_FEATURES = FEATURES + [ROUTE]
 
 
 def enumerate_plans(space):
