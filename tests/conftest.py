@@ -5,11 +5,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parents[1] / 'examples'))
 
-from custom_simulator import FEATURES, DeliveryEnv  # noqa: E402
+from custom_simulator import FEATURES, ROUTE, DeliveryEnv  # noqa: E402
 
 from behaviour_planning_ltl import Behaviour, BehaviourSpace  # noqa: E402
 
-ALL_FEATURES = FEATURES + ['cost']
+ALL_FEATURES = FEATURES + [ROUTE, 'cost']
 
 
 def enumerate_plans(space):

@@ -16,7 +16,7 @@ is_terminal and simulate. States need hashable `literals`, and actions must be h
 Run with:
     python examples/custom_simulator.py
 """
-from behaviour_planning_ltl import BehaviourSpace, BMaxSumPlanner, BCoveragePlanner, Indicators
+from behaviour_planning_ltl import BehaviourSpace, BMaxSumPlanner, BCoveragePlanner, Indicators, LTLDimension
 
 ROADS = {('hub', 'A'), ('hub', 'B'), ('A', 'B'), ('A', 'depot'), ('B', 'C'), ('C', 'depot'),
          ('A', 'river')}
@@ -68,9 +68,13 @@ FEATURES = [
     ('ru', {'pattern': r'move\((\w+)', 'resources': ['bike', 'truck', 'drone']}),
 ]
 
+# A dimension of your own needs no subclass: named LTLf properties and the atoms true at a step.
+ROUTE = LTLDimension('route', {'via_c': 'F(at_c)', 'back_at_hub': 'X(F(at_hub))'},
+                     lambda action, state: {f'at_{state.at.lower()}'})
+
 
 def main():
-    space = BehaviourSpace(DeliveryEnv(), FEATURES, quality_bound=1.5)
+    space = BehaviourSpace(DeliveryEnv(), FEATURES + [ROUTE], quality_bound=1.5)
     for planner in (BCoveragePlanner(space), BMaxSumPlanner(space)):
         result = planner.plan(5)
         print(f'{result.indicator}: {result.status}, {len(result)} plans, '

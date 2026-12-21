@@ -5,14 +5,15 @@ model, only a simulator you can reset and expand (`reset`, `successors`, `is_goa
 `is_terminal`, `simulate`), such as the [Planiverse](https://github.com/MFaisalZaki/Planiverse)
 environments.
 
-User-defined features map each plan to a **behaviour**, and the planner searches the
-behaviour space directly for a plan set that maximises a diversity indicator: **B-Coverage**
-(as many distinct behaviours as possible) or **B-MaxSum** (behaviours far apart), within a
-cost bound. The vocabulary, the planners and the result type mirror
+Behaviours are **LTLf formulas**. Each dimension is a list of LTLf properties, and a plan's
+behaviour is the conjunction of each property or its negation, as its trace makes them. The
+planner searches the behaviour space directly for a plan set that maximises a diversity
+indicator: **B-Coverage** (as many distinct behaviours as possible) or **B-MaxSum**
+(behaviours far apart), within a cost bound. It prunes with the properties' automata as soon
+as their verdicts show that a prefix can no longer add anything. The vocabulary, the planners
+and the result type mirror
 [pyBehaviourPlanningASP](https://github.com/MFaisalZaki/pyBehaviourPlanningASP); the
 indicators are those of [Behaviour Spaces](https://github.com/MFaisalZaki/BehaviourSpaces4DiversityPlanning).
-Each behaviour is also rendered as an LTLf-style formula for reading; the search itself does
-not evaluate formulas.
 
 ## Install
 
@@ -26,6 +27,10 @@ pip install -e .
 pip install --no-deps "git+https://github.com/MFaisalZaki/Planiverse.git"
 pip install numpy pillow
 ```
+
+flloat depends on the `lark-parser` 0.12 distribution and Behaviour Spaces on `lark` 1.x. Both
+install a `lark` module, so whichever is installed last provides it. Both libraries have been
+checked to work with either version.
 
 Check with `python examples/quickstart.py` (a Planiverse game) and
 `python examples/custom_simulator.py` (a hand-written simulator).
@@ -54,65 +59,108 @@ print(Indicators(space).b_maxsum(result.plans))
 `floor(length * quality_bound)` actions are admitted. The reference length comes from
 `reference`, any Planiverse planner, by default breadth-first search (the shortest length);
 `reference=IW()` is cheaper on large problems but gives a length that need not be optimal.
-`width=k` adds IW(k)-style novelty pruning over the state's literals and the features' partial
-values, for spaces too large to search exhaustively. The search is then **incomplete**:
+`width=k` adds IW(k)-style novelty pruning over the state's literals and the automata states,
+, for spaces too large to search exhaustively. The search is then **incomplete**:
 `exhausted` or `unsolvable` only means none were found, and the result's logs say so.
 
 `plan(k, timeout=None, on_plan=None)` returns a `DiversePlanningResult` whose `status` is
 `complete` (k plans), `exhausted` (fewer exist within the bound), `unsolvable` or `timeout`
 (the plans found so far are returned; `on_plan` sees each one as it is taken). Each plan has
-`actions`, `states`, `behaviour` (a `Behaviour`, indexable by feature key) and `behaviour_str`.
+`actions`, `states`, `behaviour` (a `Behaviour`: one truth vector per dimension, indexable by
+key) and `behaviour_str` (the behaviour formula, which flloat parses and the plan's trace
+satisfies).
 Plans stop at their goal. When the bound admits fewer than `k` behaviours, further distinct
-plans are added round-robin over the held behaviours. An empty feature list is the top-k
+plans are added round-robin over the held behaviours. An empty dimension list is the top-k
 version: every plan has the same behaviour, so the planners return k distinct plans,
 shortest first.
 
-## Features and early pruning
+## Concept
 
-A feature is computed incrementally along a plan:
+**Traces.** A plan a_1 ... a_m from s_0 visits s_0 ... s_m and stops at its first goal. A
+dimension's *atom extractor* gives the atoms true at each step: at step 0 from s_0, at step
+t from a_t and s_t. The plan's trace on the dimension is the sequence of those m + 1
+valuations, read with LTLf semantics.
+
+**Dimensions, values, behaviours.** A dimension D is a finite list of LTLf properties
+phi_1 ... phi_n over its atoms. The value of a plan pi on D is the truth vector
+v_D(pi) = (pi |= phi_1, ..., pi |= phi_n). Its behaviour formula on D is the conjunction of
+phi_i where v_i holds and !phi_i otherwise; the plan's behaviour is the conjunction over the
+dimensions of the model. Two plans have the same behaviour iff they have the same truth vectors,
+and every plan satisfies its own behaviour formula and no other.
+
+**Dissimilarity.** psi_D(v, w) = |{i : v_i != w_i}| / n, the normalised Hamming distance;
+psi_M is the mean of psi_D over the dimensions.
+
+**Monitors.** Each property is compiled once to a DFA (flloat). A search node is a state with
+the DFA state of every property, so prefixes that agree on both are expanded once. From a DFA
+state q the verdict on any completion (at least one more step) is *true* if no rejecting state
+is reachable from q in one or more steps, *false* if no accepting state is, *unknown* otherwise.
+
+**Consistency.** For each pair of properties of a dimension, the product of their two DFAs over
+every valuation of their atoms gives which of the four truth pairs some trace realises. This is
+decided by the automata: no implication between properties is declared.
+
+**Reach.** The reach of a prefix on D is the set of truth vectors that agree with every
+determined verdict and whose pairs are all realisable. It is listed when at most 12 properties
+are unknown; otherwise it is "anything", and the bound below falls back to counting.
+
+**Bound.** bound_D(prefix, w) = max over v in the reach of psi_D(v, w), or, when the reach is
+not listed, (determined positions that differ from w + unknown positions) / n. The mean over
+dimensions bounds psi_M(b, h) for every behaviour b of a completion.
+
+**Proposition 1 (pruning is sound).** A prefix is pruned only when every behaviour in the
+product of its reaches is held. Then no completion has an unheld behaviour. *Argument:* a
+completion's truth vector agrees with every determined verdict (the verdict is about all
+continuations of the DFA state) and realises each of its pairs, so it lies in the reach. Its
+behaviour therefore lies in the product, all of which is held.
+
+**Proposition 2 (B-MaxSum's first goal is the best gain).** Nodes are popped by the upper bound
+of the marginal gain sum_h psi_M(b, h) (exact at a goal), then by depth. *Argument:* every
+ancestor of a goal with gain g has priority at least g (the bounds are admissible, by
+Proposition 1's argument), so it is popped before any goal of smaller gain. The first goal
+popped therefore has the largest gain, and among equal gains the smallest depth.
+
+**What is over-approximated.** Only pairs of properties are checked for consistency, not
+larger sets; dimensions are treated as independent of each other; the automata do not know the
+simulator, so a combination they admit may be impossible in it; and the reach is not listed
+when too many properties are open. Each of these makes the reach larger than the truth. That
+costs pruning, never correctness.
+
+### Shipped dimensions
+
+| key | properties | options |
+|---|---|---|
+| `go` | per event e, `F(e)`; per ordered pair, a first achieved strictly before b: `(!b U (a & !b))` | `events`: literal prefixes of `str(literal)`, compiled regexes or callables on the state |
+| `ru` | per listed resource x, `F(uses_x)`: the set of resources used | `pattern` (regex on `str(action)`, or a callable), `resources` |
+| `cost` | per c from shortest + 1 to the cost bound, "at least c actions": c nested `X(true)` | none |
+
+The `cost` thresholds imply each other in LTLf itself, so the consistency table makes its
+reach a chain, and its psi is the length difference over the range. Event and resource names
+become atoms by lowering them and replacing other characters with `_` (`cleared(box-1` gives
+`cleared_box_1`).
+
+A dimension of your own needs no subclass:
 
 ```python
-class Feature:
-    key: str
-    def start(self, env, state): ...          # partial value at the initial state
-    def step(self, partial, action, state): ...
-    def value(self, partial): ...             # the value of a plan ending here, at a goal
-    def psi(self, a, b): ...                  # dissimilarity in [0, 1], 0 iff a == b
-    def reach(self, partial): ...             # every value a completion can take, or None
-    def bound(self, partial, v): ...          # >= psi(w, v) for every such value w
-    def ltl(self, v): ...                     # readable rendering
+from behaviour_planning_ltl import LTLDimension
+
+route = LTLDimension('route', {'via_c': 'F(at_c)', 'back_at_hub': 'X(F(at_hub))'},
+                     atoms=lambda action, state: {f'at_{state.at.lower()}'})
+space = BehaviourSpace(env, ['cost', route])
 ```
 
-`reach` and `bound` are asked only about prefixes that are not goals, and must never miss a
-value or underestimate. A feature that states `reach` gets `bound` for free (the largest psi
-over the reach); `go` lists its reach only once at most one event is left, and keeps its own
-`bound` for the rest.
-
-They are what let the planners prune early. When every feature can list its reach, the
-behaviours a prefix can still complete to are the product of those reaches; when all of them
-are already held, the prefix cannot add a behaviour and is not expanded (the held behaviours
-inside the reach are counted, the product is never enumerated). For B-MaxSum, the mean of the
-features' bounds caps psi_M to each held behaviour, which gives the branch-and-bound
-priority. Search nodes are (state, partial values) pairs, so prefixes that agree on both are
-expanded once.
-
-| key | value | psi | options |
-|---|---|---|---|
-| `go` | first-achievement rank of each event (None if never) | fraction of events whose rank differs | `events`: literal prefixes, compiled regexes or callables on the state |
-| `ru` | number of distinct resources the actions use | count difference over n - 1, at most 1 | `pattern` (regex on `str(action)`, or a callable), `resources` or `max` |
-| `cost` | plan length | difference over (cost bound - shortest length) | none |
-
-New features subclass `behaviour_planning_ltl.Feature` and can be passed as objects.
+`atoms(action, state)` returns the set of true atoms (or a dict to bools); action is None at
+step 0.
 
 ## Planners
 
 * `BCoveragePlanner`: one breadth-first pass. Each goal with a new behaviour is taken, and
-  being met first it is a cheapest plan of that behaviour. Prefixes whose possible
-  behaviours are all held are pruned when they are generated.
+  being met first it is a cheapest plan of that behaviour. Prefixes pruned by Proposition 1
+  are dropped when they are generated.
 * `BMaxSumPlanner`: greedy extract_B-MaxSum. The first plan is a shortest one. Each next one
   is found by branch and bound: it is the plan with a new behaviour that maximises the
   marginal gain (the sum of psi_M to the held behaviours), and the shortest among equals.
-  The same pruning applies, as held behaviours are excluded. On
+  The same pruning applies, as held behaviours are excluded (Proposition 2). On
   timeout the best plan found so far is taken and the log says it may not be the best gain.
 
 All successors go through one Planiverse `SuccessorCache` per space, so repeated searches do
@@ -133,7 +181,7 @@ pytest -q
 
 `paper_experiments/` and [docs/04-paper-experiments.md](docs/04-paper-experiments.md)
 describe the implementation used in the paper (forbidding LTLf behaviours, one IW search per
-behaviour). They need that version of this package and the old Planiverse API.
+behaviour, `FG(...)` formulas over the last state). They need that version of this package and the old Planiverse API.
 
 ## Evaluation
 

@@ -1,8 +1,8 @@
 """Behaviourally diverse plans for a Planiverse game.
 
 Puzznic level 1: slide blocks until every pair of the same colour has been cleared. The
-behaviour of a plan is the order in which the two colours are first cleared and how many of
-the four directions the cursor moves in.
+behaviour of a plan is an LTLf formula: whether and in which order the two colours are
+cleared, which of the four directions the cursor moves in, and how long the plan is.
 
 Run with:
     python examples/quickstart.py

@@ -22,7 +22,7 @@ class Behaviour:
         return self.values[self.keys.index(key)]
 
     def __str__(self):
-        return '<' + ', '.join(f'{k}={v}' for k, v in zip(self.keys, self.values)) + '>'
+        return '<' + ', '.join(f'{k}=' + ''.join('01'[t] for t in v) for k, v in zip(self.keys, self.values)) + '>'
 
 
 @dataclass
@@ -46,6 +46,7 @@ class Node:
     goal: bool
     parents: dict = field(default_factory=dict)   # {(parent key, action): None}, ordered
     expanded: bool = False
+    behaviour: object = None
 
 
 class _Cached:
@@ -76,7 +77,7 @@ class BehaviourSpace:
         self.quality_bound, self.width = quality_bound, width
         self.reference = reference or BreadthFirstSearch()
         self.cache = SuccessorCache(env)   # shared: B-MaxSum searches repeatedly
-        self.root, self.graph, self.expanded = None, {}, 0
+        self.root, self.graph, self.expanded, self._psi = None, {}, 0, {}
         self.shortest = self.cost_bound = None
 
     def prepare(self, budget):
@@ -97,11 +98,16 @@ class BehaviourSpace:
         return None
 
     def behaviour(self, node):
-        return Behaviour(self.keys, tuple(f.value(p) for f, p in zip(self.features, node.partials)))
+        if node.behaviour is None:
+            node.behaviour = Behaviour(self.keys, tuple(f.value(p) for f, p in zip(self.features, node.partials)))
+        return node.behaviour
 
     def psi(self, b1, b2):
         """psi_M, the mean of the features' dissimilarities."""
-        return sum(f.psi(x, y) for f, x, y in zip(self.features, b1.values, b2.values)) / (len(self.features) or 1)
+        if (b1, b2) not in self._psi:
+            self._psi[b1, b2] = sum(f.psi(x, y) for f, x, y in zip(self.features, b1.values, b2.values)) / (
+                len(self.features) or 1)
+        return self._psi[b1, b2]
 
     def upper(self, node, h):
         """An upper bound on psi_M(b, h) over the node's completions b (exact at a goal)."""
@@ -144,9 +150,8 @@ class BehaviourSpace:
                 continue
             node.expanded = True
             self.expanded += 1
-            if node.depth < self.cost_bound:
-                for action, state in self.cache.expand(node.state):
-                    self._reach(node, action, state, seen, table, push)
+            for action, state in self.cache.expand(node.state):
+                self._reach(node, action, state, seen, table, push)
 
     def _reach(self, parent, action, state, seen, table, push):
         depth = parent.depth + 1
@@ -160,7 +165,8 @@ class BehaviourSpace:
         else:
             if child is None:
                 goal = self.env.is_goal(state)
-                if not goal and self.env.is_terminal(state):
+                # A non-goal at the cost bound has no completion within it.
+                if not goal and (depth >= self.cost_bound or self.env.is_terminal(state)):
                     return
             if table is not None and table.evaluate_and_record(
                     {str(lit) for lit in state.literals}
@@ -206,8 +212,11 @@ class BehaviourSpace:
                     steps.append((action, node))
                     yield steps
 
+    def formula(self, behaviour):
+        """The behaviour as one LTLf formula, which every plan with it satisfies."""
+        return ' & '.join(filter(None, (f.ltl(v) for f, v in zip(self.features, behaviour.values)))) or 'true'
+
     def _plan(self, steps):
         behaviour = self.behaviour(steps[-1][1] if steps else self.root)
-        rendering = ' & '.join(f.ltl(v) for f, v in zip(self.features, behaviour.values))
         return BehaviourPlan([a for a, _ in steps], [self.root.state] + [n.state for _, n in steps],
-                             behaviour, rendering or 'true')
+                             behaviour, self.formula(behaviour))

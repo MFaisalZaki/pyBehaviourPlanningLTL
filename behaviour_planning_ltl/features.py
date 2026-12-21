@@ -1,155 +1,193 @@
-"""Features, computed along a plan as a partial value. `reach` and `bound`, which drive the
-pruning, are asked only about non-goal prefixes: a completion takes at least one more action."""
+"""Dimensions: finite lists of LTLf properties over atoms, monitored by their automata.
+
+A plan's value on a dimension is the truth vector of its properties on the plan's trace, and
+its behaviour formula the conjunction of each property or its negation. A search node carries
+each property's DFA state; from it the monitors give a three-valued verdict per property, and
+the verdicts together with which pairs of truths the automata admit give the reach: every
+truth vector a completion of the prefix can still take.
+"""
 import re
-from itertools import pairwise
+from functools import cache
+from itertools import combinations, product
+
+import networkx as nx
+from flloat.parser.ltlf import LTLfParser
+from sympy import false
+
+MAX_UNKNOWN = 12   # more unknown properties than this and the reach is not listed
+MAX_PAIR_ATOMS = 10   # beyond this many atoms a pair of properties is assumed unconstrained
 
 
-class Feature:
-    key = ''
+class Monitor:
+    """A property's DFA with memoised steps and the verdict of each state for a trace that
+    continues at least one more step (non-goal prefixes are the only ones asked)."""
 
-    def start(self, env, state):
-        raise NotImplementedError
+    def __init__(self, formula):
+        self.dfa = formula.to_automaton()
+        self.labels = frozenset(formula.find_labels())
+        graph = nx.DiGraph((s, t) for s, guard, t in self.dfa.get_transitions() if guard != false)
+        graph.add_nodes_from(self.dfa.states)
+        self.accepting = accepting = frozenset(self.dfa.accepting_states)
+        self.verdict = {}
+        for s in self.dfa.states:
+            later = set(graph.successors(s)).union(*(nx.descendants(graph, t) for t in graph.successors(s)))
+            self.verdict[s] = (True if later <= accepting else False if not later & accepting else None)
+        self._next = {}
 
-    def step(self, partial, action, state):
-        raise NotImplementedError
+    def step(self, state, true):
+        key = (state, true & self.labels)
+        if key not in self._next:
+            self._next[key] = self.dfa.get_successor(state, {a: a in key[1] for a in self.labels})
+        return self._next[key]
 
-    def value(self, partial):
-        return partial
 
-    def psi(self, a, b):
-        """Dissimilarity in [0, 1], 0 iff a == b."""
-        raise NotImplementedError
+@cache
+def monitor(formula):
+    return Monitor(LTLfParser()(formula))
 
-    def reach(self, partial):
-        """Every value a completion of this prefix can take, or None if not cheaply listed."""
-        return None
 
-    def bound(self, partial, v):
-        """An upper bound on psi(w, v) over the values w of this prefix's completions."""
-        values = self.reach(partial)
-        return 1.0 if values is None else max((self.psi(w, v) for w in values), default=0.0)
+@cache
+def admitted(f1, f2):
+    """The pairs of truths two properties can take on one trace: a product of their DFAs over
+    every valuation of their atoms (all four pairs when they have too many atoms)."""
+    m1, m2 = monitor(f1), monitor(f2)
+    atoms = sorted(m1.labels | m2.labels)
+    if len(atoms) > MAX_PAIR_ATOMS:
+        return frozenset(product((False, True), repeat=2))
+    valuations = [frozenset(c) for n in range(len(atoms) + 1) for c in combinations(atoms, n)]
+    seen, frontier, truths = set(), [(m1.dfa.initial_state, m2.dfa.initial_state)], set()
+    while frontier:
+        s1, s2 = frontier.pop()
+        for v in valuations:
+            t = (m1.step(s1, v), m2.step(s2, v))
+            truths.add((t[0] in m1.accepting, t[1] in m2.accepting))
+            if t not in seen:
+                seen.add(t)
+                frontier.append(t)
+    return frozenset(truths)
+
+
+class LTLDimension:
+    """`properties` maps names to LTLf formulas; `atoms(action, state)` gives the atoms true at
+    a step (a set, or a dict to bools), with action None at the initial state."""
+
+    def __init__(self, key, properties, atoms):
+        self.key, self.atoms = key, atoms
+        self.set_properties(properties)
+
+    def set_properties(self, properties):
+        self.properties = dict(properties)
+        self.formulas = list(self.properties.values())
+        self.monitors = [monitor(f) for f in self.formulas]
+        self.pairs = {(i, j): admitted(self.formulas[i], self.formulas[j])
+                      for i, j in combinations(range(len(self.formulas)), 2)}
+        self._reach, self._listed, self._bound = {}, {}, {}
 
     def bind(self, shortest, cost_bound):
         """Told the shortest plan length and the cost bound once the space knows them."""
 
-    def ltl(self, v):
-        return f'FG({self.key}_is_{v})'
-
-
-class GoalOrdering(Feature):
-    """The rank of each event's first achievement: how many events were achieved strictly
-    before it (ties for the same action), None if never. An event is a prefix of `str(literal)`,
-    a compiled regex matched at its start, or a callable on the state."""
-
-    key = 'go'
-
-    def __init__(self, events):
-        self.labels = [e if isinstance(e, str) else getattr(e, 'pattern', None) or e.__name__
-                       for e in events]
-        self.tests = [e if callable(e) else (
-            lambda state, p=re.compile(re.escape(e)) if isinstance(e, str) else e:
-            any(p.match(str(lit)) for lit in state.literals)) for e in events]
+    def _true(self, action, state):
+        true = self.atoms(action, state)
+        return frozenset(a for a, v in true.items() if v) if isinstance(true, dict) else frozenset(true)
 
     def start(self, env, state):
-        return self.step((None,) * len(self.tests), None, state)
+        true = self._true(None, state)
+        return tuple(m.step(m.dfa.initial_state, true) for m in self.monitors)
 
     def step(self, partial, action, state):
-        seen = sum(r is not None for r in partial)
-        return tuple(seen if r is None and test(state) else r for r, test in zip(partial, self.tests))
-
-    def psi(self, a, b):
-        return sum(x != y for x, y in zip(a, b)) / len(a)
-
-    def reach(self, partial):
-        # With one event left it is either never achieved or achieved after all the others.
-        unseen = [i for i, r in enumerate(partial) if r is None]
-        if len(unseen) > 1:
-            return None
-        return {partial[:i] + (r,) + partial[i + 1:] for i in unseen
-                for r in (None, len(partial) - 1)} or {partial}
-
-    def bound(self, partial, v):
-        # Ranks of achieved events never change; an unachieved one may still end anywhere.
-        return sum(r is None or r != w for r, w in zip(partial, v)) / len(v)
-
-    def ltl(self, v):
-        done = sorted((r, label) for r, label in zip(v, self.labels) if r is not None)
-        parts = [f'F({a} & {b})' if ra == rb else f'(!{b} U {a})'
-                 for (ra, a), (rb, b) in pairwise(done)] or [f'F({d})' for _, d in done]
-        parts += [f'G(!{label})' for r, label in zip(v, self.labels) if r is None]
-        return ' & '.join(parts) or 'true'
-
-
-class ResourceCount(Feature):
-    """How many distinct resources the actions use: tokens of `str(action)` captured by
-    `pattern` (its first group, else the match) or returned by a callable on the action.
-    n is the number of listed `resources`, or else `max`, which must cap the count."""
-
-    key = 'ru'
-
-    def __init__(self, pattern, resources=None, max=None):
-        if resources is None and max is None:
-            raise ValueError("ru needs either the listed resources or a max count")
-        self.tokens = pattern if callable(pattern) else (
-            lambda action, p=re.compile(pattern): (m.group(m.lastindex or 0) for m in p.finditer(str(action))))
-        self.resources = None if resources is None else frozenset(resources)
-        self.n = max if resources is None else len(self.resources)
-
-    def start(self, env, state):
-        return frozenset()
-
-    def step(self, partial, action, state):
-        new = set(self.tokens(action))
-        return partial | (new if self.resources is None else new & self.resources)
+        true = self._true(action, state)
+        return tuple(m.step(s, true) for m, s in zip(self.monitors, partial))
 
     def value(self, partial):
-        return len(partial)
+        return tuple(s in m.accepting for m, s in zip(self.monitors, partial))
 
     def psi(self, a, b):
-        return min(1.0, abs(a - b) / (self.n - 1 if self.n > 1 else 1))
+        return sum(x != y for x, y in zip(a, b)) / len(a) if a else 0.0
+
+    def verdicts(self, partial):
+        return tuple(m.verdict[s] for m, s in zip(self.monitors, partial))
 
     def reach(self, partial):
-        return range(len(partial), self.n + 1)
+        # Memoised on the DFA states, and the listing on the verdicts they give.
+        if partial not in self._reach:
+            verdicts = self.verdicts(partial)
+            if verdicts not in self._listed:
+                self._listed[verdicts] = (None if verdicts.count(None) > MAX_UNKNOWN
+                                          else frozenset(self._vectors(verdicts)))
+            self._reach[partial] = self._listed[verdicts]
+        return self._reach[partial]
+
+    def _vectors(self, verdicts, prefix=()):
+        i = len(prefix)
+        if i == len(verdicts):
+            yield prefix
+            return
+        for t in (False, True) if verdicts[i] is None else (verdicts[i],):
+            if all((prefix[j], t) in self.pairs[j, i] for j in range(i)):
+                yield from self._vectors(verdicts, prefix + (t,))
+
+    def bound(self, partial, v):
+        if (partial, v) not in self._bound:
+            values = self.reach(partial)
+            self._bound[partial, v] = (
+                sum(d is None or d != w for d, w in zip(self.verdicts(partial), v)) / len(v) if values is None
+                else max((self.psi(w, v) for w in values), default=0.0))
+        return self._bound[partial, v]
 
     def ltl(self, v):
-        return f'FG(resources_used_is_{v})'
+        return ' & '.join(f'({f})' if t else f'!({f})' for f, t in zip(self.formulas, v))
 
 
-class Cost(Feature):
-    """Plan length; psi is the difference over (cost bound - shortest), 0 if that is 0."""
+def atom_name(text):
+    name = re.sub(r'[^a-z0-9]+', '_', text.lower()).strip('_')
+    return name if name[:1].isalpha() else f'a_{name}'
 
-    key = 'cost'
-    shortest = cost_bound = 0
 
+def go(events):
+    """Per event e, F(e); per ordered pair, a first achieved strictly before b. An event is a
+    prefix of `str(literal)`, a compiled regex matched at its start, or a callable on the state."""
+    names = [atom_name(e if isinstance(e, str) else getattr(e, 'pattern', None) or e.__name__) for e in events]
+    if len(set(names)) < len(names):
+        raise ValueError(f"Events {events} give clashing atom names {names}")
+    tests = [e if callable(e) else (lambda state, p=re.compile(re.escape(e)) if isinstance(e, str) else e:
+                                    any(p.match(str(lit)) for lit in state.literals)) for e in events]
+    properties = {f'f_{a}': f'F({a})' for a in names}
+    properties.update({f'{a}_before_{b}': f'(!{b} U ({a} & !{b}))' for a in names for b in names if a != b})
+    return LTLDimension('go', properties, lambda action, state: {a for a, t in zip(names, tests) if t(state)})
+
+
+def ru(pattern, resources):
+    """Per listed resource x, F(uses_x): the set of resources used. A resource is a token of
+    `str(action)` captured by `pattern` (its first group, else the match) or returned by a
+    callable on the action."""
+    tokens = pattern if callable(pattern) else (
+        lambda action, p=re.compile(pattern): {m.group(m.lastindex or 0) for m in p.finditer(str(action))})
+    names = {x: f'uses_{atom_name(x)}' for x in resources}
+    return LTLDimension('ru', {names[x]: f'F({names[x]})' for x in resources},
+                        lambda action, state: {names[x] for x in tokens(action) if x in names} if action else ())
+
+
+class _Cost(LTLDimension):
     def bind(self, shortest, cost_bound):
-        self.shortest, self.cost_bound = shortest, cost_bound
-
-    def start(self, env, state):
-        return 0
-
-    def step(self, partial, action, state):
-        return partial + 1
-
-    def psi(self, a, b):
-        span = self.cost_bound - self.shortest
-        # Clamped: a reference length that is not the optimum admits shorter plans.
-        return min(1.0, abs(a - b) / span) if span else 0.0
-
-    def reach(self, partial):
-        return range(partial + 1, self.cost_bound + 1)
-
-    def ltl(self, v):
-        return f'FG(cost_is_{v})'
+        # "At least c actions" as c nested X(true): the implications between thresholds hold
+        # in LTLf itself, so the pairwise table makes the reach a chain.
+        self.set_properties({f'at_least_{c}': 'X(' * c + 'true' + ')' * c
+                             for c in range(shortest + 1, cost_bound + 1)})
 
 
-FEATURES = {'go': GoalOrdering, 'ru': ResourceCount, 'cost': Cost}
+def cost():
+    """Per c from shortest + 1 to the cost bound, "the plan has at least c actions"."""
+    return _Cost('cost', {}, lambda action, state: ())
+
+
+FEATURES = {'go': go, 'ru': ru, 'cost': cost}
 
 
 def make_feature(spec):
-    """A Feature from itself, a key (`'cost'`) or a key with options (`('go', {...})`)."""
-    if isinstance(spec, Feature):
+    """A dimension from itself, a key (`'cost'`) or a key with options (`('go', {...})`)."""
+    if isinstance(spec, LTLDimension):
         return spec
     key, options = (spec, {}) if isinstance(spec, str) else spec
     if key not in FEATURES:
-        raise ValueError(f"Unknown feature {key!r}; known: {sorted(FEATURES)}")
+        raise ValueError(f"Unknown dimension {key!r}; known: {sorted(FEATURES)}")
     return FEATURES[key](**options)
