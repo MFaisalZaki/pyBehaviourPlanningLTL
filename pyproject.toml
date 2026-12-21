@@ -1,25 +1,20 @@
 [tool.poetry]
 name = "behaviour_planning_ltl"
-version = "0.1.0"
-description = "Behaviour planning over Simulators using Tree Search"
+version = "0.2.0"
+description = "Behaviour planning over simulators: diverse plans by searching the behaviour space directly"
 authors = ["MFaisalZaki <mustafa.faisal.eng@gmail.com>"]
 license = "MIT"
 readme = "README.md"
 
 [tool.poetry.dependencies]
-# flloat is the only third-party package the library imports (it brings lark with it).
-# Environments live outside the core: `pip install '.[pddlgym]'` adds PDDLGym, and the
-# Planiverse wrappers must be installed with --no-deps (see README) because their optional
-# stack pins a scipy that will not build on Python 3.12.
-python = "^3.12"
-flloat = "^0.3.0"
-pddlgym = {version = "^0.0.7", optional = true}
-
-[tool.poetry.extras]
-pddlgym = ["pddlgym"]
+# Planiverse is imported too but not listed: its declared dependencies cover every simulator
+# it wraps (grid2op, SUMO, PyBoy...), so it is installed with --no-deps (see the README).
+python = ">=3.11,<3.14"
+behaviour-spaces = {git = "https://github.com/MFaisalZaki/BehaviourSpaces4DiversityPlanning.git"}
+more-itertools = ">=10"
 
 [tool.poetry.group.dev.dependencies]
-pytest = "^8.0"
+pytest = ">=8.0"
 
 [build-system]
 requires = ["poetry-core"]
@@ -27,6 +22,3 @@ build-backend = "poetry.core.masonry.api"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-markers = [
-    "integration: end-to-end tests needing pddlgym + planiverse (deselect with '-m \"not integration\"')",
-]

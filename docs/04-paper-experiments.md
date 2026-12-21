@@ -1,4 +1,8 @@
-# 4. Reproducing the paper experiments
+# Reproducing the paper experiments
+
+> This page documents the paper's earlier implementation (`ForbiddenBehaviorLTLPlanner`),
+> which this repository no longer contains. Run it from the commit that has it (`d3ddb4d`)
+> with the old Planiverse API (`planiverse.simulator.wrappers`, `planiverse.problems`).
 
 The [`paper_experiments/`](../paper_experiments) directory holds the harness behind
 [Diverse Planning with Simulators via Linear Temporal Logic](https://arxiv.org/abs/2510.17418). The

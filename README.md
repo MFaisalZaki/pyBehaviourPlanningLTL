@@ -1,170 +1,131 @@
 # pyBehaviourPlanningLTL
 
-Diverse planning over **simulators** using Linear Temporal Logic over finite traces (LTLf).
+Behaviour planning over **simulators**: diverse plans for problems that have no declarative
+model, only a simulator you can reset and expand (`reset`, `successors`, `is_goal`,
+`is_terminal`, `simulate`), such as the [Planiverse](https://github.com/MFaisalZaki/Planiverse)
+environments.
 
-Classical diverse planners need a declarative domain model. This planner does not: it only needs a
-simulator you can reset, step, and ask "is this a goal?". It finds plans that are diverse in
-**behaviour** — meaningfully different in ways *you* define, such as which resources they consume or
-the order in which they achieve goals — rather than plans that merely differ by a few actions.
+User-defined features map each plan to a **behaviour**, and the planner searches the
+behaviour space directly for a plan set that maximises a diversity indicator: **B-Coverage**
+(as many distinct behaviours as possible) or **B-MaxSum** (behaviours far apart), within a
+cost bound. The vocabulary, the planners and the result type mirror
+[pyBehaviourPlanningASP](https://github.com/MFaisalZaki/pyBehaviourPlanningASP); the
+indicators are those of [Behaviour Spaces](https://github.com/MFaisalZaki/BehaviourSpaces4DiversityPlanning).
+Each behaviour is also rendered as an LTLf-style formula for reading; the search itself does
+not evaluate formulas.
 
-Reference implementation for [Diverse Planning with Simulators via Linear Temporal Logic](https://arxiv.org/abs/2510.17418).
+## Install
 
-## How it works
-
-1. **You define behaviour dimensions.** Each dimension maps a state/action trace to LTLf atoms
-   (e.g. `cost_is_5`, `used_truck0_truck`). A plan's **behaviour** is the conjunction of the LTLf
-   formulae the dimensions extract from its trace.
-2. **The planner searches with Iterated Width (IW)** over the simulator to find a plan.
-3. **It forbids that behaviour** by adding its formula as an assumption, then searches again. Any
-   trace satisfying an already-seen behaviour is pruned. Repeat until `k` plans or no new behaviour
-   exists.
-4. **Leftover plans** (if behaviours run out before `k`) are filled in by a top-k pass that forbids
-   the exact plans already found, without requiring new behaviours.
-
-The result: `k` plans that differ along the dimensions you care about.
-
-## Installation
-
-Requires **Python 3.12**.
-
-The planner itself only needs `flloat`, so the core install is just:
+Python 3.11 to 3.13.
 
 ```bash
-python3.12 -m venv venv
-source venv/bin/activate
-pip install .
-```
-
-That is enough to plan over [your own simulators](docs/03-custom-simulators.md). To use the ~80
-PDDLGym domains as well:
-
-```bash
-pip install '.[pddlgym]'
-# Simulator wrappers. --no-deps is required: Planiverse's optional stack (jax, pyboy, nasim...)
-# pins a scipy that will not build on Python 3.12.
+python -m venv .venv && source .venv/bin/activate
+pip install -e .
+# Planiverse is installed without its dependencies: its declared list covers every simulator it
+# wraps. The pure-Python games and the planners used here need only numpy and pillow.
 pip install --no-deps "git+https://github.com/MFaisalZaki/Planiverse.git"
+pip install numpy pillow
 ```
 
-Verify:
+Check with `python examples/quickstart.py` (a Planiverse game) and
+`python examples/custom_simulator.py` (a hand-written simulator).
 
-```bash
-python examples/custom_simulator.py   # core only
-python examples/quickstart.py         # needs the PDDLGym extra
-```
-
-The non-PDDL Planiverse environments (`nasim`, `pandemic`, `mfgrl`, `puzznic`, `urban_planning`) need
-Planiverse's full dependency stack, which currently requires an older Python. The
-`paper_experiments/init-benchmark*.sh` scripts target a SLURM cluster and are documented in
-[Reproducing the paper experiments](docs/04-paper-experiments.md).
-
-## Quickstart
+## Usage
 
 ```python
-import pddlgym
-from planiverse.simulator.wrappers.pddlgymenv import PDDLGymEnv
+from planiverse.environments import make
+from behaviour_planning_ltl import BehaviourSpace, BCoveragePlanner, BMaxSumPlanner, Indicators
 
-from behaviour_planning_ltl.bss.features.cost_bound import CostBoundTreeSearch
-from behaviour_planning_ltl.bss.features.goal_predicate_ordering import GoalPredicatesOrderingTreeSearch
-from behaviour_planning_ltl.fbi.planner import ForbiddenBehaviorLTLPlanner
+env = make('puzznic', index=0)
+space = BehaviourSpace(env, [
+    ('go', {'events': ['cleared(box-1', 'cleared(box-2']}),                      # which colour is cleared first
+    ('ru', {'pattern': r'^[a-z]+', 'resources': ['left', 'right', 'up', 'down']}),  # directions used
+    'cost',                                                                       # plan length
+], quality_bound=1.2)
 
-gym_env = pddlgym.make("PDDLEnvBaking-v0")
-gym_env.fix_problem_index(0)
-gym_env.env.seed(0)
-gym_env.reset()
-env = PDDLGymEnv("PDDLEnvBaking-v0", gym_env)
-
-dimensions = [GoalPredicatesOrderingTreeSearch({"env": env}), CostBoundTreeSearch({"env": env})]
-
-for plan in ForbiddenBehaviorLTLPlanner(env, dimensions).plan(3):
-    print(" -> ".join(map(str, plan.actions)))
-    print("  behaviour:", plan.behaviour)
+result = BMaxSumPlanner(space).plan(k=5, timeout=60)     # or BCoveragePlanner(space)
+print(result.status, result.optimal_length, result.horizon, result.expansions)
+for plan in result:
+    print(plan.behaviour, plan.behaviour_str, plan.actions)
+print(Indicators(space).b_maxsum(result.plans))
 ```
 
-Two plans, two behaviours — one bakes directly, the other cleans the pan first:
+`quality_bound` sets the cost bound as a factor of the reference plan length: plans of up to
+`floor(length * quality_bound)` actions are admitted. The reference length comes from
+`reference`, any Planiverse planner, by default breadth-first search (the shortest length);
+`reference=IW()` is cheaper on large problems but gives a length that need not be optimal.
+`width=k` adds IW(k)-style novelty pruning over the state's literals and the features' partial
+values, for spaces too large to search exhaustively; the search is then no longer complete.
 
-```
-putegginpan(...) -> putflourinpan(...) -> mix(...) -> putpaninoven(...) -> bakecake(...)
-  behaviour: true & FG(cost_is_5 & plan_found_cdts)
-cleanpan(...) -> putegginpan(...) -> putflourinpan(...) -> mix(...) -> putpaninoven(...) -> bakecake(...)
-  behaviour: true & FG(cost_is_6 & plan_found_cdts)
-```
+`plan(k, timeout=None, on_plan=None)` returns a `DiversePlanningResult` whose `status` is
+`complete` (k plans), `exhausted` (fewer exist within the bound), `unsolvable` or `timeout`
+(the plans found so far are returned; `on_plan` sees each one as it is taken). Each plan has
+`actions`, `states`, `behaviour` (a `Behaviour`, indexable by feature key) and `behaviour_str`.
+Plans stop at their goal. When the bound admits fewer than `k` behaviours, further distinct
+plans are added round-robin over the held behaviours. An empty feature list is the top-k
+version: every plan has the same behaviour, so the planners return k distinct plans,
+shortest first.
 
-`plan(k)` returns **at most** `k` plans. Fewer means the problem has fewer reachable behaviours than
-requested — that is a normal result, not an error. An unsolvable problem returns an empty set.
+## Features and early pruning
 
-Each `plan(k)` call gets a wall-clock budget of `solver_timeout` seconds (default 1800) and raises
-`TimeoutError` when it runs out; plans found before that are still on `planner.plan_set`. Set it to
-`None` to disable:
+A feature is computed incrementally along a plan:
 
 ```python
-planner = ForbiddenBehaviorLTLPlanner(env, dimensions)
-planner.solver_timeout = 60   # or None for no limit
+class Feature:
+    key: str
+    def start(self, env, state): ...          # partial value at the initial state
+    def step(self, partial, action, state): ...
+    def value(self, partial): ...             # the value of a plan ending here, at a goal
+    def psi(self, a, b): ...                  # dissimilarity in [0, 1], 0 iff a == b
+    def bound(self, partial, v): ...          # >= psi(value(q), v) for every completion q
+    def ltl(self, v): ...                     # readable rendering
 ```
 
-## Tutorials
+`bound` is what lets the planners prune early. It must never underestimate; the tighter it
+is, the earlier pruning starts. The mean of the features' bounds caps psi_M between a held
+behaviour and every plan that extends the current prefix. When it is 0, every completion of
+the prefix has that behaviour, so the prefix cannot add anything new and is not expanded. For
+B-MaxSum the same bounds give the branch-and-bound priority. Search nodes are (state, partial
+values) pairs, so prefixes that agree on both are expanded once.
 
-| # | Tutorial | What it covers |
-|---|----------|----------------|
-| 1 | [Getting started](docs/01-getting-started.md) | Install, first diverse plan, reading a behaviour formula |
-| 2 | [Behaviour dimensions](docs/02-behaviour-dimensions.md) | The three built-in dimensions and how behaviours are assembled |
-| 3 | [Custom simulators & dimensions](docs/03-custom-simulators.md) | Plan over your own environment; write a dimension |
-| 4 | [Reproducing the paper experiments](docs/04-paper-experiments.md) | Task files, the runner, SLURM, the analyser |
-| 5 | [Troubleshooting & known issues](docs/05-troubleshooting.md) | Install failures, empty results, the IW novelty rule |
+| key | value | psi | options |
+|---|---|---|---|
+| `go` | first-achievement rank of each event (None if never) | fraction of events whose rank differs | `events`: literal prefixes, compiled regexes or callables on the state |
+| `ru` | number of distinct resources the actions use | count difference over n - 1, at most 1 | `pattern` (regex on `str(action)`, or a callable), `resources` or `max` |
+| `cost` | plan length | difference over (cost bound - shortest length) | none |
 
-Runnable versions of the tutorial code live in [`examples/`](examples/).
+New features subclass `behaviour_planning_ltl.Feature` and can be passed as objects.
 
-## Running the tests
+## Planners
+
+* `BCoveragePlanner`: one breadth-first pass. Each goal with a new behaviour is taken, and
+  being met first it is a cheapest plan of that behaviour. Prefixes doomed to a held
+  behaviour are pruned when they are generated.
+* `BMaxSumPlanner`: greedy extract_B-MaxSum. The first plan is a shortest one. Each next one
+  is found by branch and bound: it is the plan with a new behaviour that maximises the
+  marginal gain (the sum of psi_M to the held behaviours), and the shortest among equals. On
+  timeout the best plan found so far is taken and the log says it may not be the best gain.
+
+All successors go through one Planiverse `SuccessorCache` per space, so repeated searches do
+not call the simulator again for states it has already expanded.
+
+`Indicators(space)` scores any plan set with B-Coverage, B-MaxSum, B-MaxMin and B-Novelty and
+offers pool selection (`extract`). It is Behaviour Spaces' `BehaviourSpace` with the plan's
+behaviour, cost and dissimilarity taken from this package.
+
+## Tests
 
 ```bash
 pip install pytest
-pytest                       # everything
-pytest -m "not integration"  # core only: no pddlgym/planiverse needed, ~1s
-pytest -m integration        # end-to-end over real PDDLGym domains
+pytest -q
 ```
 
-The core suite plans over small hand-written simulators in
-[`tests/conftest.py`](tests/conftest.py), so it needs only `flloat` and `tqdm`; the integration tests
-skip themselves if `pddlgym`/`planiverse` are missing.
+## Paper experiments
 
-[`tests/test_known_issues.py`](tests/test_known_issues.py) pins the bugs listed below as strict
-`xfail`s: they assert the behaviour the planner *should* have, so fixing one turns the test into a
-failure that asks to be updated rather than passing unnoticed.
-
-## Repository layout
-
-```
-behaviour_planning_ltl/
-  fbi/planner.py                  ForbiddenBehaviorLTLPlanner — the forbid-behaviour loop
-  bss/behaviour_space.py          BehaviorSpaceLTL — traces -> LTLf, assumption checking
-  bss/behaviour_diversity_count.py  BehaviourDiversityCount — the paper's diversity metric
-  bss/tree_search_planners/
-    iw_planner.py                 IWPlanner — width-based search with behaviour pruning
-    sequential_plan.py            TreeSearchSequentialPlan — a plan (actions + state trace)
-  bss/features/
-    base.py                       DimensionConstructorTreeSearch — subclass this
-    cost_bound.py                 Behaviour = plan cost
-    goal_predicate_ordering.py    Behaviour = order goal predicates are achieved
-    resources.py                  Behaviour = which resources are used
-paper_experiments/                Benchmark generation, SLURM runner, results analyser
-examples/                         Runnable tutorial scripts
-```
-
-## Known limitations
-
-**The IW novelty rule is inverted.**
-[`iw_planner.py`](behaviour_planning_ltl/bss/tree_search_planners/iw_planner.py#L77) prunes
-successors adding *fewer* than `i` new literals, so a larger `i` searches *less*, while `search`
-iterates `i` upward expecting to widen. Domains that need to revisit a state — `PDDLEnvGripper-v0` is
-the clearest case — therefore return no plans at all.
-
-This is **left as-is on purpose**: correcting it would change which plans the planner finds and move
-the numbers in the published paper. It is pinned by a strict `xfail` in
-[`tests/test_known_issues.py`](tests/test_known_issues.py) and explained in
-[Troubleshooting](docs/05-troubleshooting.md#cause-the-iw-novelty-rule-is-inverted), which also lists
-the domains that do work.
-
-There is no in-process memory bound: cap memory with SLURM or `ulimit` around the run.
-`solver_timeout` *is* enforced (see below).
+`paper_experiments/` and [docs/04-paper-experiments.md](docs/04-paper-experiments.md)
+describe the implementation used in the paper (forbidding LTLf behaviours, one IW search per
+behaviour). They need that version of this package and the old Planiverse API. The
+evaluation of the current planners will live in `eval/`.
 
 ## Citation
 

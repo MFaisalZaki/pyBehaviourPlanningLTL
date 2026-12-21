@@ -1,60 +1,35 @@
-"""Generate a set of behaviourally diverse plans for a PDDLGym problem.
+"""Behaviourally diverse plans for a Planiverse game.
+
+Puzznic level 1: slide blocks until every pair of the same colour has been cleared. The
+behaviour of a plan is the order in which the two colours are first cleared and how many of
+the four directions the cursor moves in.
 
 Run with:
     python examples/quickstart.py
 """
+from planiverse.environments import make
 
-import warnings
+from behaviour_planning_ltl import BehaviourSpace, BMaxSumPlanner, BCoveragePlanner, Indicators
 
-warnings.filterwarnings("ignore")  # pddlgym imports the unmaintained `gym` package.
-
-import pddlgym
-from planiverse.simulator.wrappers.pddlgymenv import PDDLGymEnv
-
-from behaviour_planning_ltl.bss.behaviour_diversity_count import BehaviourDiversityCount
-from behaviour_planning_ltl.bss.features.cost_bound import CostBoundTreeSearch
-from behaviour_planning_ltl.bss.features.goal_predicate_ordering import GoalPredicatesOrderingTreeSearch
-from behaviour_planning_ltl.fbi.planner import ForbiddenBehaviorLTLPlanner
-
-ENV_NAME = "PDDLEnvBaking-v0"
-PROBLEM_INDEX = 0
-K = 3
-
-
-def build_env(env_name, problem_index):
-    """Wrap a PDDLGym environment in the simulator interface the planner expects."""
-    gym_env = pddlgym.make(env_name)
-    gym_env.fix_problem_index(problem_index)
-    gym_env.env.seed(0)
-    gym_env.reset()
-    return PDDLGymEnv(env_name, gym_env)
+FEATURES = [
+    ('go', {'events': ['cleared(box-1', 'cleared(box-2']}),
+    ('ru', {'pattern': r'^[a-z]+', 'resources': ['left', 'right', 'up', 'down']}),
+    'cost',
+]
 
 
 def main():
-    env = build_env(ENV_NAME, PROBLEM_INDEX)
-
-    # Each dimension turns a state/action trace into LTLf atoms. Together they
-    # define what counts as a distinct "behaviour".
-    dimensions = [
-        GoalPredicatesOrderingTreeSearch({"env": env}),
-        CostBoundTreeSearch({"env": env}),
-    ]
-
-    planner = ForbiddenBehaviorLTLPlanner(env, dimensions)
-    plans = planner.plan(K)
-
-    print(f"{ENV_NAME} (problem {PROBLEM_INDEX}), requested k={K}")
-    print(f"returned {len(plans)} plans")
-
-    for i, plan in enumerate(sorted(plans, key=lambda p: len(p.actions))):
-        print(f"\n[plan {i}] {len(plan.actions)} actions")
-        print("  " + " -> ".join(map(str, plan.actions)))
-        print(f"  behaviour: {plan.behaviour}")
-
-    # Recount behaviours over the returned plans; this is the metric the paper reports.
-    counter = BehaviourDiversityCount(env, plans, dimensions)
-    print(f"\nbehaviour diversity count: {counter.count()}")
+    space = BehaviourSpace(make('puzznic', index=0), FEATURES, quality_bound=1.2)
+    indicators = Indicators(space)
+    for planner in (BCoveragePlanner(space), BMaxSumPlanner(space)):
+        result = planner.plan(5, timeout=60)
+        print(f'{result.indicator}: {result.status}, {len(result)} plans, shortest '
+              f'{result.optimal_length}, cost bound {result.horizon}, '
+              f'B-Coverage {indicators.b_coverage(result.plans)}, '
+              f'B-MaxSum {indicators.b_maxsum(result.plans):.3f}')
+        for plan in result:
+            print(f'  {plan.behaviour_str}\n      {" ".join(plan.actions)}')
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     main()
