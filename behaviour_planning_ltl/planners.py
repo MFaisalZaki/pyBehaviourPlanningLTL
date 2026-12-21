@@ -1,5 +1,5 @@
-"""The behaviour planners: B-Coverage and greedy B-MaxSum, both searching the behaviour space
-directly, plus the round-robin fill they share when the bound admits fewer than k behaviours."""
+"""B-Coverage and greedy B-MaxSum, searching the behaviour space directly, and the round-robin
+fill they share when the bound admits fewer than k behaviours."""
 from dataclasses import dataclass, field
 from itertools import islice
 
@@ -20,7 +20,7 @@ class DiversePlanningResult:
     optimal_length: int = None      # the reference (by default the shortest) plan length
     horizon: int = None             # the cost bound
     expansions: int = 0             # search nodes expanded by this call
-    simulator_expansions: int = 0   # states the simulator expanded for it (cached across calls)
+    simulator_expansions: int = 0   # states the simulator expanded for it
     logs: list = field(default_factory=list)
 
     def __len__(self):
@@ -31,9 +31,8 @@ class DiversePlanningResult:
 
 
 class DiversePlanner:
-    """`plan(k)` returns up to `k` plans within the space's cost bound, chosen by the
-    subclass's indicator. `on_plan` is called with every plan as soon as it is taken, so a
-    caller stopped before `plan` returns still has them."""
+    """`plan(k)` returns up to `k` plans within the cost bound, chosen for the subclass's
+    indicator; `on_plan` sees each plan as it is taken."""
 
     indicator = ''
 
@@ -68,20 +67,15 @@ class DiversePlanner:
         else:
             self.logs.append('Timed out looking for the shortest plan.' if status == TIMED_OUT
                              else 'The reference planner found no plan.')
+        if space.width and status in (EXHAUSTED, UNSOLVABLE):
+            self.logs.append(f'Novelty pruning (width {space.width}) makes the search incomplete: '
+                             'more plans may exist.')
         self.logs.append(f'{space.expanded - nodes} search nodes expanded.')
         return DiversePlanningResult(self.indicator, plans, status, space.shortest, space.cost_bound,
                                      space.expanded - nodes, space.cache.statistics.expansions - states,
                                      self.logs)
 
-    def _select(self, k, take, budget):
-        """Take up to `k` plans of distinct behaviours; raise TimeoutError when out of time."""
-        raise NotImplementedError
-
-    def _doomed(self, node, held):
-        return any(self.space.upper(node, h) == 0 for h in held)
-
     def _fill(self, k, plans, take, budget):
-        """Further plans of the held behaviours, one per behaviour per round."""
         self.space.complete(budget)
         taken = {tuple(p.actions) for p in plans}
         rounds = roundrobin(*(self.space.plans_of(p.behaviour) for p in list(plans)))
@@ -92,29 +86,24 @@ class DiversePlanner:
 
 
 class BCoveragePlanner(DiversePlanner):
-    """One plan per distinct behaviour, as many as `k`, in a single breadth-first pass.
-
-    A goal whose behaviour is new is taken, and being met first it is a cheapest plan of
-    that behaviour, as extract_B-Coverage asks. A node doomed to a held behaviour is pruned
-    the moment it is generated: none of its completions could add a behaviour.
-    """
+    """One breadth-first pass: each goal with a new behaviour is taken, a cheapest plan of it
+    since it is met first. A node all of whose possible behaviours are held is pruned."""
 
     indicator = 'B-Coverage'
 
     def _select(self, k, take, budget):
-        space, held = self.space, []
-        for goal in space.search(lambda node: 0, lambda node: self._doomed(node, held), budget):
+        space, held = self.space, set()
+        for goal in space.search(lambda node: 0, lambda node: space.covered(node, held), budget):
             take(space.shortest_plan(goal))
-            held.append(space.behaviour(goal))
+            held.add(space.behaviour(goal))
             if len(held) == k:
                 return
 
 
 class BMaxSumPlanner(DiversePlanner):
-    """Greedy extract_B-MaxSum by branch and bound. The first plan is a shortest one; each
-    next one has a new behaviour maximising the marginal gain, the sum of psi_M to the held
-    behaviours, and is shortest among equals. A node's priority is the sum of its upper
-    bounds to the held behaviours (exact at a goal), so the first goal popped is optimal."""
+    """Greedy extract_B-MaxSum by branch and bound. The first plan is a shortest one; each next
+    has a new behaviour maximising the sum of psi_M to the held ones, shortest among equals.
+    Priorities are upper bounds on that gain (exact at a goal), so the first goal popped is best."""
 
     indicator = 'B-MaxSum'
 
@@ -124,13 +113,11 @@ class BMaxSumPlanner(DiversePlanner):
             incumbent = []
 
             def gain(node):
-                # Rounded so that sums of the same dissimilarities taken in another order tie.
+                # Rounded so that sums of the same dissimilarities in another order tie.
                 return round(sum((space.upper(node, h) for h in held), 0.0), 9)
 
             def prune(node):
-                if self._doomed(node, held):
-                    return True
-                if incumbent and gain(node) < gain(incumbent[0]):
+                if space.covered(node, held) or (incumbent and gain(node) < gain(incumbent[0])):
                     return True
                 if node.goal and (not incumbent or gain(node) > gain(incumbent[0])):
                     incumbent[:] = [node]

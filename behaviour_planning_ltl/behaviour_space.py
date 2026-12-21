@@ -1,14 +1,10 @@
-"""The behaviour space of a simulator problem and the one search both planners run over it.
-
-A search node is a state together with every feature's partial value. Two prefixes that
-agree on both have the same completions and the same behaviours, so the node is expanded
-once; every further edge that reaches it within the cost bound is still recorded, which
-makes the explored graph one whose root-to-goal paths are distinct plans.
-"""
+"""The behaviour space and its search. A node is a state with the features' partial values:
+prefixes agreeing on both have the same completions, so a node is expanded once, but every
+edge reaching it is kept, making the graph's root-to-goal paths distinct plans for the fill."""
 from dataclasses import dataclass, field
 from heapq import heappop, heappush
 from itertools import count
-from math import floor
+from math import floor, prod
 
 from planiverse.planners.blind import BreadthFirstSearch
 from planiverse.planners.common import SuccessorCache, remaining
@@ -19,8 +15,6 @@ from behaviour_planning_ltl.features import make_feature
 
 @dataclass(frozen=True)
 class Behaviour:
-    """A cell of the behaviour space: one value per feature, in model order."""
-
     keys: tuple
     values: tuple
 
@@ -55,8 +49,7 @@ class Node:
 
 
 class _Cached:
-    """The environment with successors served from the space's cache, so that the
-    reference planner's expansions are not paid for again by the diverse search."""
+    """The environment with successors from the cache, which the reference planner warms."""
 
     def __init__(self, env, cache):
         self._env, self._cache = env, cache
@@ -69,16 +62,10 @@ class _Cached:
 
 
 class BehaviourSpace:
-    """A simulator problem, a list of features and the cost bound.
-
-    `features` are Feature objects or specs (`'cost'`, `('go', {'events': [...]})`).
-    The cost bound is `floor(length * quality_bound)`, `length` being the plan length found
-    once by `reference`, any Planiverse planner. The default, breadth-first search, gives the
-    shortest length; a cheaper planner such as `IW()` gives a reference length that need not
-    be the optimum, so the bound is then relative to that plan rather than to the best one.
-    `width` adds IW-style novelty pruning over the literals and the feature partials, for
-    spaces too large to search exhaustively within the bound; None keeps the search complete.
-    """
+    """Cost bound: `floor(length * quality_bound)`, `length` found by `reference`, a Planiverse
+    planner (breadth-first search: the shortest; `IW()`: cheaper, not necessarily optimal).
+    `width` adds IW-style novelty pruning over literals and partials: the search is then
+    incomplete."""
 
     def __init__(self, env, features, quality_bound=1.0, width=None, reference=None):
         if quality_bound < 1.0:
@@ -88,14 +75,12 @@ class BehaviourSpace:
         self.keys = tuple(f.key for f in self.features)
         self.quality_bound, self.width = quality_bound, width
         self.reference = reference or BreadthFirstSearch()
-        # Simulator expansions are the expensive part, and B-MaxSum searches repeatedly.
-        self.cache = SuccessorCache(env)
+        self.cache = SuccessorCache(env)   # shared: B-MaxSum searches repeatedly
         self.root, self.graph, self.expanded = None, {}, 0
         self.shortest = self.cost_bound = None
 
     def prepare(self, budget):
-        """Find the reference length and the root once. Returns the status that ends the
-        call when there is no plan ('unsolvable' or 'timeout'), else None."""
+        """Set up once; return 'unsolvable' or 'timeout' when there is no plan, else None."""
         if self.root is not None:
             return None
         result = self.reference.solve(_Cached(self.env, self.cache), remaining(budget, 0))
@@ -111,37 +96,33 @@ class BehaviourSpace:
         self.graph = {self.root.key: self.root}
         return None
 
-    # -- behaviours and bounds ------------------------------------------------
-
     def behaviour(self, node):
         return Behaviour(self.keys, tuple(f.value(p) for f, p in zip(self.features, node.partials)))
 
     def psi(self, b1, b2):
-        """psi_M: the mean of the features' dissimilarities."""
-        if not self.features:
-            return 0.0
-        return sum(f.psi(x, y) for f, x, y in zip(self.features, b1.values, b2.values)) / len(self.features)
+        """psi_M, the mean of the features' dissimilarities."""
+        return sum(f.psi(x, y) for f, x, y in zip(self.features, b1.values, b2.values)) / (len(self.features) or 1)
 
     def upper(self, node, h):
-        """An upper bound on psi_M(b, h) over the behaviours b of the node's completions;
-        exact at a goal, which has no completion but itself. 0 means the node is doomed to h."""
+        """An upper bound on psi_M(b, h) over the node's completions b (exact at a goal)."""
         if node.goal:
             return self.psi(self.behaviour(node), h)
-        if not self.features:
-            return 0.0
-        return sum(f.bound(p, v) for f, p, v in zip(self.features, node.partials, h.values)) / len(self.features)
+        return sum(f.bound(p, v) for f, p, v in zip(self.features, node.partials, h.values)) / (len(self.features) or 1)
 
-    # -- search -------------------------------------------------------------
+    def covered(self, node, held):
+        """Whether every behaviour the node can still complete to is in `held`."""
+        if node.goal:
+            return self.behaviour(node) in held
+        reach = [f.reach(p) for f, p in zip(self.features, node.partials)]
+        if any(r is None for r in reach):
+            return False
+        # Held behaviours are distinct, so as many inside the reach as its size means all of it.
+        inside = sum(all(v in r for v, r in zip(h.values, reach)) for h in held)
+        return inside == prod(map(len, reach))
 
     def search(self, priority, prune, budget, seeds=None):
-        """Best-first search yielding goal nodes in order of (-priority, depth).
-
-        `priority(node)` is an upper bound of the caller's objective over the node's
-        completions; `prune(node)` drops a node when it is generated and again when it is
-        popped, as the caller's view may have changed in between. With `seeds`, the search
-        resumes the explored graph from those nodes instead of starting at the root.
-        Raises TimeoutError when the budget runs out.
-        """
+        """Yield goal nodes by (-priority, depth); `prune` is asked on generation and on pop.
+        `seeds` resume the graph from those nodes. Raises TimeoutError."""
         table = NoveltyTable(self.width, strict=False) if self.width else None
         heap, tie = [], count()
         seen = set(self.graph) if seeds is not None else {self.root.key}
@@ -163,10 +144,9 @@ class BehaviourSpace:
                 continue
             node.expanded = True
             self.expanded += 1
-            if node.depth >= self.cost_bound:
-                continue
-            for action, state in self.cache.expand(node.state):
-                self._reach(node, action, state, seen, table, push)
+            if node.depth < self.cost_bound:
+                for action, state in self.cache.expand(node.state):
+                    self._reach(node, action, state, seen, table, push)
 
     def _reach(self, parent, action, state, seen, table, push):
         depth = parent.depth + 1
@@ -174,8 +154,7 @@ class BehaviourSpace:
         key = (state.literals, partials)
         child = self.graph.get(key)
         if key in seen:
-            if depth < child.depth:
-                # Reached by a shorter prefix: expand again so the depths below follow.
+            if depth < child.depth:   # a shorter prefix: expand again so the depths below follow
                 child.depth = depth
                 push(child)
         else:
@@ -195,13 +174,10 @@ class BehaviourSpace:
         child.parents[(parent.key, action)] = None
 
     def complete(self, budget):
-        """Expand every node left unexpanded (those pruned as doomed), so that the graph
-        holds every plan within the cost bound."""
+        """Expand the nodes left unexpanded, so the graph holds every plan within the bound."""
         seeds = [n for n in self.graph.values() if not n.expanded and not n.goal]
         for _ in self.search(lambda node: 0, lambda node: False, budget, seeds):
             pass
-
-    # -- plans --------------------------------------------------------------
 
     def shortest_plan(self, node):
         steps = []
@@ -231,8 +207,7 @@ class BehaviourSpace:
                     yield steps
 
     def _plan(self, steps):
-        node = steps[-1][1] if steps else self.root
-        behaviour = self.behaviour(node)
+        behaviour = self.behaviour(steps[-1][1] if steps else self.root)
         rendering = ' & '.join(f.ltl(v) for f, v in zip(self.features, behaviour.values))
         return BehaviourPlan([a for a, _ in steps], [self.root.state] + [n.state for _, n in steps],
                              behaviour, rendering or 'true')

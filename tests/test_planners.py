@@ -39,7 +39,7 @@ def test_early_pruning_expands_fewer_nodes():
     pruned = BCoveragePlanner(BehaviourSpace(DeliveryEnv(), FEATURES, quality_bound=2.0)).plan(k)
     blind = BehaviourSpace(DeliveryEnv(), FEATURES, quality_bound=2.0)
     for f in blind.features:
-        f.bound = lambda partial, v: 1.0
+        f.reach, f.bound = (lambda partial: None), (lambda partial, v: 1.0)
     unpruned = BCoveragePlanner(blind).plan(k)
     assert {p.behaviour for p in pruned} == {p.behaviour for p in unpruned}
     assert pruned.expansions < unpruned.expansions
@@ -99,3 +99,19 @@ def test_timeout_returns_the_plans_found_so_far(planner):
 def test_unsolvable():
     result = BMaxSumPlanner(BehaviourSpace(DeliveryEnv(goal_parcels=['pX']), FEATURES)).plan(3)
     assert result.status == 'unsolvable' and not result.plans
+
+
+@pytest.mark.parametrize('planner', [BCoveragePlanner, BMaxSumPlanner])
+def test_width_mode_is_incomplete_and_says_so(planner):
+    from planiverse.planners.width import IW
+    env = DeliveryEnv(goal_parcels=['pA'])
+    assert IW(width=1).solve(env).solved
+    full = planner(BehaviourSpace(env, FEATURES, quality_bound=2.0)).plan(200)
+    space = BehaviourSpace(env, FEATURES, quality_bound=2.0, width=1)
+    result = planner(space).plan(200)
+    assert result.status == 'exhausted' and 0 < len(result) < len(full)
+    assert {p.behaviour for p in result} < {p.behaviour for p in full}
+    assert result.expansions < full.expansions
+    assert any('incomplete' in line for line in result.logs)
+    for plan in result:
+        check_valid(space, plan)

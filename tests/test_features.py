@@ -4,7 +4,7 @@ from conftest import ALL_FEATURES, enumerate_plans, prepared_space
 
 
 @pytest.mark.parametrize('quality_bound', [1.0, 1.5, 2.0])
-def test_every_bound_is_admissible(quality_bound):
+def test_every_reach_and_bound_is_sound(quality_bound):
     space = prepared_space(ALL_FEATURES, quality_bound)
     plans, prefixes = enumerate_plans(space)
     completions = {}
@@ -14,7 +14,11 @@ def test_every_bound_is_admissible(quality_bound):
     for i, f in enumerate(space.features):
         values = {f.value(p[i]) for p in plans.values()}
         for prefix, partials in prefixes.items():
+            if prefix in plans:
+                continue   # goals are judged exactly, never by reach or bound
             finals = {f.value(p[i]) for p in completions.get(prefix, ())}
+            reach = f.reach(partials[i])
+            assert reach is None or finals <= set(reach), (f.key, prefix)
             for v in values:
                 worst = max((f.psi(w, v) for w in finals), default=0.0)
                 assert f.bound(partials[i], v) >= worst - 1e-12, (f.key, prefix, v)

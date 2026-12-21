@@ -55,7 +55,8 @@ print(Indicators(space).b_maxsum(result.plans))
 `reference`, any Planiverse planner, by default breadth-first search (the shortest length);
 `reference=IW()` is cheaper on large problems but gives a length that need not be optimal.
 `width=k` adds IW(k)-style novelty pruning over the state's literals and the features' partial
-values, for spaces too large to search exhaustively; the search is then no longer complete.
+values, for spaces too large to search exhaustively. The search is then **incomplete**:
+`exhausted` or `unsolvable` only means none were found, and the result's logs say so.
 
 `plan(k, timeout=None, on_plan=None)` returns a `DiversePlanningResult` whose `status` is
 `complete` (k plans), `exhausted` (fewer exist within the bound), `unsolvable` or `timeout`
@@ -77,16 +78,23 @@ class Feature:
     def step(self, partial, action, state): ...
     def value(self, partial): ...             # the value of a plan ending here, at a goal
     def psi(self, a, b): ...                  # dissimilarity in [0, 1], 0 iff a == b
-    def bound(self, partial, v): ...          # >= psi(value(q), v) for every completion q
+    def reach(self, partial): ...             # every value a completion can take, or None
+    def bound(self, partial, v): ...          # >= psi(w, v) for every such value w
     def ltl(self, v): ...                     # readable rendering
 ```
 
-`bound` is what lets the planners prune early. It must never underestimate; the tighter it
-is, the earlier pruning starts. The mean of the features' bounds caps psi_M between a held
-behaviour and every plan that extends the current prefix. When it is 0, every completion of
-the prefix has that behaviour, so the prefix cannot add anything new and is not expanded. For
-B-MaxSum the same bounds give the branch-and-bound priority. Search nodes are (state, partial
-values) pairs, so prefixes that agree on both are expanded once.
+`reach` and `bound` are asked only about prefixes that are not goals, and must never miss a
+value or underestimate. A feature that states `reach` gets `bound` for free (the largest psi
+over the reach); `go` lists its reach only once at most one event is left, and keeps its own
+`bound` for the rest.
+
+They are what let the planners prune early. When every feature can list its reach, the
+behaviours a prefix can still complete to are the product of those reaches; when all of them
+are already held, the prefix cannot add a behaviour and is not expanded (the held behaviours
+inside the reach are counted, the product is never enumerated). For B-MaxSum, the mean of the
+features' bounds caps psi_M to each held behaviour, which gives the branch-and-bound
+priority. Search nodes are (state, partial values) pairs, so prefixes that agree on both are
+expanded once.
 
 | key | value | psi | options |
 |---|---|---|---|
@@ -99,11 +107,12 @@ New features subclass `behaviour_planning_ltl.Feature` and can be passed as obje
 ## Planners
 
 * `BCoveragePlanner`: one breadth-first pass. Each goal with a new behaviour is taken, and
-  being met first it is a cheapest plan of that behaviour. Prefixes doomed to a held
-  behaviour are pruned when they are generated.
+  being met first it is a cheapest plan of that behaviour. Prefixes whose possible
+  behaviours are all held are pruned when they are generated.
 * `BMaxSumPlanner`: greedy extract_B-MaxSum. The first plan is a shortest one. Each next one
   is found by branch and bound: it is the plan with a new behaviour that maximises the
-  marginal gain (the sum of psi_M to the held behaviours), and the shortest among equals. On
+  marginal gain (the sum of psi_M to the held behaviours), and the shortest among equals.
+  The same pruning applies, as held behaviours are excluded. On
   timeout the best plan found so far is taken and the log says it may not be the best gain.
 
 All successors go through one Planiverse `SuccessorCache` per space, so repeated searches do
