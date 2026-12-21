@@ -1,0 +1,44 @@
+# A check of the pipeline on three small tasks: every variant of experiment.yaml, k = 5,
+# 60 s per run. Results go to eval/experiments/bp-sim-smoke.
+name: bp-sim-smoke
+
+benchmarks:
+  - name: planiverse
+    source: .
+    manifest: tasks.yaml
+    include: [puzznic/p00, lolo/p00, flipull/p02]
+
+planners:
+  - name: bp-sim
+    python: "3.13"
+    source: &source ["--override", "./planiverse-overrides.txt", "-e", "..", "../../Planiverse"]
+
+variants:
+  - {name: bp-sim-topk, planner: bp-sim, engine: "behaviour_planning_ltl.up_engine:BehaviourPlannerSim",
+     params: {indicator: topk}}
+  - {name: bp-sim-coverage, planner: bp-sim, engine: "behaviour_planning_ltl.up_engine:BehaviourPlannerSim",
+     params: {indicator: coverage, features: "${task.features}"}}
+  - {name: bp-sim-maxsum, planner: bp-sim, engine: "behaviour_planning_ltl.up_engine:BehaviourPlannerSim",
+     params: {indicator: maxsum, features: "${task.features}"}}
+  - {name: pool-coverage, planner: bp-sim, engine: "behaviour_planning_ltl.up_engine:BehaviourPlannerSim",
+     params: {indicator: pool-coverage, features: "${task.features}", pool_factor: 10}}
+  - {name: pool-maxsum, planner: bp-sim, engine: "behaviour_planning_ltl.up_engine:BehaviourPlannerSim",
+     params: {indicator: pool-maxsum, features: "${task.features}", pool_factor: 10}}
+
+requests:
+  - {name: k5, mode: planset, k: 5, quality_bound: 1.5}
+
+limits: {time: 60, memory_mb: 4096, cores: 1}
+
+stages:
+  - name: behaviour-spaces
+    function: "behaviour_planning_ltl.up_engine:score"
+    environment: *source
+    python: "3.13"
+    options: {features: "${task.features}", quality_bound: "${request.quality_bound}"}
+
+executor: {kind: local, workers: 2}
+
+reports:
+  - {name: plansets, query: builtin:plansets, render: csv}
+  - {name: errors,   query: builtin:errors,   render: csv}

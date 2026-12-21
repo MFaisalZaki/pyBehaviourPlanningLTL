@@ -133,8 +133,14 @@ pytest -q
 
 `paper_experiments/` and [docs/04-paper-experiments.md](docs/04-paper-experiments.md)
 describe the implementation used in the paper (forbidding LTLf behaviours, one IW search per
-behaviour). They need that version of this package and the old Planiverse API. The
-evaluation of the current planners will live in `eval/`.
+behaviour). They need that version of this package and the old Planiverse API.
+
+## Evaluation
+
+[eval/README.md](eval/README.md): the current planners and a pool-then-select baseline on
+Planiverse's games, run with [up-lab](https://github.com/MFaisalZaki/uplab) through the UP
+engine `behaviour_planning_ltl.up_engine:BehaviourPlannerSim` (which needs up-lab's
+`up-lab-worker` and Python 3.13; its tests are skipped without them).
 
 ## Citation
 

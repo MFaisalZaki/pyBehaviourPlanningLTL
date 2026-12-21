@@ -202,3 +202,5 @@ v-env/
 ibm-diversescore/
 *.error
 scotland-latest.osm.pbf
+# up-lab experiment output
+eval/experiments/

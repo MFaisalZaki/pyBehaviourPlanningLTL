@@ -1,0 +1,56 @@
+# The tasks: up-lab benchmark manifest of Planiverse's pure-Python games.
+#
+# Each task is a Planiverse instance presented as a Unified Planning problem by
+# planiverse.up:problem. The instances are those a breadth-first search solves in
+# under 3 s and 70 MB (the shortest plan length is `reference_cost`; see
+# eval/README.md for what was measured).
+#
+# `features` is the behaviour space of the task, as BehaviourSpace takes it: the
+# variants plan for it and the scoring stage scores every plan set under it.
+# `go` events are prefixes of the state's literals, `ru` counts the movement
+# words of the actions, `cost` is the plan length.
+directions: &directions [ru, {pattern: "^[a-z]+", resources: [left, right, up, down]}]
+lolo: &lolo
+  - [go, {events: ["hearts-left(1)", "at(egg", door-open]}]
+  - [ru, {pattern: "^[a-z]+", resources: [left, right, up, down, shoot]}]
+  - cost
+flipull: &flipull
+  # which block colour comes into hand first
+  - [go, {events: ["holding(block-1", "holding(block-2", "holding(block-3", "holding(block-4"]}]
+  - [ru, {pattern: "^[a-z]+", resources: [up, down, throw]}]
+  - cost
+
+tasks:
+  # Puzznic: which colour is cleared first; directions moved in.
+  - {domain: puzznic, problem: "p00", format: python, factory: "planiverse.up:problem",
+     factory_args: {env: puzznic, index: 0}, reference_cost: 10,
+     attributes: {features: [[go, {events: ["cleared(box-1", "cleared(box-2"]}], *directions, cost]}}
+  - {domain: puzznic, problem: "p01", format: python, factory: "planiverse.up:problem",
+     factory_args: {env: puzznic, index: 1}, reference_cost: 8,
+     attributes: {features: [[go, {events: ["cleared(box-1", "cleared(box-2", "cleared(box-3", "cleared(box-4"]}], *directions, cost]}}
+  - {domain: puzznic, problem: "p03", format: python, factory: "planiverse.up:problem",
+     factory_args: {env: puzznic, index: 3}, reference_cost: 11,
+     attributes: {features: [[go, {events: ["cleared(box-6", "cleared(box-7", "cleared(box-8"]}], *directions, cost]}}
+  - {domain: puzznic, problem: "p07", format: python, factory: "planiverse.up:problem",
+     factory_args: {env: puzznic, index: 7}, reference_cost: 13,
+     attributes: {features: [[go, {events: ["cleared(box-1", "cleared(box-2", "cleared(box-3"]}], *directions, cost]}}
+  # Lolo: whether a heart is collected, an enemy shot into an egg or the door opened first.
+  - {domain: lolo, problem: "p00", format: python, factory: "planiverse.up:problem",
+     factory_args: {env: lolo, index: 0}, reference_cost: 19, attributes: {features: *lolo}}
+  - {domain: lolo, problem: "p04", format: python, factory: "planiverse.up:problem",
+     factory_args: {env: lolo, index: 4}, reference_cost: 26, attributes: {features: *lolo}}
+  - {domain: lolo, problem: "p05", format: python, factory: "planiverse.up:problem",
+     factory_args: {env: lolo, index: 5}, reference_cost: 26, attributes: {features: *lolo}}
+  # Flipull
+  - {domain: flipull, problem: "p00", format: python, factory: "planiverse.up:problem",
+     factory_args: {env: flipull, index: 0}, reference_cost: 35, attributes: {features: *flipull}}
+  - {domain: flipull, problem: "p02", format: python, factory: "planiverse.up:problem",
+     factory_args: {env: flipull, index: 2}, reference_cost: 30, attributes: {features: *flipull}}
+  # Amazing Tater: the order in which the turnstiles are turned, or blocks pushed, into the
+  # positions the shortest plan leaves them in (its first non-positional literals).
+  - {domain: amazing_tater, problem: "p00", format: python, factory: "planiverse.up:problem",
+     factory_args: {env: amazing_tater, index: 0}, reference_cost: 38,
+     attributes: {features: [[go, {events: ["turnstile(3, 9, 12)", "turnstile(4, 7, 6)", "turnstile(2, 6, 12)"]}], *directions, cost]}}
+  - {domain: amazing_tater, problem: "p01", format: python, factory: "planiverse.up:problem",
+     factory_args: {env: amazing_tater, index: 1}, reference_cost: 22,
+     attributes: {features: [[go, {events: ["at(block, 5, 10)", "at(block, 2, 9)", "at(block, 6, 7)"]}], *directions, cost]}}

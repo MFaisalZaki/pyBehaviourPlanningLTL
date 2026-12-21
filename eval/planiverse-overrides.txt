@@ -1,0 +1,21 @@
+# uv overrides for the planner and stage environments: Planiverse's declared dependencies
+# cover every simulator it wraps, and the four pure-Python games need only numpy and pillow.
+# A marker that never holds removes the requirement. numpy, pillow, networkx, scipy and pyyaml
+# stay: other packages of the environment need them too.
+pandas; python_version < "0"
+nasim; python_version < "0"
+psutil; python_version < "0"
+pymetasploit3; python_version < "0"
+python-nmap; python_version < "0"
+matplotlib; python_version < "0"
+wntr; python_version < "0"
+grid2op; python_version < "0"
+pcse; python_version < "0"
+covasim; python_version < "0"
+eclipse-sumo; python_version < "0"
+libsumo; python_version < "0"
+pywr; python_version < "0"
+pymunk; python_version < "0"
+factory-sim; python_version < "0"
+pyboy; python_version < "0"
+stable-retro; python_version < "0"
