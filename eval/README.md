@@ -25,7 +25,7 @@ repeated: what is there is kept.
 | `eval/.uv` | `uv`, only when it is not on `PATH`; it downloads Python 3.13 where there is none |
 | `eval/.uplab` | up-lab, cloned at the commit pinned in `setup.sh` (`UPLAB_URL` and `UPLAB_REV` change it, `UPLAB_DIR` names a checkout of your own) |
 | `eval/.venv` | up-lab installed, with Planiverse, on which `validate` replays the plans |
-| `eval/experiments/bp-sim-q1.5` | the experiment: the environments of the planner and the scoring stage, and one directory per run |
+| `eval/experiments/bp-sim` | the experiment: the environments of the planner and the scoring stage, and one directory per run |
 
 Planiverse is pinned once, in `experiment.yaml`, to a commit of its branch
 `claude/affectionate-ritchie-xj39mq`, which has `planiverse.up`. To use a later one, change the
@@ -57,19 +57,19 @@ compute nodes see.
    collects the results when the last one has ended (`setup.sh --submit` does 2 and 3 in one go):
 
    ```bash
-   eval/.venv/bin/uplab run eval/experiments/bp-sim-q1.5
+   eval/.venv/bin/uplab run eval/experiments/bp-sim
    ```
 
 4. Follow it; `PENDING` runs have no result yet:
 
    ```bash
-   eval/.venv/bin/uplab status eval/experiments/bp-sim-q1.5
+   eval/.venv/bin/uplab status eval/experiments/bp-sim
    ```
 
 5. When it has ended, write the reports:
 
    ```bash
-   eval/run.sh --report --dir eval/experiments/bp-sim-q1.5
+   eval/run.sh --report --dir eval/experiments/bp-sim
    ```
 
 Slurm enforces the time and memory limits; with `--smoke` and `--local` there are none. A run
@@ -111,7 +111,7 @@ finds such runs; adding tasks, variants or requests is fine.
 |---|---|
 | Tasks | the 372 levels of `tasks.yaml`, bundled + generated: puzznic 19 + 53, lolo 39 + 61, flipull 100 + 0, amazing_tater 53 + 47 |
 | Variants | `bp-sim-topk` (no features: k distinct plans, shortest first), `bp-sim-coverage`, `bp-sim-maxsum`, and the baselines `pool-coverage`, `pool-maxsum` |
-| Requests | k = 5, 10, 100 plans of at most 1.5 times the shortest length (`quality_bound: 1.5`) |
+| Requests | k = 5, 10, 100 shortest plans (`quality_bound: 1.0`), as in the ASP evaluation |
 | Stages | `plan`, `validate`, `behaviour-spaces` |
 | Limits | 1800 s and 16 GB per run, enforced by Slurm only |
 | Runs | 372 x 5 x 3 = 5580 |
@@ -127,13 +127,8 @@ drawn and solved in 5 CPU seconds, as every run and stage draws its level again.
 72: 600 seeds gave no more. The generators keep only levels a small search solves, so generated
 levels are shorter than the bundled ones; report the two apart where that matters.
 
-**Why the bound is 1.5.** The first evaluation (11 levels, shortest plans only, coarser `go`
-events) could not tell the planners apart: each of its 165 runs found a single behaviour, in at
-most 2.1 s of solving. Loosening the bound to 2.0 on those levels gave at most 5 behaviours, so
-the events are finer now too. In a trial of random levels of the new list (k = 10, 6 s per run)
-`bp-sim-coverage` and the pool baselines returned different numbers of behaviours on 11 of 20
-bundled levels and 14 of 18 generated ones. The hardest levels grow by tens of MB a second, so some runs may end as `TIMEOUT` or
-`MEMOUT`.
+Many levels have a single behaviour among their shortest plans, and fewer than k of them. A run
+then returns every shortest plan and ends `exhausted`.
 
 The baselines are those of the ASP evaluation with the top-k version in place of Forbid
 Iterative: it finds `pool_factor * k` (10k) plans within the bound and Behaviour Spaces'
