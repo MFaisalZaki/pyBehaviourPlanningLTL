@@ -8,47 +8,99 @@ up-lab needs no change: every run goes through `plan` (the engine
 each plan on the simulator; its cost is its length) and `behaviour-spaces` (the diversity of
 the plan set).
 
-## Install
-
-From this checkout, with `uv` and Python 3.13, and up-lab and Planiverse checked out next to it:
-
 ```bash
-uv venv eval/.venv --python 3.13
-uv pip install --python eval/.venv/bin/python -e ../uplab/packages/up-lab-worker -e ../uplab/packages/up-lab
-# `validate` runs in up-lab's own Python and builds the problems there: Planiverse without the
-# simulators it wraps.
-uv pip install --python eval/.venv/bin/python --no-deps ../Planiverse numpy pillow
+eval/run.sh --smoke                  # three small tasks on this machine: about a minute
+eval/setup.sh --partition compute    # clone and prepare everything for Slurm
+eval/run.sh --local --include 'puzznic/*'
 ```
 
-up-lab builds the planner's and the scoring stage's environments itself, with uv:
-`experiment.yaml` installs this checkout (editable) and the Planiverse checkout next to it with
-the overrides of `planiverse-overrides.txt`, which drop the dependencies of the simulators the
-games do not use (up-lab passes a planner's `source` to `uv pip install` as it stands).
-The overrides also drop `lark-parser` (flloat's declared parser, which installs a module `lark`
-as Behaviour Spaces' `lark` 1.x does), so the environments hold lark 1.x only, which flloat
-runs on.
+## Setup
 
-## Run
+`eval/setup.sh` clones and installs what the evaluation needs, prepares the experiment and
+stops before submitting. It needs `git`, the network and either `uv` or a `python3`, and can be
+repeated: what is there is kept.
 
-```bash
-eval/.venv/bin/uplab all eval/smoke.yaml        # three tasks, k = 5, 60 s per run: about a minute
-eval/.venv/bin/uplab all eval/experiment.yaml   # everything, two runs at a time
-```
+| | |
+|---|---|
+| `eval/.uv` | `uv`, only when it is not on `PATH`; it downloads Python 3.13 where there is none |
+| `eval/.uplab` | up-lab, cloned at the commit pinned in `setup.sh` (`UPLAB_URL` and `UPLAB_REV` change it, `UPLAB_DIR` names a checkout of your own) |
+| `eval/.venv` | up-lab installed, with Planiverse, on which `validate` replays the plans |
+| `eval/experiments/bp-sim` | the experiment: the environments of the planner and the scoring stage, and one directory per run |
 
-On a cluster, set `executor.kind: slurm` (and the partition) in `experiment.yaml`, then
-`eval/.venv/bin/uplab resolve eval/experiment.yaml`, `build`, `run` (which queues the
-controller job), `status`, and when it has ended `collect`, `report`, `export`; the steps and
-what to do when something stops are those of the ASP evaluation's README. Locally no limits are
-enforced.
+Planiverse is pinned once, in `experiment.yaml`, to a commit of its branch
+`claude/affectionate-ritchie-xj39mq`, which has `planiverse.up`. To use a later one, change the
+commit there (in the one `source` list, which the scoring stage shares) and call `setup.sh`
+again: the environments are rebuilt. Do not do so while runs are queued.
+
+up-lab builds the environments with the overrides of `planiverse-overrides.txt`, which drop the
+dependencies of the simulators the games do not use. The overrides also drop `lark-parser`
+(flloat's declared parser, which installs a module `lark` as Behaviour Spaces' `lark` 1.x does),
+so the environments hold lark 1.x only, which flloat runs on.
+
+`eval/run.sh` is `setup.sh --install-only` followed by `run.py`, as in the ASP evaluation;
+`--help` lists the options, which `setup.sh` takes too.
+
+## The whole evaluation, step by step
+
+On the cluster, from the checkout, on a login node. The checkout must be on a filesystem the
+compute nodes see.
+
+1. Check the pipeline: `eval/run.sh --smoke`.
+2. Prepare the experiment. `--partition`, `--qos` and `--account` are stored with it and used for
+   every job:
+
+   ```bash
+   eval/setup.sh --partition <name>
+   ```
+
+3. Submit it. This queues one small controller job, which submits every stage as job arrays and
+   collects the results when the last one has ended (`setup.sh --submit` does 2 and 3 in one go):
+
+   ```bash
+   eval/.venv/bin/uplab run eval/experiments/bp-sim
+   ```
+
+4. Follow it; `PENDING` runs have no result yet:
+
+   ```bash
+   eval/.venv/bin/uplab status eval/experiments/bp-sim
+   ```
+
+5. When it has ended, write the reports:
+
+   ```bash
+   eval/run.sh --report --dir eval/experiments/bp-sim
+   ```
+
+Slurm enforces the time and memory limits; with `--smoke` and `--local` there are none. A run
+that has a result is never run again, so every command can be repeated. What to do when a job
+stops, how to submit the runs yourself, and why an experiment directory cannot be moved are in
+the [ASP evaluation's README](https://github.com/MFaisalZaki/pyBehaviourPlanningASP/tree/main/eval#when-something-stops)
+and hold here too. The checkout is installed editable: `git pull` while runs are queued changes
+the planner under them.
+
+## Results
 
 Results go to `eval/experiments/<name>/`: `runs/<run-id>/` (the plans, `validation.json`,
-`stages/behaviour-spaces/result.json`), `reports/plansets.csv` and `errors.csv`, and
-`exports/runs.csv` and `plans.csv`, where the scores are the columns
-`behaviour-spaces.b_coverage`, `b_maxsum`, `b_maxmin`, `b_novelty` and each plan's behaviour is
-`behaviour-spaces.behaviour`. The engine's metrics are the `engine.*` columns: `behaviours`,
-`features`, `optimal_length`, `cost_bound`, `outcome` (`complete`, `exhausted`, `timeout`,
-`unsolvable`), `expansions`, `simulator_expansions`, and for the pool variants `pool`,
-`pool_behaviours`, `pool_outcome`.
+`stages/behaviour-spaces/result.json`), `exports/` (`runs.csv`, `plans.csv`, `tasks.csv`,
+`metrics.csv`) and `reports/`:
+
+| | |
+|---|---|
+| `plansets.csv`, `errors.csv` | per run: plans asked, returned, valid, distinct; the runs that failed |
+| `coverage.csv` | per request, variant and game: instances solved, i.e. with at least k distinct valid plans |
+| `diversity.csv`, `diversity-summary.csv` | the indicators on the instances every variant solved, and their means |
+
+In the exports the scores are the columns `behaviour-spaces.b_coverage`, `b_maxsum`, `b_maxmin`,
+`b_novelty` and each plan's behaviour is `behaviour-spaces.behaviour`. The engine's metrics are
+the `engine.*` columns: `behaviours`, `features`, `optimal_length`, `cost_bound`, `outcome`
+(`complete`, `exhausted`, `timeout`, `unsolvable`), `expansions`, `simulator_expansions`, and for
+the pool variants `pool`, `pool_behaviours`, `pool_outcome`.
+
+"Solved" is the ASP evaluation's rule, and few tasks here have k shortest plans (see below): by
+the counts in the table only puzznic 7 and lolo 0 can be solved at k = 5 and 10, and none at
+k = 100. The other runs end `exhausted` with every plan there is; their scores are in
+`exports/runs.csv` and not in the diversity reports.
 
 ## What is run
 
@@ -82,8 +134,8 @@ the same movement words, so no other choice of `go` events or `ru` resources tel
 without naming positions. The same holds for the other cheap instances (puzznic 4, 6; lolo 1 to
 3; flipull 1, 3 to 7: 1 to 24 shortest plans, one behaviour each). A run then returns every
 shortest plan, at most k, and ends `exhausted`; up-lab records it as `SOLVED` with
-`claimed_complete` true, and its `coverage` column counts it as solved even with fewer than k
-plans.
+`claimed_complete` true even with fewer than k plans, while `reports/coverage.csv` counts it as
+not solved.
 
 The baselines are those of the ASP evaluation with the top-k version in place of Forbid
 Iterative: it finds `pool_factor * k` (10k) plans within the bound and Behaviour Spaces'

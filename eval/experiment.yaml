@@ -1,5 +1,8 @@
 # Evaluation of the simulator behaviour planners, run with up-lab
-# (https://github.com/MFaisalZaki/uplab); see eval/README.md.
+# (https://github.com/MFaisalZaki/uplab); see eval/README.md:
+#
+#   eval/run.sh --smoke                 # check the pipeline on three small tasks
+#   eval/setup.sh --partition <name>    # the whole evaluation, prepared for Slurm
 #
 # Three versions of the planner and two pool-then-select baselines x three numbers of plans,
 # on the Planiverse games of tasks.yaml. Every run then goes through up-lab's stages: plan,
@@ -16,15 +19,15 @@ planners:
   - name: bp-sim
     python: "3.13"                # up-lab's worker needs 3.13 or later
     # This checkout, editable, and Planiverse without the simulators it wraps (see
-    # planiverse-overrides.txt; up-lab builds environments with uv). Planiverse is the
-    # sibling checkout; once its branch is pushed this can be
-    # "planiverse @ git+https://github.com/MFaisalZaki/Planiverse.git@<commit>".
+    # planiverse-overrides.txt; up-lab builds environments with uv). Planiverse is pinned to
+    # a commit of its branch claude/affectionate-ritchie-xj39mq, which has planiverse.up;
+    # setup.sh reads the pin here for the validate stage's environment.
     source: &source
       - "--override"
       - "./planiverse-overrides.txt"
       - "-e"
       - ".."
-      - "../../Planiverse"
+      - "planiverse @ git+https://github.com/MFaisalZaki/Planiverse.git@3b39e511d6b0d6c9a387e269c84dc444f1964140"
 
 variants:
   # No features: k distinct plans, shortest first (the top-k version).
@@ -73,11 +76,11 @@ stages:
       features: "${task.features}"
 
 executor:
-  kind: local                     # slurm on the cluster
+  kind: slurm                     # eval/run.sh --local runs on this machine instead
   workers: 2                      # runs at a time on this machine
   slurm:
-    partition: null               # null uses the cluster's default
-    qos: null
+    partition: null               # or --partition/--qos/--account of setup.sh and run.sh;
+    qos: null                     # null uses the cluster's default
     account: null
     array_parallelism: 100        # runs of one array executing at once
 

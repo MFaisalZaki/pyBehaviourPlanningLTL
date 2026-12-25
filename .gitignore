@@ -202,5 +202,7 @@ v-env/
 ibm-diversescore/
 *.error
 scotland-latest.osm.pbf
-# up-lab experiment output
+# The evaluation (eval/setup.sh): up-lab's checkout, uv and the experiment directories
+eval/.uplab/
+eval/.uv/
 eval/experiments/

@@ -190,6 +190,13 @@ space there as `go` events and `ru` resources, and every variant's plans are sco
 under it by `behaviour_planning_ltl.up_engine:score`, with each plan's behaviour exported as its
 LTLf formula.
 
+```bash
+eval/run.sh --smoke                                     # check the pipeline on three small tasks
+eval/setup.sh --partition compute                       # clone and prepare everything for Slurm
+eval/.venv/bin/uplab run eval/experiments/bp-sim        # submit it
+eval/run.sh --report --dir eval/experiments/bp-sim      # afterwards: the reports
+```
+
 ## Citation
 
 ```bibtex
