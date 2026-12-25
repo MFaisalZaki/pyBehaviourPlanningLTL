@@ -1,14 +1,16 @@
-# The tasks: up-lab benchmark manifest of Planiverse's pure-Python games.
-# Written by eval/make_tasks.py; do not edit, change that script.
+# The tasks: up-lab benchmark manifest of Planiverse's pure-Python games and PDDLGym's
+# environments. Written by eval/make_tasks.py; do not edit, change that script.
 #
-# 372 levels: puzznic 19 bundled and 53 generated,
+# 505 tasks: puzznic 19 bundled and 53 generated,
 # lolo 39 bundled and 61 generated,
 # flipull 100 bundled and 0 generated,
-# amazing_tater 53 bundled and 47 generated.
-# pNN is a bundled level, kept when breadth-first search solves it in 10 CPU seconds; sNNN is
-# drawn by Planiverse's generator from seed NNN. The shortest plan length is `reference_cost`.
-# `features` is the task's behaviour space, as BehaviourSpace takes it; the rule behind each
-# game's `go` events is in eval/README.md.
+# amazing_tater 53 bundled and 47 generated,
+# PDDLGym 133 of 25 domains.
+# Of a game, pNN is a bundled level, kept when breadth-first search solves it in 10 CPU seconds,
+# and sNNN is drawn by Planiverse's generator from seed NNN. Of a pddlgym_ domain, pNN is a
+# problem of the environment and tNN one of its test environment. The shortest plan length is
+# `reference_cost`. `features` is the task's behaviour space, as BehaviourSpace takes it; the
+# rules behind the `go` events are in eval/README.md.
 tasks:
   - {domain: puzznic, problem: "p00", format: python, factory: "planiverse.up:problem",
      factory_args: {"env": "puzznic", "index": 0}, reference_cost: 10,
@@ -1126,3 +1128,402 @@ tasks:
   - {domain: amazing_tater, problem: "s392", format: python, factory: "planiverse.up:problem",
      factory_args: {"env": "amazing_tater", "seed": 392}, reference_cost: 19,
      attributes: {features: [["go", {"events": ["turnstile(5, 2, 11)", "turnstile(5, 2, 14)", "at(tater1, 4, 15)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: pddlgym_baking, problem: "p00", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvBaking-v0", "index": 0}, reference_cost: 5,
+     attributes: {features: [["go", {"events": ["iscake(new-0:ingredient)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["bakecake", "bakesouffle", "cleanpan", "mix", "putegginpan", "putflourinpan", "putpaninoven", "removepanfromoven"]}]]}}
+  - {domain: pddlgym_baking, problem: "p01", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvBaking-v0", "index": 1}, reference_cost: 10,
+     attributes: {features: [["go", {"events": ["iscake(new-1:ingredient)", "issouffle(new-0:ingredient)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["bakecake", "bakesouffle", "cleanpan", "mix", "putegginpan", "putflourinpan", "putpaninoven", "removepanfromoven"]}]]}}
+  - {domain: pddlgym_baking, problem: "p02", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvBaking-v0", "index": 2}, reference_cost: 10,
+     attributes: {features: [["ru", {"pattern": "^[^(]+", "resources": ["bakecake", "bakesouffle", "cleanpan", "mix", "putegginpan", "putflourinpan", "putpaninoven", "removepanfromoven"]}]]}}
+  - {domain: pddlgym_baking, problem: "p03", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvBaking-v0", "index": 3}, reference_cost: 12,
+     attributes: {features: [["go", {"events": ["iscake(new-0:ingredient)", "iscake(new-1:ingredient)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["bakecake", "bakesouffle", "cleanpan", "mix", "putegginpan", "putflourinpan", "putpaninoven", "removepanfromoven"]}]]}}
+  - {domain: pddlgym_baking, problem: "t01", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvBakingTest-v0", "index": 1}, reference_cost: 9,
+     attributes: {features: [["go", {"events": ["iscake(new-1:ingredient)", "issouffle(new-0:ingredient)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["bakecake", "bakesouffle", "cleanpan", "mix", "putegginpan", "putflourinpan", "putpaninoven", "removepanfromoven"]}]]}}
+  - {domain: pddlgym_baking, problem: "t02", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvBakingTest-v0", "index": 2}, reference_cost: 10,
+     attributes: {features: [["go", {"events": ["iscake(new-0:ingredient)", "iscake(new-1:ingredient)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["bakecake", "bakesouffle", "cleanpan", "mix", "putegginpan", "putflourinpan", "putpaninoven", "removepanfromoven"]}]]}}
+  - {domain: pddlgym_blocks_operator_actions, problem: "p00", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvBlocks_operator_actions-v0", "index": 0}, reference_cost: 8,
+     attributes: {features: [["go", {"events": ["on(b:block,a:block)", "on(c:block,b:block)", "on(d:block,c:block)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["pick-up", "put-down", "stack", "unstack"]}]]}}
+  - {domain: pddlgym_blocks_operator_actions, problem: "p01", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvBlocks_operator_actions-v0", "index": 1}, reference_cost: 8,
+     attributes: {features: [["go", {"events": ["clear(e:block)", "on(a:block,b:block)", "on(b:block,c:block)", "on(e:block,d:block)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["pick-up", "put-down", "stack", "unstack"]}]]}}
+  - {domain: pddlgym_blocks_operator_actions, problem: "p02", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvBlocks_operator_actions-v0", "index": 2}, reference_cost: 10,
+     attributes: {features: [["go", {"events": ["on(b:block,a:block)", "on(c:block,b:block)", "on(d:block,c:block)", "on(e:block,d:block)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["pick-up", "put-down", "stack", "unstack"]}]]}}
+  - {domain: pddlgym_blocks_operator_actions, problem: "p03", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvBlocks_operator_actions-v0", "index": 3}, reference_cost: 15,
+     attributes: {features: [["go", {"events": ["on(c:block,d:block)", "on(d:block,e:block)", "on(e:block,f:block)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["pick-up", "put-down", "stack", "unstack"]}]]}}
+  - {domain: pddlgym_blocks_operator_actions, problem: "p04", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvBlocks_operator_actions-v0", "index": 4}, reference_cost: 19,
+     attributes: {features: [["go", {"events": ["on(f:block,a:block)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["pick-up", "put-down", "stack", "unstack"]}]]}}
+  - {domain: pddlgym_blocks_operator_actions, problem: "t02", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvBlocks_operator_actionsTest-v0", "index": 2}, reference_cost: 14,
+     attributes: {features: [["go", {"events": ["on(d:block,a:block)", "on(e:block,c:block)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["pick-up", "put-down", "stack", "unstack"]}]]}}
+  - {domain: pddlgym_blocks_operator_actions, problem: "t03", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvBlocks_operator_actionsTest-v0", "index": 3}, reference_cost: 13,
+     attributes: {features: [["go", {"events": ["on(a:block,b:block)", "on(b:block,d:block)", "on(c:block,e:block)", "on(d:block,c:block)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["pick-up", "put-down", "stack", "unstack"]}]]}}
+  - {domain: pddlgym_blocks_operator_actions, problem: "t04", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvBlocks_operator_actionsTest-v0", "index": 4}, reference_cost: 19,
+     attributes: {features: [["go", {"events": ["on(a:block,f:block)", "on(b:block,c:block)", "on(c:block,d:block)", "on(d:block,e:block)", "on(e:block,a:block)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["pick-up", "put-down", "stack", "unstack"]}]]}}
+  - {domain: pddlgym_blocks_operator_actions, problem: "t05", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvBlocks_operator_actionsTest-v0", "index": 5}, reference_cost: 17,
+     attributes: {features: [["go", {"events": ["on(a:block,f:block)", "on(b:block,c:block)", "on(c:block,d:block)", "on(d:block,e:block)", "on(e:block,a:block)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["pick-up", "put-down", "stack", "unstack"]}]]}}
+  - {domain: pddlgym_blocks_operator_actions, problem: "t14", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvBlocks_operator_actionsTest-v0", "index": 14}, reference_cost: 10,
+     attributes: {features: [["go", {"events": ["on(b:block,a:block)", "on(c:block,b:block)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["pick-up", "put-down", "stack", "unstack"]}]]}}
+  - {domain: pddlgym_conditionalblocks, problem: "p00", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvConditionalblocks-v0", "index": 0}, reference_cost: 6,
+     attributes: {features: [["go", {"events": ["on(b:block,a:block)", "on(c:block,b:block)", "on(d:block,c:block)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["pickup", "putdown", "stack"]}]]}}
+  - {domain: pddlgym_conditionalblocks, problem: "p01", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvConditionalblocks-v0", "index": 1}, reference_cost: 8,
+     attributes: {features: [["go", {"events": ["clear(e:block)", "on(a:block,b:block)", "on(b:block,c:block)", "on(e:block,d:block)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["pickup", "putdown", "stack"]}]]}}
+  - {domain: pddlgym_conditionalblocks, problem: "p02", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvConditionalblocks-v0", "index": 2}, reference_cost: 10,
+     attributes: {features: [["go", {"events": ["on(b:block,a:block)", "on(c:block,b:block)", "on(d:block,c:block)", "on(e:block,d:block)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["pickup", "putdown", "stack"]}]]}}
+  - {domain: pddlgym_conditionalblocks, problem: "p03", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvConditionalblocks-v0", "index": 3}, reference_cost: 15,
+     attributes: {features: [["go", {"events": ["on(c:block,d:block)", "on(d:block,e:block)", "on(e:block,f:block)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["pickup", "putdown", "stack"]}]]}}
+  - {domain: pddlgym_conditionalblocks, problem: "p04", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvConditionalblocks-v0", "index": 4}, reference_cost: 19,
+     attributes: {features: [["go", {"events": ["on(f:block,a:block)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["pickup", "putdown", "stack"]}]]}}
+  - {domain: pddlgym_conditionalblocks, problem: "t00", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvConditionalblocksTest-v0", "index": 0}, reference_cost: 8,
+     attributes: {features: [["go", {"events": ["on(a:block,b:block)", "on(b:block,c:block)", "on(d:block,e:block)", "on(e:block,f:block)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["pickup", "putdown", "stack"]}]]}}
+  - {domain: pddlgym_conditionalblocks, problem: "t01", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvConditionalblocksTest-v0", "index": 1}, reference_cost: 8,
+     attributes: {features: [["go", {"events": ["on(a:block,c:block)", "on(b:block,a:block)", "on(c:block,d:block)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["pickup", "putdown", "stack"]}]]}}
+  - {domain: pddlgym_conditionalblocks, problem: "t02", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvConditionalblocksTest-v0", "index": 2}, reference_cost: 6,
+     attributes: {features: [["go", {"events": ["on(a:block,b:block)", "on(b:block,c:block)", "on(c:block,d:block)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["pickup", "putdown", "stack"]}]]}}
+  - {domain: pddlgym_conditionalblocks, problem: "t03", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvConditionalblocksTest-v0", "index": 3}, reference_cost: 7,
+     attributes: {features: [["go", {"events": ["on(b:block,a:block)", "on(c:block,d:block)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["pickup", "putdown", "stack"]}]]}}
+  - {domain: pddlgym_conditionalblocks, problem: "t04", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvConditionalblocksTest-v0", "index": 4}, reference_cost: 12,
+     attributes: {features: [["go", {"events": ["on(b:block,a:block)", "on(c:block,b:block)", "on(e:block,d:block)", "on(f:block,e:block)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["pickup", "putdown", "stack"]}]]}}
+  - {domain: pddlgym_depot, problem: "p00", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvDepot-v0", "index": 0}, reference_cost: 10,
+     attributes: {features: [["go", {"events": ["on(crate0:crate,pallet2:pallet)", "on(crate1:crate,pallet1:pallet)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["drive", "drop", "lift", "load", "unload"]}]]}}
+  - {domain: pddlgym_doors, problem: "t01", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvDoorsTest-v0", "index": 1}, reference_cost: 9,
+     attributes: {features: [["go", {"events": ["at(loc-0-7:location)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["moveto", "pick"]}]]}}
+  - {domain: pddlgym_doors, problem: "t02", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvDoorsTest-v0", "index": 2}, reference_cost: 5,
+     attributes: {features: [["go", {"events": ["at(loc-11-3:location)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["moveto", "pick"]}]]}}
+  - {domain: pddlgym_doors, problem: "t05", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvDoorsTest-v0", "index": 5}, reference_cost: 7,
+     attributes: {features: [["go", {"events": ["at(loc-5-5:location)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["moveto", "pick"]}]]}}
+  - {domain: pddlgym_doors, problem: "t06", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvDoorsTest-v0", "index": 6}, reference_cost: 5,
+     attributes: {features: [["go", {"events": ["at(loc-5-5:location)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["moveto", "pick"]}]]}}
+  - {domain: pddlgym_doors, problem: "t08", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvDoorsTest-v0", "index": 8}, reference_cost: 5,
+     attributes: {features: [["go", {"events": ["at(loc-7-7:location)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["moveto", "pick"]}]]}}
+  - {domain: pddlgym_doors, problem: "t09", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvDoorsTest-v0", "index": 9}, reference_cost: 9,
+     attributes: {features: [["go", {"events": ["at(loc-0-7:location)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["moveto", "pick"]}]]}}
+  - {domain: pddlgym_elevator, problem: "p01", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvElevator-v0", "index": 1}, reference_cost: 10,
+     attributes: {features: [["go", {"events": ["served(p0:passenger)", "served(p1:passenger)", "served(p2:passenger)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["board", "depart", "down", "up"]}]]}}
+  - {domain: pddlgym_elevator, problem: "p02", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvElevator-v0", "index": 2}, reference_cost: 14,
+     attributes: {features: [["go", {"events": ["served(p0:passenger)", "served(p1:passenger)", "served(p2:passenger)", "served(p3:passenger)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["board", "depart", "down", "up"]}]]}}
+  - {domain: pddlgym_generated_blocks, problem: "p02", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvGenerated_blocks-v0", "index": 2}, reference_cost: 10,
+     attributes: {features: [["go", {"events": ["on(b2:block,b3:block)", "on(b4:block,b1:block)", "on(b5:block,b0:block)", "ontable(b0:block)", "ontable(b3:block)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["pick-up", "put-down", "stack", "unstack"]}]]}}
+  - {domain: pddlgym_generated_blocks, problem: "p07", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvGenerated_blocks-v0", "index": 7}, reference_cost: 8,
+     attributes: {features: [["go", {"events": ["on(b1:block,b0:block)", "on(b3:block,b1:block)", "on(b4:block,b2:block)", "ontable(b0:block)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["pick-up", "put-down", "stack", "unstack"]}]]}}
+  - {domain: pddlgym_generated_blocks, problem: "p12", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvGenerated_blocks-v0", "index": 12}, reference_cost: 10,
+     attributes: {features: [["go", {"events": ["on(b0:block,b2:block)", "on(b1:block,b6:block)", "on(b3:block,b1:block)", "on(b5:block,b4:block)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["pick-up", "put-down", "stack", "unstack"]}]]}}
+  - {domain: pddlgym_generated_blocks, problem: "p13", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvGenerated_blocks-v0", "index": 13}, reference_cost: 10,
+     attributes: {features: [["go", {"events": ["on(b1:block,b4:block)", "on(b3:block,b6:block)", "on(b5:block,b0:block)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["pick-up", "put-down", "stack", "unstack"]}]]}}
+  - {domain: pddlgym_generated_blocks, problem: "p24", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvGenerated_blocks-v0", "index": 24}, reference_cost: 12,
+     attributes: {features: [["go", {"events": ["on(b0:block,b5:block)", "on(b2:block,b4:block)", "on(b6:block,b3:block)", "ontable(b4:block)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["pick-up", "put-down", "stack", "unstack"]}]]}}
+  - {domain: pddlgym_generated_blocks, problem: "p28", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvGenerated_blocks-v0", "index": 28}, reference_cost: 12,
+     attributes: {features: [["go", {"events": ["on(b1:block,b2:block)", "on(b2:block,b0:block)", "on(b3:block,b4:block)", "on(b5:block,b3:block)", "ontable(b0:block)", "ontable(b4:block)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["pick-up", "put-down", "stack", "unstack"]}]]}}
+  - {domain: pddlgym_generated_blocks, problem: "t02", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvGenerated_blocksTest-v0", "index": 2}, reference_cost: 12,
+     attributes: {features: [["go", {"events": ["on(b0:block,b3:block)", "on(b1:block,b2:block)", "on(b4:block,b1:block)", "on(b6:block,b5:block)", "ontable(b2:block)", "ontable(b5:block)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["pick-up", "put-down", "stack", "unstack"]}]]}}
+  - {domain: pddlgym_generated_blocks, problem: "t03", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvGenerated_blocksTest-v0", "index": 3}, reference_cost: 10,
+     attributes: {features: [["go", {"events": ["on(b2:block,b3:block)", "on(b4:block,b1:block)", "on(b5:block,b4:block)", "ontable(b3:block)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["pick-up", "put-down", "stack", "unstack"]}]]}}
+  - {domain: pddlgym_generated_blocks, problem: "t06", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvGenerated_blocksTest-v0", "index": 6}, reference_cost: 12,
+     attributes: {features: [["go", {"events": ["on(b0:block,b5:block)", "on(b3:block,b1:block)", "on(b4:block,b3:block)", "on(b5:block,b2:block)", "ontable(b2:block)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["pick-up", "put-down", "stack", "unstack"]}]]}}
+  - {domain: pddlgym_generated_blocks, problem: "t07", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvGenerated_blocksTest-v0", "index": 7}, reference_cost: 10,
+     attributes: {features: [["go", {"events": ["on(b0:block,b3:block)", "on(b1:block,b0:block)", "on(b2:block,b5:block)", "on(b4:block,b2:block)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["pick-up", "put-down", "stack", "unstack"]}]]}}
+  - {domain: pddlgym_gripper, problem: "p00", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvGripper-v0", "index": 0}, reference_cost: 11,
+     attributes: {features: [["go", {"events": ["at(ball1:default,roomb:default)", "at(ball2:default,roomb:default)", "at(ball3:default,roomb:default)", "at(ball4:default,roomb:default)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["drop", "move", "pick"]}]]}}
+  - {domain: pddlgym_gripper, problem: "p01", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvGripper-v0", "index": 1}, reference_cost: 23,
+     attributes: {features: [["go", {"events": ["at(ball1:default,roomb:default)", "at(ball2:default,roomb:default)", "at(ball3:default,roomb:default)", "at(ball4:default,roomb:default)", "at(ball5:default,roomb:default)", "at(ball6:default,roomb:default)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["drop", "move", "pick"]}]]}}
+  - {domain: pddlgym_gripper, problem: "t00", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvGripperTest-v0", "index": 0}, reference_cost: 17,
+     attributes: {features: [["go", {"events": ["at(ball1:default,roomb:default)", "at(ball2:default,roomb:default)", "at(ball3:default,roomb:default)", "at(ball4:default,roomb:default)", "at(ball5:default,roomb:default)", "at(ball6:default,roomb:default)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["drop", "move", "pick"]}]]}}
+  - {domain: pddlgym_hanoi_operator_actions, problem: "p00", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvHanoi_operator_actions-v0", "index": 0}, reference_cost: 7,
+     attributes: {features: [["go", {"events": ["on(d3:default,peg3:default)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["move"]}]]}}
+  - {domain: pddlgym_hanoi_operator_actions, problem: "p01", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvHanoi_operator_actions-v0", "index": 1}, reference_cost: 15,
+     attributes: {features: [["go", {"events": ["on(d4:default,peg3:default)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["move"]}]]}}
+  - {domain: pddlgym_hanoi_operator_actions, problem: "p04", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvHanoi_operator_actions-v0", "index": 4}, reference_cost: 63,
+     attributes: {features: [["go", {"events": ["on(d6:default,peg3:default)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["move"]}]]}}
+  - {domain: pddlgym_hanoi_operator_actions, problem: "p05", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvHanoi_operator_actions-v0", "index": 5}, reference_cost: 31,
+     attributes: {features: [["go", {"events": ["on(d5:default,peg3:default)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["move"]}]]}}
+  - {domain: pddlgym_hiking, problem: "p00", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvHiking-v0", "index": 0}, reference_cost: 15,
+     attributes: {features: [["go", {"events": ["at(r0_c9:loc)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["climb", "walk"]}]]}}
+  - {domain: pddlgym_hiking, problem: "p01", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvHiking-v0", "index": 1}, reference_cost: 13,
+     attributes: {features: [["go", {"events": ["at(r4_c9:loc)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["climb", "walk"]}]]}}
+  - {domain: pddlgym_hiking, problem: "p02", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvHiking-v0", "index": 2}, reference_cost: 9,
+     attributes: {features: [["go", {"events": ["at(r2_c7:loc)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["climb", "walk"]}]]}}
+  - {domain: pddlgym_hiking, problem: "p03", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvHiking-v0", "index": 3}, reference_cost: 9,
+     attributes: {features: [["go", {"events": ["at(r6_c7:loc)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["climb", "walk"]}]]}}
+  - {domain: pddlgym_hiking, problem: "t00", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvHikingTest-v0", "index": 0}, reference_cost: 10,
+     attributes: {features: [["go", {"events": ["at(r6_c0:loc)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["climb", "walk"]}]]}}
+  - {domain: pddlgym_hiking, problem: "t01", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvHikingTest-v0", "index": 1}, reference_cost: 10,
+     attributes: {features: [["go", {"events": ["at(r6_c2:loc)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["climb", "walk"]}]]}}
+  - {domain: pddlgym_hiking, problem: "t04", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvHikingTest-v0", "index": 4}, reference_cost: 16,
+     attributes: {features: [["go", {"events": ["at(r10_c6:loc)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["climb", "walk"]}]]}}
+  - {domain: pddlgym_hiking, problem: "t05", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvHikingTest-v0", "index": 5}, reference_cost: 23,
+     attributes: {features: [["go", {"events": ["at(r11_c15:loc)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["climb", "walk"]}]]}}
+  - {domain: pddlgym_hiking, problem: "t06", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvHikingTest-v0", "index": 6}, reference_cost: 12,
+     attributes: {features: [["go", {"events": ["at(r0_c0:loc)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["climb", "walk"]}]]}}
+  - {domain: pddlgym_manyferry, problem: "p17", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvManyferry-v0", "index": 17}, reference_cost: 7,
+     attributes: {features: [["go", {"events": ["at(c0:default,l6:default)", "at(c2:default,l2:default)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["board", "debark", "sail"]}]]}}
+  - {domain: pddlgym_manyferry, problem: "p18", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvManyferry-v0", "index": 18}, reference_cost: 8,
+     attributes: {features: [["go", {"events": ["at(c0:default,l10:default)", "at(c1:default,l7:default)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["board", "debark", "sail"]}]]}}
+  - {domain: pddlgym_manyferry, problem: "p29", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvManyferry-v0", "index": 29}, reference_cost: 7,
+     attributes: {features: [["go", {"events": ["at(c0:default,l3:default)", "at(c1:default,l4:default)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["board", "debark", "sail"]}]]}}
+  - {domain: pddlgym_manylogistics, problem: "p00", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvManylogistics-v0", "index": 0}, reference_cost: 6,
+     attributes: {features: [["go", {"events": ["at(p0:default,l20:default)", "at(p1:default,l00:default)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["drive-truck", "fly-airplane", "load-airplane", "load-truck", "unload-airplane", "unload-truck"]}]]}}
+  - {domain: pddlgym_manylogistics, problem: "p05", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvManylogistics-v0", "index": 5}, reference_cost: 5,
+     attributes: {features: [["go", {"events": ["at(p0:default,l10:default)", "at(p1:default,l10:default)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["drive-truck", "fly-airplane", "load-airplane", "load-truck", "unload-airplane", "unload-truck"]}]]}}
+  - {domain: pddlgym_maze, problem: "p04", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvMaze-v0", "index": 4}, reference_cost: 31,
+     attributes: {features: [["go", {"events": ["at(player-1:player,loc-4-12:location)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["move-down", "move-left", "move-right", "move-up"]}]]}}
+  - {domain: pddlgym_maze, problem: "p09", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvMaze-v0", "index": 9}, reference_cost: 32,
+     attributes: {features: [["go", {"events": ["at(player-1:player,loc-10-8:location)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["move-down", "move-left", "move-right", "move-up"]}]]}}
+  - {domain: pddlgym_maze, problem: "p13", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvMaze-v0", "index": 13}, reference_cost: 46,
+     attributes: {features: [["go", {"events": ["at(player-1:player,loc-2-19:location)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["move-down", "move-left", "move-right", "move-up"]}]]}}
+  - {domain: pddlgym_maze, problem: "p15", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvMaze-v0", "index": 15}, reference_cost: 73,
+     attributes: {features: [["go", {"events": ["at(player-1:player,loc-7-18:location)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["move-down", "move-left", "move-right", "move-up"]}]]}}
+  - {domain: pddlgym_maze, problem: "p16", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvMaze-v0", "index": 16}, reference_cost: 55,
+     attributes: {features: [["go", {"events": ["at(player-1:player,loc-3-15:location)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["move-down", "move-left", "move-right", "move-up"]}]]}}
+  - {domain: pddlgym_maze, problem: "p18", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvMaze-v0", "index": 18}, reference_cost: 83,
+     attributes: {features: [["go", {"events": ["at(player-1:player,loc-24-3:location)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["move-down", "move-left", "move-right", "move-up"]}]]}}
+  - {domain: pddlgym_maze, problem: "p19", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvMaze-v0", "index": 19}, reference_cost: 60,
+     attributes: {features: [["go", {"events": ["at(player-1:player,loc-25-2:location)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["move-down", "move-left", "move-right", "move-up"]}]]}}
+  - {domain: pddlgym_maze, problem: "p22", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvMaze-v0", "index": 22}, reference_cost: 31,
+     attributes: {features: [["go", {"events": ["at(player-1:player,loc-15-7:location)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["move-down", "move-left", "move-right", "move-up"]}]]}}
+  - {domain: pddlgym_maze, problem: "p25", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvMaze-v0", "index": 25}, reference_cost: 90,
+     attributes: {features: [["go", {"events": ["at(player-1:player,loc-13-19:location)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["move-down", "move-left", "move-right", "move-up"]}]]}}
+  - {domain: pddlgym_maze, problem: "p29", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvMaze-v0", "index": 29}, reference_cost: 76,
+     attributes: {features: [["go", {"events": ["at(player-1:player,loc-26-27:location)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["move-down", "move-left", "move-right", "move-up"]}]]}}
+  - {domain: pddlgym_meetpass, problem: "p01", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvMeetpass-v0", "index": 1}, reference_cost: 6,
+     attributes: {features: [["go", {"events": ["at(train1:default,track5:default)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["move"]}]]}}
+  - {domain: pddlgym_meetpass, problem: "t00", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvMeetpassTest-v0", "index": 0}, reference_cost: 15,
+     attributes: {features: [["go", {"events": ["at(train1:default,track5:default)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["move"]}]]}}
+  - {domain: pddlgym_meetpass, problem: "t01", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvMeetpassTest-v0", "index": 1}, reference_cost: 14,
+     attributes: {features: [["go", {"events": ["at(train1:default,track5:default)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["move"]}]]}}
+  - {domain: pddlgym_minecraft, problem: "p03", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvMinecraft-v0", "index": 3}, reference_cost: 5,
+     attributes: {features: [["go", {"events": ["agentat(loc-0-3:static)", "inventory(new-0:moveable)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["craftplank", "equip", "move", "pick", "recall"]}]]}}
+  - {domain: pddlgym_minecraft, problem: "p05", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvMinecraft-v0", "index": 5}, reference_cost: 5,
+     attributes: {features: [["go", {"events": ["isplanks(new-1:moveable)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["craftplank", "equip", "move", "pick", "recall"]}]]}}
+  - {domain: pddlgym_minecraft, problem: "p11", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvMinecraft-v0", "index": 11}, reference_cost: 6,
+     attributes: {features: [["go", {"events": ["equipped(new-1:moveable,agent:agent)", "inventory(log-4:moveable)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["craftplank", "equip", "move", "pick", "recall"]}]]}}
+  - {domain: pddlgym_minecraft, problem: "p12", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvMinecraft-v0", "index": 12}, reference_cost: 5,
+     attributes: {features: [["go", {"events": ["equipped(grass-2:moveable,agent:agent)", "inventory(log-3:moveable)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["craftplank", "equip", "move", "pick", "recall"]}]]}}
+  - {domain: pddlgym_minecraft, problem: "p20", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvMinecraft-v0", "index": 20}, reference_cost: 7,
+     attributes: {features: [["go", {"events": ["equipped(new-2:moveable,agent:agent)", "inventory(grass-2:moveable)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["craftplank", "equip", "move", "pick", "recall"]}]]}}
+  - {domain: pddlgym_minecraft, problem: "p25", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvMinecraft-v0", "index": 25}, reference_cost: 8,
+     attributes: {features: [["go", {"events": ["inventory(new-0:moveable)", "isplanks(new-1:moveable)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["craftplank", "equip", "move", "pick", "recall"]}]]}}
+  - {domain: pddlgym_minecraft, problem: "t07", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvMinecraftTest-v0", "index": 7}, reference_cost: 7,
+     attributes: {features: [["go", {"events": ["equipped(log-5:moveable,agent:agent)", "isplanks(new-0:moveable)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["craftplank", "equip", "move", "pick", "recall"]}]]}}
+  - {domain: pddlgym_minecraft, problem: "t17", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvMinecraftTest-v0", "index": 17}, reference_cost: 7,
+     attributes: {features: [["go", {"events": ["equipped(new-1:moveable,agent:agent)", "inventory(grass-0:moveable)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["craftplank", "equip", "move", "pick", "recall"]}]]}}
+  - {domain: pddlgym_minecraft, problem: "t27", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvMinecraftTest-v0", "index": 27}, reference_cost: 7,
+     attributes: {features: [["go", {"events": ["equipped(new-1:moveable,agent:agent)", "inventory(log-2:moveable)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["craftplank", "equip", "move", "pick", "recall"]}]]}}
+  - {domain: pddlgym_minecraft, problem: "t29", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvMinecraftTest-v0", "index": 29}, reference_cost: 8,
+     attributes: {features: [["go", {"events": ["inventory(new-2:moveable)", "isplanks(new-1:moveable)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["craftplank", "equip", "move", "pick", "recall"]}]]}}
+  - {domain: pddlgym_movie, problem: "p00", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvMovie-v0", "index": 0}, reference_cost: 7,
+     attributes: {features: [["go", {"events": ["counter-at-zero()", "have-cheese()", "have-chips()", "have-crackers()", "have-dip()", "have-pop()"]}], ["ru", {"pattern": "^[^(]+", "resources": ["get-cheese", "get-chips", "get-crackers", "get-dip", "get-pop", "reset-counter", "rewind-movie", "rewind-movie-2"]}]]}}
+  - {domain: pddlgym_movie, problem: "p01", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvMovie-v0", "index": 1}, reference_cost: 7,
+     attributes: {features: [["go", {"events": ["counter-at-zero()", "have-cheese()", "have-chips()", "have-crackers()", "have-dip()", "have-pop()"]}], ["ru", {"pattern": "^[^(]+", "resources": ["get-cheese", "get-chips", "get-crackers", "get-dip", "get-pop", "reset-counter", "rewind-movie", "rewind-movie-2"]}]]}}
+  - {domain: pddlgym_movie, problem: "t00", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvMovieTest-v0", "index": 0}, reference_cost: 7,
+     attributes: {features: [["go", {"events": ["counter-at-zero()", "have-cheese()", "have-chips()", "have-crackers()", "have-dip()", "have-pop()"]}], ["ru", {"pattern": "^[^(]+", "resources": ["get-cheese", "get-chips", "get-crackers", "get-dip", "get-pop", "reset-counter", "rewind-movie", "rewind-movie-2"]}]]}}
+  - {domain: pddlgym_newspapers, problem: "p00", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvNewspapers-v0", "index": 0}, reference_cost: 6,
+     attributes: {features: [["go", {"events": ["satisfied(loc-1:loc)", "satisfied(loc-2:loc)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["deliver", "move", "pick-up"]}]]}}
+  - {domain: pddlgym_newspapers, problem: "p01", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvNewspapers-v0", "index": 1}, reference_cost: 9,
+     attributes: {features: [["go", {"events": ["satisfied(loc-1:loc)", "satisfied(loc-2:loc)", "satisfied(loc-3:loc)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["deliver", "move", "pick-up"]}]]}}
+  - {domain: pddlgym_onearmedgripper, problem: "p00", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvOnearmedgripper-v0", "index": 0}, reference_cost: 11,
+     attributes: {features: [["go", {"events": ["at(ball1:ball,roomb:room)", "at(ball2:ball,roomb:room)", "at(ball3:ball,roomb:room)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["drop", "move", "pick"]}]]}}
+  - {domain: pddlgym_onearmedgripper, problem: "p01", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvOnearmedgripper-v0", "index": 1}, reference_cost: 15,
+     attributes: {features: [["go", {"events": ["at(ball1:ball,roomb:room)", "at(ball2:ball,roomb:room)", "at(ball3:ball,roomb:room)", "at(ball4:ball,roomb:room)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["drop", "move", "pick"]}]]}}
+  - {domain: pddlgym_onearmedgripper, problem: "p02", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvOnearmedgripper-v0", "index": 2}, reference_cost: 23,
+     attributes: {features: [["go", {"events": ["at(ball1:ball,roomb:room)", "at(ball2:ball,roomb:room)", "at(ball3:ball,roomb:room)", "at(ball4:ball,roomb:room)", "at(ball5:ball,roomb:room)", "at(ball6:ball,roomb:room)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["drop", "move", "pick"]}]]}}
+  - {domain: pddlgym_onearmedgripper, problem: "p03", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvOnearmedgripper-v0", "index": 3}, reference_cost: 31,
+     attributes: {features: [["go", {"events": ["at(ball1:ball,roomb:room)", "at(ball2:ball,roomb:room)", "at(ball3:ball,roomb:room)", "at(ball4:ball,roomb:room)", "at(ball5:ball,roomb:room)", "at(ball6:ball,roomb:room)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["drop", "move", "pick"]}]]}}
+  - {domain: pddlgym_rearrangement, problem: "p01", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvRearrangement-v0", "index": 1}, reference_cost: 6,
+     attributes: {features: [["go", {"events": ["at(bear-0:moveable,loc-4-2:static)", "holding(pawn-1:moveable)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["moveto", "pick", "place"]}]]}}
+  - {domain: pddlgym_rearrangement, problem: "p02", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvRearrangement-v0", "index": 2}, reference_cost: 7,
+     attributes: {features: [["go", {"events": ["at(bear-3:moveable,loc-0-0:static)", "at(monkey-2:moveable,loc-2-0:static)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["moveto", "pick", "place"]}]]}}
+  - {domain: pddlgym_rearrangement, problem: "p04", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvRearrangement-v0", "index": 4}, reference_cost: 7,
+     attributes: {features: [["go", {"events": ["at(monkey-1:moveable,loc-3-3:static)", "at(monkey-2:moveable,loc-3-2:static)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["moveto", "pick", "place"]}]]}}
+  - {domain: pddlgym_rearrangement, problem: "p06", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvRearrangement-v0", "index": 6}, reference_cost: 7,
+     attributes: {features: [["go", {"events": ["at(monkey-1:moveable,loc-0-2:static)", "at(pawn-0:moveable,loc-1-3:static)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["moveto", "pick", "place"]}]]}}
+  - {domain: pddlgym_rearrangement, problem: "p09", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvRearrangement-v0", "index": 9}, reference_cost: 7,
+     attributes: {features: [["go", {"events": ["at(bear-2:moveable,loc-3-2:static)", "at(pawn-1:moveable,loc-3-1:static)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["moveto", "pick", "place"]}]]}}
+  - {domain: pddlgym_rearrangement, problem: "p19", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvRearrangement-v0", "index": 19}, reference_cost: 7,
+     attributes: {features: [["go", {"events": ["at(monkey-1:moveable,loc-1-1:static)", "at(pawn-3:moveable,loc-1-1:static)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["moveto", "pick", "place"]}]]}}
+  - {domain: pddlgym_rearrangement, problem: "t00", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvRearrangementTest-v0", "index": 0}, reference_cost: 7,
+     attributes: {features: [["go", {"events": ["at(bear-0:moveable,loc-3-1:static)", "at(bear-1:moveable,loc-0-1:static)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["moveto", "pick", "place"]}]]}}
+  - {domain: pddlgym_rearrangement, problem: "t07", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvRearrangementTest-v0", "index": 7}, reference_cost: 7,
+     attributes: {features: [["go", {"events": ["at(bear-3:moveable,loc-0-1:static)", "at(monkey-2:moveable,loc-4-2:static)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["moveto", "pick", "place"]}]]}}
+  - {domain: pddlgym_rearrangement, problem: "t12", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvRearrangementTest-v0", "index": 12}, reference_cost: 7,
+     attributes: {features: [["go", {"events": ["at(bear-2:moveable,loc-1-2:static)", "at(pawn-0:moveable,loc-2-0:static)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["moveto", "pick", "place"]}]]}}
+  - {domain: pddlgym_rearrangement, problem: "t17", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvRearrangementTest-v0", "index": 17}, reference_cost: 7,
+     attributes: {features: [["go", {"events": ["at(bear-0:moveable,loc-3-1:static)", "at(monkey-1:moveable,loc-1-4:static)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["moveto", "pick", "place"]}]]}}
+  - {domain: pddlgym_sokoban, problem: "p00", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvSokoban-v0", "index": 0}, reference_cost: 35,
+     attributes: {features: [["go", {"events": ["at-goal(stone-01:thing)", "at-goal(stone-02:thing)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["move"]}]]}}
+  - {domain: pddlgym_sokoban, problem: "t01", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvSokobanTest-v0", "index": 1}, reference_cost: 51,
+     attributes: {features: [["go", {"events": ["at-goal(stone-01:thing)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["move"]}]]}}
+  - {domain: pddlgym_spannerlearning, problem: "p03", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvSpannerlearning-v0", "index": 3}, reference_cost: 8,
+     attributes: {features: [["go", {"events": ["tightened(nut1:nut)", "tightened(nut2:nut)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["pickup_spanner", "tighten_nut", "walk"]}]]}}
+  - {domain: pddlgym_spannerlearning, problem: "t00", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvSpannerlearningTest-v0", "index": 0}, reference_cost: 15,
+     attributes: {features: [["go", {"events": ["tightened(nut1:nut)", "tightened(nut2:nut)", "tightened(nut3:nut)", "tightened(nut4:nut)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["pickup_spanner", "tighten_nut", "walk"]}]]}}
+  - {domain: pddlgym_spannerlearning, problem: "t01", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvSpannerlearningTest-v0", "index": 1}, reference_cost: 15,
+     attributes: {features: [["go", {"events": ["tightened(nut1:nut)", "tightened(nut2:nut)", "tightened(nut3:nut)", "tightened(nut4:nut)", "tightened(nut5:nut)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["pickup_spanner", "tighten_nut", "walk"]}]]}}
+  - {domain: pddlgym_spannerlearning, problem: "t02", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvSpannerlearningTest-v0", "index": 2}, reference_cost: 17,
+     attributes: {features: [["go", {"events": ["tightened(nut1:nut)", "tightened(nut2:nut)", "tightened(nut3:nut)", "tightened(nut4:nut)", "tightened(nut5:nut)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["pickup_spanner", "tighten_nut", "walk"]}]]}}
+  - {domain: pddlgym_spannerlearning, problem: "t03", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvSpannerlearningTest-v0", "index": 3}, reference_cost: 17,
+     attributes: {features: [["go", {"events": ["tightened(nut1:nut)", "tightened(nut2:nut)", "tightened(nut3:nut)", "tightened(nut4:nut)", "tightened(nut5:nut)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["pickup_spanner", "tighten_nut", "walk"]}]]}}
+  - {domain: pddlgym_spannerlearning, problem: "t04", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvSpannerlearningTest-v0", "index": 4}, reference_cost: 13,
+     attributes: {features: [["go", {"events": ["tightened(nut1:nut)", "tightened(nut2:nut)", "tightened(nut3:nut)", "tightened(nut4:nut)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["pickup_spanner", "tighten_nut", "walk"]}]]}}
+  - {domain: pddlgym_spannerlearning, problem: "t06", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvSpannerlearningTest-v0", "index": 6}, reference_cost: 15,
+     attributes: {features: [["go", {"events": ["tightened(nut1:nut)", "tightened(nut2:nut)", "tightened(nut3:nut)", "tightened(nut4:nut)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["pickup_spanner", "tighten_nut", "walk"]}]]}}
+  - {domain: pddlgym_spannerlearning, problem: "t07", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvSpannerlearningTest-v0", "index": 7}, reference_cost: 16,
+     attributes: {features: [["go", {"events": ["tightened(nut1:nut)", "tightened(nut2:nut)", "tightened(nut3:nut)", "tightened(nut4:nut)", "tightened(nut5:nut)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["pickup_spanner", "tighten_nut", "walk"]}]]}}
+  - {domain: pddlgym_spannerlearning, problem: "t08", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvSpannerlearningTest-v0", "index": 8}, reference_cost: 16,
+     attributes: {features: [["go", {"events": ["tightened(nut1:nut)", "tightened(nut2:nut)", "tightened(nut3:nut)", "tightened(nut4:nut)", "tightened(nut5:nut)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["pickup_spanner", "tighten_nut", "walk"]}]]}}
+  - {domain: pddlgym_spannerlearning, problem: "t09", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvSpannerlearningTest-v0", "index": 9}, reference_cost: 17,
+     attributes: {features: [["go", {"events": ["tightened(nut1:nut)", "tightened(nut2:nut)", "tightened(nut3:nut)", "tightened(nut4:nut)", "tightened(nut5:nut)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["pickup_spanner", "tighten_nut", "walk"]}]]}}
+  - {domain: pddlgym_trapnewspapers, problem: "p00", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvTrapnewspapers-v0", "index": 0}, reference_cost: 6,
+     attributes: {features: [["go", {"events": ["satisfied(loc-1:loc)", "satisfied(loc-2:loc)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["deliver", "move", "pick-up"]}]]}}
+  - {domain: pddlgym_trapnewspapers, problem: "p23", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvTrapnewspapers-v0", "index": 23}, reference_cost: 6,
+     attributes: {features: [["go", {"events": ["satisfied(loc-1:loc)", "satisfied(loc-4:loc)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["deliver", "move", "pick-up"]}]]}}
+  - {domain: pddlgym_travel, problem: "p01", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvTravel-v0", "index": 1}, reference_cost: 7,
+     attributes: {features: [["go", {"events": ["visited(tn:state)", "visited(tx:state)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["drive", "fly", "walk"]}]]}}
+  - {domain: pddlgym_travel, problem: "p02", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvTravel-v0", "index": 2}, reference_cost: 5,
+     attributes: {features: [["go", {"events": ["visited(ca:state)", "visited(nj:state)", "visited(pe:state)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["drive", "fly", "walk"]}]]}}
+  - {domain: pddlgym_travel, problem: "t01", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvTravelTest-v0", "index": 1}, reference_cost: 6,
+     attributes: {features: [["go", {"events": ["visited(nm:state)", "visited(tn:state)", "visited(tx:state)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["drive", "fly", "walk"]}]]}}
+  - {domain: pddlgym_tsp, problem: "p01", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvTsp-v0", "index": 1}, reference_cost: 5,
+     attributes: {features: [["go", {"events": ["complete(p:path)", "visited(c2:place)", "visited(c3:place)", "visited(c4:place)", "visited(c5:place)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["moveto"]}]]}}
+  - {domain: pddlgym_tsp, problem: "t01", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvTspTest-v0", "index": 1}, reference_cost: 6,
+     attributes: {features: [["go", {"events": ["complete(p:path)", "visited(c2:place)", "visited(c3:place)", "visited(c4:place)", "visited(c5:place)", "visited(c6:place)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["moveto"]}]]}}
+  - {domain: pddlgym_tsp, problem: "t02", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvTspTest-v0", "index": 2}, reference_cost: 6,
+     attributes: {features: [["go", {"events": ["complete(p:path)", "visited(c2:place)", "visited(c4:place)", "visited(c5:place)", "visited(c6:place)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["moveto"]}]]}}
+  - {domain: pddlgym_tsp, problem: "t03", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvTspTest-v0", "index": 3}, reference_cost: 6,
+     attributes: {features: [["go", {"events": ["complete(p:path)", "visited(c2:place)", "visited(c3:place)", "visited(c4:place)", "visited(c5:place)", "visited(c6:place)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["moveto"]}]]}}
+  - {domain: pddlgym_tsp, problem: "t04", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvTspTest-v0", "index": 4}, reference_cost: 7,
+     attributes: {features: [["go", {"events": ["complete(p:path)", "visited(c2:place)", "visited(c3:place)", "visited(c4:place)", "visited(c5:place)", "visited(c6:place)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["moveto"]}]]}}
+  - {domain: pddlgym_tsp, problem: "t05", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvTspTest-v0", "index": 5}, reference_cost: 8,
+     attributes: {features: [["go", {"events": ["complete(p:path)", "visited(c2:place)", "visited(c3:place)", "visited(c4:place)", "visited(c5:place)", "visited(c6:place)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["moveto"]}]]}}
+  - {domain: pddlgym_visit_all, problem: "p00", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvVisit_all-v0", "index": 0}, reference_cost: 6,
+     attributes: {features: [["go", {"events": ["visited(loc-x0-y0:place)", "visited(loc-x0-y2:place)", "visited(loc-x2-y0:place)", "visited(loc-x2-y1:place)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["move"]}]]}}
+  - {domain: pddlgym_visit_all, problem: "p01", format: python, factory: "pddlgym_tasks:problem",
+     factory_args: {"env": "PDDLEnvVisit_all-v0", "index": 1}, reference_cost: 11,
+     attributes: {features: [["go", {"events": ["visited(loc-x0-y0:place)", "visited(loc-x0-y1:place)", "visited(loc-x0-y3:place)", "visited(loc-x1-y0:place)", "visited(loc-x3-y0:place)", "visited(loc-x3-y2:place)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["move"]}]]}}

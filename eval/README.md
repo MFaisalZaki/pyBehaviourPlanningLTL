@@ -2,7 +2,9 @@
 
 The evaluation runs on [up-lab](https://github.com/MFaisalZaki/uplab), as that of
 [pyBehaviourPlanningASP](https://github.com/MFaisalZaki/pyBehaviourPlanningASP/tree/main/eval).
-Each task is a Planiverse game presented as a Unified Planning problem by `planiverse.up`, so
+Each task is a Planiverse game or a problem of a
+[PDDLGym](https://github.com/tomsilver/pddlgym) environment, presented as a Unified Planning
+problem by `planiverse.up`, so
 up-lab needs no change: every run goes through `plan` (the engine
 `behaviour_planning_ltl.up_engine:BehaviourPlannerSim`), `validate` (UP's validator replays
 each plan on the simulator; its cost is its length) and `behaviour-spaces` (the diversity of
@@ -24,10 +26,10 @@ repeated: what is there is kept.
 |---|---|
 | `eval/.uv` | `uv`, only when it is not on `PATH`; it downloads Python 3.13 where there is none |
 | `eval/.uplab` | up-lab, cloned at the commit pinned in `setup.sh` (`UPLAB_URL` and `UPLAB_REV` change it, `UPLAB_DIR` names a checkout of your own) |
-| `eval/.venv` | up-lab installed, with Planiverse, on which `validate` replays the plans |
+| `eval/.venv` | up-lab installed, with Planiverse and PDDLGym, on which `validate` replays the plans |
 | `eval/experiments/bp-sim` | the experiment: the environments of the planner and the scoring stage, and one directory per run |
 
-Planiverse is pinned once, in `experiment.yaml`, to a commit of its branch
+PDDLGym and Planiverse are each pinned once, in `experiment.yaml`; Planiverse to a commit of its branch
 `claude/affectionate-ritchie-xj39mq`, which has `planiverse.up`. To use a later one, change the
 commit there (in the one `source` list, which the scoring stage shares) and call `setup.sh`
 again: the environments are rebuilt. Do not do so while runs are queued.
@@ -109,12 +111,12 @@ finds such runs; adding tasks, variants or requests is fine.
 
 | | |
 |---|---|
-| Tasks | the 372 levels of `tasks.yaml`, bundled + generated: puzznic 19 + 53, lolo 39 + 61, flipull 100 + 0, amazing_tater 53 + 47 |
+| Tasks | the 505 of `tasks.yaml`. Planiverse, 372, bundled + generated: puzznic 19 + 53, lolo 39 + 61, flipull 100 + 0, amazing_tater 53 + 47. PDDLGym, 133 of 25 domains |
 | Variants | `bp-sim-topk` (no features: k distinct plans, shortest first), `bp-sim-coverage`, `bp-sim-maxsum`, and the baselines `pool-coverage`, `pool-maxsum` |
 | Requests | k = 5, 10, 100 shortest plans (`quality_bound: 1.0`), as in the ASP evaluation |
 | Stages | `plan`, `validate`, `behaviour-spaces` |
 | Limits | 1800 s and 16 GB per run, enforced by Slurm only |
-| Runs | 372 x 5 x 3 = 5580 |
+| Runs | 505 x 5 x 3 = 7575 |
 
 `tasks.yaml` is written by `make_tasks.py`, which runs breadth-first search on the first 100
 levels of each game and keeps those it solves in 10 CPU seconds (`pNN`; on an Apple M-series
@@ -126,6 +128,16 @@ the first seeds' that are distinct, need at least 15 actions (many draws are tri
 drawn and solved in 5 CPU seconds, as every run and stage draws its level again. Puzznic stops at
 72: 600 seeds gave no more. The generators keep only levels a small search solves, so generated
 levels are shorter than the bundled ones; report the two apart where that matters.
+
+**PDDLGym.** `pddlgym_tasks.py` puts PDDLGym's environments behind the simulator interface the
+planners search: PDDLGym's action space gives the actions of a state and its transition function
+the next one. One variant is taken of each domain that is deterministic (not navigation,
+tireworld, exploding blocks or river) and that PDDLGym runs without Prolog (not fridge or the
+quantified and equality blocks). Of the first 30 problems and the first 30 test problems of a
+domain that breadth-first search solves in 10 CPU seconds, the 10 with the longest shortest
+plans are kept, of at least 5 actions; `pNN` and `tNN` are the environment's own numbers.
+Six of the 31 domains tried have none: conditionalferry, footwear, manygrid, manygripper,
+manymiconic and slidetile, whose problems reach the limit or have no plan.
 
 Many levels have a single behaviour among their shortest plans, and fewer than k of them. A run
 then returns every shortest plan and ends `exhausted`.
@@ -149,8 +161,9 @@ F(uses_x) per listed resource.
 | lolo | per heart: Lolo reaching its cell, which collects it; an enemy shot into an egg | left, right, up, down, shoot |
 | flipull | per colour: it comes into hand; the player climbing to rows 4 and 2 | up, down, throw |
 | amazing_tater | per turnstile: turned a quarter either way; per block: the tater entering its first cell, which pushes it | left, right, up, down |
+| PDDLGym | per goal fact not true at the start: it is achieved, so `go` is the order of the goals | the operators |
 
-The events are read off the level's initial state by one rule per game (`events` in
+The events are read off the level's initial state (PDDLGym: and goal) by one rule per game (`events` in
 `make_tasks.py`), at most 6 per level, as `go` has a property for every ordered pair; no plan is
 looked at.
 

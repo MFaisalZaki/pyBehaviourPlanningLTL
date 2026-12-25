@@ -5,7 +5,7 @@
 #   eval/setup.sh --partition <name>    # the whole evaluation, prepared for Slurm
 #
 # Three versions of the planner and two pool-then-select baselines x three numbers of plans,
-# on the Planiverse games of tasks.yaml. Every run then goes through up-lab's stages: plan,
+# on the Planiverse games and PDDLGym environments of tasks.yaml. Every run then goes through up-lab's stages: plan,
 # validate (the plans replayed on the simulator by UP's validator, their cost) and
 # behaviour-spaces (the diversity of the plan set). Results go to eval/experiments/<name>.
 name: bp-sim                   # another name when tasks, parameters or the bound change (see README)
@@ -21,13 +21,15 @@ planners:
     # This checkout, editable, and Planiverse without the simulators it wraps (see
     # planiverse-overrides.txt; up-lab builds environments with uv). Planiverse is pinned to
     # a commit of its branch claude/affectionate-ritchie-xj39mq, which has planiverse.up;
-    # setup.sh reads the pin here for the validate stage's environment.
+    # PDDLGym is the simulator of the pddlgym_* tasks (see pddlgym_tasks.py). setup.sh reads both
+    # pins here for the validate stage's environment.
     source: &source
       - "--override"
       - "./planiverse-overrides.txt"
       - "-e"
       - ".."
       - "planiverse @ git+https://github.com/MFaisalZaki/Planiverse.git@3b39e511d6b0d6c9a387e269c84dc444f1964140"
+      - "pddlgym @ git+https://github.com/tomsilver/pddlgym.git@ab268e40ac7b2de8d060ec0c48c27003d1a62d62"
 
 variants:
   # No features: k distinct plans, shortest first (the top-k version).

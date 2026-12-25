@@ -3,7 +3,7 @@
 #
 #   eval/setup.sh --partition compute      everything, prepared for Slurm; prints the
 #                                          command that submits
-#   eval/setup.sh --install-only           only up-lab and Planiverse (what run.sh calls)
+#   eval/setup.sh --install-only           only up-lab and the simulators (what run.sh calls)
 #
 # Any other option is one of run.py's: see eval/run.sh --help. Run it on a login node: it
 # needs git and the network, which the jobs do not. It can be repeated; what is there is kept.
@@ -12,7 +12,7 @@
 #                  it downloads Python 3.13 where there is none)
 #   eval/.uplab    a clone of up-lab, UPLAB_URL at UPLAB_REV (by default the commit pinned
 #                  below); UPLAB_DIR names a checkout of your own to use instead
-#   eval/.venv     up-lab, and Planiverse at the commit pinned in experiment.yaml, which
+#   eval/.venv     up-lab, and Planiverse and PDDLGym at the commits pinned in experiment.yaml, which
 #                  the validate stage builds the problems with
 #
 # The planner's own environment is built by up-lab, from experiment.yaml, inside the
@@ -50,12 +50,16 @@ else
     installed="$(git -C "$uplab" rev-parse HEAD)"
 fi
 
-# The pin is said once, in experiment.yaml, so that validation replays the plans on the
+# The pins are said once, in experiment.yaml, so that validation replays the plans on the
 # simulator they were found on.
-planiverse="$(sed -n 's/^ *- *"\(planiverse @ [^"]*\)".*/\1/p' "$here/experiment.yaml")"
-if [ -z "$planiverse" ]; then echo "no planiverse requirement in $here/experiment.yaml" >&2; exit 1; fi
+pin() { sed -n "s/^ *- *\"\($1 @ [^\"]*\)\".*/\1/p" "$here/experiment.yaml"; }
+planiverse="$(pin planiverse)"
+pddlgym="$(pin pddlgym)"
+if [ -z "$planiverse" ] || [ -z "$pddlgym" ]; then
+    echo "$here/experiment.yaml does not pin planiverse and pddlgym" >&2; exit 1
+fi
 
-if [ ! -x "$venv/bin/uplab" ] || [ "$(cat "$venv/.installed" 2>/dev/null)" != "$installed $planiverse" ]; then
+if [ ! -x "$venv/bin/uplab" ] || [ "$(cat "$venv/.installed" 2>/dev/null)" != "$installed $planiverse $pddlgym" ]; then
     python="$(uv python find --system 3.13 2>/dev/null || true)"
     if [ -z "$python" ]; then
         uv python install 3.13
@@ -64,8 +68,9 @@ if [ ! -x "$venv/bin/uplab" ] || [ "$(cat "$venv/.installed" 2>/dev/null)" != "$
     "$uplab/setup.sh" --python "$python" --venv "$venv" >/dev/null
     # Without its dependencies, which cover every simulator it wraps; the games need these two.
     uv pip install --quiet --python "$venv/bin/python" --no-deps "$planiverse" numpy pillow
-    echo "$installed $planiverse" > "$venv/.installed"
-    echo "up-lab installed in $venv from $uplab, with $planiverse"
+    uv pip install --quiet --python "$venv/bin/python" --override "$here/planiverse-overrides.txt" "$pddlgym"
+    echo "$installed $planiverse $pddlgym" > "$venv/.installed"
+    echo "up-lab installed in $venv from $uplab, with $planiverse and $pddlgym"
 fi
 
 if $install_only; then exit 0; fi

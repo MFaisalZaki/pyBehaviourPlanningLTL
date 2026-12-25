@@ -7,7 +7,6 @@ nasim; python_version < "0"
 psutil; python_version < "0"
 pymetasploit3; python_version < "0"
 python-nmap; python_version < "0"
-matplotlib; python_version < "0"
 wntr; python_version < "0"
 grid2op; python_version < "0"
 pcse; python_version < "0"
@@ -19,6 +18,8 @@ pymunk; python_version < "0"
 factory-sim; python_version < "0"
 pyboy; python_version < "0"
 stable-retro; python_version < "0"
+# PDDLGym asks for pillow below 10, which has no build for Python 3.13; it only draws with it.
+pillow>=10
 # flloat declares lark-parser 0.12, whose module `lark` clashes with the lark 1.x Behaviour
 # Spaces needs; flloat runs on lark 1.x, so only that is installed.
 lark-parser; python_version < "0"

@@ -6,11 +6,14 @@ import pytest
 import yaml
 from planiverse.environments import make
 
+from behaviour_planning_ltl.features import make_feature
+
 EVAL = Path(__file__).resolve().parent.parent / 'eval'
 spec = importlib.util.spec_from_file_location('make_tasks', EVAL / 'make_tasks.py')
 make_tasks = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(make_tasks)
-TASKS = yaml.safe_load((EVAL / 'tasks.yaml').read_text())['tasks']
+ALL_TASKS = yaml.safe_load((EVAL / 'tasks.yaml').read_text())['tasks']
+TASKS = [t for t in ALL_TASKS if not t['domain'].startswith('pddlgym_')]
 
 
 @pytest.mark.parametrize('game, literals, expected', [
@@ -35,7 +38,7 @@ def test_events_are_capped():
 
 
 def test_the_tasks_are_what_the_script_derives():
-    assert len({(t['domain'], t['problem']) for t in TASKS}) == len(TASKS)
+    assert len({(t['domain'], t['problem']) for t in ALL_TASKS}) == len(ALL_TASKS)
     assert {t['domain'] for t in TASKS} == set(make_tasks.GAMES)
     for task in TASKS:
         args = dict(task['factory_args'])
@@ -46,3 +49,12 @@ def test_the_tasks_are_what_the_script_derives():
         game = args.pop('env')
         state, _ = make(game, **args).reset()
         assert task['attributes']['features'] == make_tasks.features(game, state.literals)
+
+
+def test_pddlgym_tasks_have_usable_features():
+    tasks = [t for t in ALL_TASKS if t['domain'].startswith('pddlgym_')]
+    assert tasks
+    for task in tasks:
+        assert task['factory'] == 'pddlgym_tasks:problem' and task['reference_cost'] >= make_tasks.MIN_PDDLGYM
+        for spec in task['attributes']['features']:
+            make_feature(spec)     # raises on clashing names
