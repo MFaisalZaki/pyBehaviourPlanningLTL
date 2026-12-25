@@ -15,15 +15,19 @@ stage as job arrays and collects the results when the last one has ended.
 --submit starts it right away; --report writes the reports afterwards.
 
 Runs and stages that have a result are kept, so the command can be repeated
-after a change to experiment.yaml.
+after adding tasks, variants or requests. After changing one, change the
+experiment's name: the script stops rather than mix the results.
 
 Use eval/run.sh, which installs up-lab first; this script needs its environment.
 """
 
 import argparse
+import json
+import sys
 from pathlib import Path
 
 import pandas as pd
+from up_lab.build import expand, read_lock
 from up_lab.config import load_config
 from up_lab.experiment import Experiment
 
@@ -86,6 +90,20 @@ def configure(args: argparse.Namespace):
         if args.max_per_domain:
             benchmark.max_per_domain = args.max_per_domain
     return config
+
+
+def stale(experiment: Experiment) -> list[str]:
+    """The runs that have a result for another question than the experiment now asks.
+    up-lab names a run by its task, variant and request names and keeps its result, so
+    changing what is behind a name (quality_bound, features) would mix old and new."""
+    found = []
+    for run in expand(experiment.config, read_lock(experiment.exp_dir)):
+        run_dir = experiment.exp_dir / 'runs' / run['run_id']
+        if (run_dir / 'result.json').exists():
+            kept, now = json.loads((run_dir / 'run.json').read_text()), json.loads(json.dumps(run))
+            if any(kept[part] != now[part] for part in ('task', 'variant', 'request')):
+                found.append(run['run_id'])
+    return found
 
 
 def solved(runs: pd.DataFrame) -> pd.Series:
@@ -171,6 +189,9 @@ def main(argv=None) -> None:
         report(experiment)
         return
     experiment.resolve()
+    if old := stale(experiment):
+        sys.exit(f'{len(old)} runs in {experiment.exp_dir} have results for other tasks, parameters or '
+                 'requests than the experiment file now gives them. Change its `name`, or give another --dir.')
     print(f'{len(experiment.build())} runs')
     uplab = HERE / '.venv' / 'bin' / 'uplab'
     after = (f'  {uplab} status {experiment.exp_dir}\n'

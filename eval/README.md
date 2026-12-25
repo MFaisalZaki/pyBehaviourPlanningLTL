@@ -25,7 +25,7 @@ repeated: what is there is kept.
 | `eval/.uv` | `uv`, only when it is not on `PATH`; it downloads Python 3.13 where there is none |
 | `eval/.uplab` | up-lab, cloned at the commit pinned in `setup.sh` (`UPLAB_URL` and `UPLAB_REV` change it, `UPLAB_DIR` names a checkout of your own) |
 | `eval/.venv` | up-lab installed, with Planiverse, on which `validate` replays the plans |
-| `eval/experiments/bp-sim` | the experiment: the environments of the planner and the scoring stage, and one directory per run |
+| `eval/experiments/bp-sim-q1.5` | the experiment: the environments of the planner and the scoring stage, and one directory per run |
 
 Planiverse is pinned once, in `experiment.yaml`, to a commit of its branch
 `claude/affectionate-ritchie-xj39mq`, which has `planiverse.up`. To use a later one, change the
@@ -57,19 +57,19 @@ compute nodes see.
    collects the results when the last one has ended (`setup.sh --submit` does 2 and 3 in one go):
 
    ```bash
-   eval/.venv/bin/uplab run eval/experiments/bp-sim
+   eval/.venv/bin/uplab run eval/experiments/bp-sim-q1.5
    ```
 
 4. Follow it; `PENDING` runs have no result yet:
 
    ```bash
-   eval/.venv/bin/uplab status eval/experiments/bp-sim
+   eval/.venv/bin/uplab status eval/experiments/bp-sim-q1.5
    ```
 
 5. When it has ended, write the reports:
 
    ```bash
-   eval/run.sh --report --dir eval/experiments/bp-sim
+   eval/run.sh --report --dir eval/experiments/bp-sim-q1.5
    ```
 
 Slurm enforces the time and memory limits; with `--smoke` and `--local` there are none. A run
@@ -97,45 +97,43 @@ the `engine.*` columns: `behaviours`, `features`, `optimal_length`, `cost_bound`
 (`complete`, `exhausted`, `timeout`, `unsolvable`), `expansions`, `simulator_expansions`, and for
 the pool variants `pool`, `pool_behaviours`, `pool_outcome`.
 
-"Solved" is the ASP evaluation's rule, and few tasks here have k shortest plans (see below): by
-the counts in the table only puzznic 7 and lolo 0 can be solved at k = 5 and 10, and none at
-k = 100. The other runs end `exhausted` with every plan there is; their scores are in
-`exports/runs.csv` and not in the diversity reports.
+"Solved" is the ASP evaluation's rule. A run that ends `exhausted` with every plan there is, but
+fewer than k, is not solved; its scores are in `exports/runs.csv` and not in the diversity reports.
+
+**Change the experiment's `name` when you change what is run.** up-lab names a run by its task,
+variant and request names and never repeats one that has a result, so after a change of the bound,
+a variant's parameters or a task's features the old results would be kept. `run.py` stops when it
+finds such runs; adding tasks, variants or requests is fine.
 
 ## What is run
 
 | | |
 |---|---|
-| Tasks | `tasks.yaml`: puzznic 0, 1, 3, 7; lolo 0, 4, 5; flipull 0, 2; amazing_tater 0, 1 |
+| Tasks | the 372 levels of `tasks.yaml`, bundled + generated: puzznic 19 + 53, lolo 39 + 61, flipull 100 + 0, amazing_tater 53 + 47 |
 | Variants | `bp-sim-topk` (no features: k distinct plans, shortest first), `bp-sim-coverage`, `bp-sim-maxsum`, and the baselines `pool-coverage`, `pool-maxsum` |
-| Requests | k = 5, 10, 100 shortest plans (`quality_bound: 1.0`) |
+| Requests | k = 5, 10, 100 plans of at most 1.5 times the shortest length (`quality_bound: 1.5`) |
 | Stages | `plan`, `validate`, `behaviour-spaces` |
 | Limits | 1800 s and 16 GB per run, enforced by Slurm only |
+| Runs | 372 x 5 x 3 = 5580 |
 
-The instances are a handful of those a breadth-first search solves in under 3 s and 70 MB
-(measured one at a time over indices 0 to 7 of each game; puzznic 2 does not finish in 20 s,
-lolo 6 and 7 have no plan, and amazing_tater 3 takes 16 s and 450 MB). Their shortest lengths
-are `reference_cost`. Building a task's property automata takes 0.4 to 1.3 s.
+`tasks.yaml` is written by `make_tasks.py`, which runs breadth-first search on the first 100
+levels of each game and keeps those it solves in 10 CPU seconds (`pNN`; on an Apple M-series
+machine, three minutes on ten cores). Of the others, 146 reached the limit and 43, nearly all in lolo,
+have no plan. `eval/.venv/bin/python eval/make_tasks.py --time 300` keeps harder levels too.
 
-**At the bound 1.0 every task has a single behaviour.** Counted with the top-k version (at most
-1000 plans) and replayed under the task's `go` and `ru`:
+Levels from Planiverse's generators (`sNNN`, drawn from seed NNN) then fill each game up to 100:
+the first seeds' that are distinct, need at least 15 actions (many draws are trivial) and are
+drawn and solved in 5 CPU seconds, as every run and stage draws its level again. Puzznic stops at
+72: 600 seeds gave no more. The generators keep only levels a small search solves, so generated
+levels are shorter than the bundled ones; report the two apart where that matters.
 
-| Task | shortest plans | behaviours |
-|---|---|---|
-| puzznic 0, 1, 3, 7 | 1, 3, 3, 12 | 1 each |
-| lolo 0, 4, 5 | 24, 1, 1 | 1 each |
-| flipull 0, 2 | 1, 1 | 1 each |
-| amazing_tater 0, 1 | 1, 4 | 1 each |
-
-Six tasks have one shortest plan. In the others the shortest plans only interleave the same
-moves differently: no literal other than the agent's or cursor's position is first reached in a
-different order (in amazing_tater 1 one block push happens a step later), and every plan uses
-the same movement words, so no other choice of `go` events or `ru` resources tells them apart
-without naming positions. The same holds for the other cheap instances (puzznic 4, 6; lolo 1 to
-3; flipull 1, 3 to 7: 1 to 24 shortest plans, one behaviour each). A run then returns every
-shortest plan, at most k, and ends `exhausted`; up-lab records it as `SOLVED` with
-`claimed_complete` true even with fewer than k plans, while `reports/coverage.csv` counts it as
-not solved.
+**Why the bound is 1.5.** The first evaluation (11 levels, shortest plans only, coarser `go`
+events) could not tell the planners apart: each of its 165 runs found a single behaviour, in at
+most 2.1 s of solving. Loosening the bound to 2.0 on those levels gave at most 5 behaviours, so
+the events are finer now too. In a trial of random levels of the new list (k = 10, 6 s per run)
+`bp-sim-coverage` and the pool baselines returned different numbers of behaviours on 11 of 20
+bundled levels and 14 of 18 generated ones. The hardest levels grow by tens of MB a second, so some runs may end as `TIMEOUT` or
+`MEMOUT`.
 
 The baselines are those of the ASP evaluation with the top-k version in place of Forbid
 Iterative: it finds `pool_factor * k` (10k) plans within the bound and Behaviour Spaces'
@@ -152,10 +150,14 @@ F(uses_x) per listed resource.
 
 | Game | `go` events | `ru` resources |
 |---|---|---|
-| puzznic | `cleared(box-<colour>` for each colour of the level | left, right, up, down |
-| lolo | `hearts-left(1)`, `at(egg`, `door-open` | left, right, up, down, shoot |
-| flipull | `holding(block-1` to `holding(block-4`: which colour comes into hand | up, down, throw |
-| amazing_tater | the first three non-positional literals the shortest plan makes true (turnstiles turned in 0, blocks pushed in 1) | left, right, up, down |
+| puzznic | per colour: its first match (`cleared(box-c,`) and its last block going (`all-boxes-matched(box-c)`) | left, right, up, down |
+| lolo | per heart: Lolo reaching its cell, which collects it; an enemy shot into an egg | left, right, up, down, shoot |
+| flipull | per colour: it comes into hand; the player climbing to rows 4 and 2 | up, down, throw |
+| amazing_tater | per turnstile: turned a quarter either way; per block: the tater entering its first cell, which pushes it | left, right, up, down |
+
+The events are read off the level's initial state by one rule per game (`events` in
+`make_tasks.py`), at most 6 per level, as `go` has a property for every ordered pair; no plan is
+looked at.
 
 The scoring stage is
 `behaviour_planning_ltl.up_engine:score`: `Indicators` over the run's valid, distinct plans,

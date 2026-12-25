@@ -8,7 +8,7 @@
 # on the Planiverse games of tasks.yaml. Every run then goes through up-lab's stages: plan,
 # validate (the plans replayed on the simulator by UP's validator, their cost) and
 # behaviour-spaces (the diversity of the plan set). Results go to eval/experiments/<name>.
-name: bp-sim
+name: bp-sim-q1.5              # another name when tasks, parameters or the bound change (see README)
 
 benchmarks:
   - name: planiverse
@@ -55,12 +55,12 @@ variants:
     engine: "behaviour_planning_ltl.up_engine:BehaviourPlannerSim"
     params: {indicator: pool-maxsum, features: "${task.features}", pool_factor: 10}
 
-# k shortest plans only (quality_bound 1.0; plan length is the cost). See eval/README.md for
-# how few shortest plans, and behaviours, these tasks have.
+# k plans of at most 1.5 times the shortest length (plan length is the cost). At 1.0 nearly
+# every task has a single behaviour, so the planners could not differ: see eval/README.md.
 requests:
-  - {name: k5,   mode: planset, k: 5,   quality_bound: 1.0}
-  - {name: k10,  mode: planset, k: 10,  quality_bound: 1.0}
-  - {name: k100, mode: planset, k: 100, quality_bound: 1.0}
+  - {name: k5,   mode: planset, k: 5,   quality_bound: 1.5}
+  - {name: k10,  mode: planset, k: 10,  quality_bound: 1.5}
+  - {name: k100, mode: planset, k: 100, quality_bound: 1.5}
 
 limits: {time: 1800, memory_mb: 16384, cores: 1}   # enforced by Slurm; none on this machine
 

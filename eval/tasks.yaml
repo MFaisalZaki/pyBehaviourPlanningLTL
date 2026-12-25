@@ -1,55 +1,1128 @@
 # The tasks: up-lab benchmark manifest of Planiverse's pure-Python games.
+# Written by eval/make_tasks.py; do not edit, change that script.
 #
-# Each task is a Planiverse instance presented as a Unified Planning problem by
-# planiverse.up:problem. The instances are those a breadth-first search solves in
-# under 3 s and 70 MB (the shortest plan length is `reference_cost`; see
-# eval/README.md for what was measured).
-#
-# `features` is the behaviour space of the task, as BehaviourSpace takes it: the
-# variants plan for it and the scoring stage scores every plan set under it.
-# `go` events are prefixes of the state's literals (a property F(e) per event and one per
-# ordered pair, e first achieved before f), `ru` gives F(uses_x) for each listed movement
-# word.
-directions: &directions [ru, {pattern: "^[a-z]+", resources: [left, right, up, down]}]
-lolo: &lolo
-  - [go, {events: ["hearts-left(1)", "at(egg", door-open]}]
-  - [ru, {pattern: "^[a-z]+", resources: [left, right, up, down, shoot]}]
-flipull: &flipull
-  # which block colour comes into hand first
-  - [go, {events: ["holding(block-1", "holding(block-2", "holding(block-3", "holding(block-4"]}]
-  - [ru, {pattern: "^[a-z]+", resources: [up, down, throw]}]
-
+# 372 levels: puzznic 19 bundled and 53 generated,
+# lolo 39 bundled and 61 generated,
+# flipull 100 bundled and 0 generated,
+# amazing_tater 53 bundled and 47 generated.
+# pNN is a bundled level, kept when breadth-first search solves it in 10 CPU seconds; sNNN is
+# drawn by Planiverse's generator from seed NNN. The shortest plan length is `reference_cost`.
+# `features` is the task's behaviour space, as BehaviourSpace takes it; the rule behind each
+# game's `go` events is in eval/README.md.
 tasks:
-  # Puzznic: which colour is cleared first; directions moved in.
   - {domain: puzznic, problem: "p00", format: python, factory: "planiverse.up:problem",
-     factory_args: {env: puzznic, index: 0}, reference_cost: 10,
-     attributes: {features: [[go, {events: ["cleared(box-1", "cleared(box-2"]}], *directions]}}
+     factory_args: {"env": "puzznic", "index": 0}, reference_cost: 10,
+     attributes: {features: [["go", {"events": ["cleared(box-1,", "cleared(box-2,", "all-boxes-matched(box-1)", "all-boxes-matched(box-2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
   - {domain: puzznic, problem: "p01", format: python, factory: "planiverse.up:problem",
-     factory_args: {env: puzznic, index: 1}, reference_cost: 8,
-     attributes: {features: [[go, {events: ["cleared(box-1", "cleared(box-2", "cleared(box-3", "cleared(box-4"]}], *directions]}}
+     factory_args: {"env": "puzznic", "index": 1}, reference_cost: 8,
+     attributes: {features: [["go", {"events": ["cleared(box-1,", "cleared(box-2,", "cleared(box-3,", "cleared(box-4,", "all-boxes-matched(box-1)", "all-boxes-matched(box-2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
   - {domain: puzznic, problem: "p03", format: python, factory: "planiverse.up:problem",
-     factory_args: {env: puzznic, index: 3}, reference_cost: 11,
-     attributes: {features: [[go, {events: ["cleared(box-6", "cleared(box-7", "cleared(box-8"]}], *directions]}}
+     factory_args: {"env": "puzznic", "index": 3}, reference_cost: 11,
+     attributes: {features: [["go", {"events": ["cleared(box-6,", "cleared(box-7,", "cleared(box-8,", "all-boxes-matched(box-6)", "all-boxes-matched(box-7)", "all-boxes-matched(box-8)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: puzznic, problem: "p04", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "puzznic", "index": 4}, reference_cost: 13,
+     attributes: {features: [["go", {"events": ["cleared(box-1,", "cleared(box-2,", "cleared(box-3,", "cleared(box-4,", "all-boxes-matched(box-1)", "all-boxes-matched(box-2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: puzznic, problem: "p05", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "puzznic", "index": 5}, reference_cost: 34,
+     attributes: {features: [["go", {"events": ["cleared(box-5,", "cleared(box-6,", "cleared(box-7,", "all-boxes-matched(box-5)", "all-boxes-matched(box-6)", "all-boxes-matched(box-7)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: puzznic, problem: "p06", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "puzznic", "index": 6}, reference_cost: 14,
+     attributes: {features: [["go", {"events": ["cleared(box-1,", "cleared(box-2,", "cleared(box-7,", "cleared(box-8,", "all-boxes-matched(box-1)", "all-boxes-matched(box-2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
   - {domain: puzznic, problem: "p07", format: python, factory: "planiverse.up:problem",
-     factory_args: {env: puzznic, index: 7}, reference_cost: 13,
-     attributes: {features: [[go, {events: ["cleared(box-1", "cleared(box-2", "cleared(box-3"]}], *directions]}}
-  # Lolo: whether a heart is collected, an enemy shot into an egg or the door opened first.
+     factory_args: {"env": "puzznic", "index": 7}, reference_cost: 13,
+     attributes: {features: [["go", {"events": ["cleared(box-1,", "cleared(box-2,", "cleared(box-3,", "all-boxes-matched(box-1)", "all-boxes-matched(box-2)", "all-boxes-matched(box-3)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: puzznic, problem: "p09", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "puzznic", "index": 9}, reference_cost: 16,
+     attributes: {features: [["go", {"events": ["cleared(box-5,", "cleared(box-6,", "cleared(box-7,", "all-boxes-matched(box-5)", "all-boxes-matched(box-6)", "all-boxes-matched(box-7)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: puzznic, problem: "p13", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "puzznic", "index": 13}, reference_cost: 19,
+     attributes: {features: [["go", {"events": ["cleared(box-1,", "cleared(box-2,", "cleared(box-3,", "all-boxes-matched(box-1)", "all-boxes-matched(box-2)", "all-boxes-matched(box-3)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: puzznic, problem: "p14", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "puzznic", "index": 14}, reference_cost: 15,
+     attributes: {features: [["go", {"events": ["cleared(box-1,", "cleared(box-2,", "all-boxes-matched(box-1)", "all-boxes-matched(box-2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: puzznic, problem: "p19", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "puzznic", "index": 19}, reference_cost: 13,
+     attributes: {features: [["go", {"events": ["cleared(box-5,", "cleared(box-6,", "cleared(box-7,", "all-boxes-matched(box-5)", "all-boxes-matched(box-6)", "all-boxes-matched(box-7)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: puzznic, problem: "p21", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "puzznic", "index": 21}, reference_cost: 21,
+     attributes: {features: [["go", {"events": ["cleared(box-1,", "cleared(box-6,", "cleared(box-7,", "cleared(box-8,", "all-boxes-matched(box-1)", "all-boxes-matched(box-6)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: puzznic, problem: "p22", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "puzznic", "index": 22}, reference_cost: 21,
+     attributes: {features: [["go", {"events": ["cleared(box-1,", "cleared(box-6,", "cleared(box-7,", "cleared(box-8,", "all-boxes-matched(box-1)", "all-boxes-matched(box-6)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: puzznic, problem: "p23", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "puzznic", "index": 23}, reference_cost: 30,
+     attributes: {features: [["go", {"events": ["cleared(box-4,", "cleared(box-5,", "all-boxes-matched(box-4)", "all-boxes-matched(box-5)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: puzznic, problem: "p25", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "puzznic", "index": 25}, reference_cost: 32,
+     attributes: {features: [["go", {"events": ["cleared(box-3,", "cleared(box-4,", "cleared(box-5,", "all-boxes-matched(box-3)", "all-boxes-matched(box-4)", "all-boxes-matched(box-5)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: puzznic, problem: "p32", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "puzznic", "index": 32}, reference_cost: 17,
+     attributes: {features: [["go", {"events": ["cleared(box-1,", "cleared(box-2,", "cleared(box-3,", "cleared(box-8,", "all-boxes-matched(box-1)", "all-boxes-matched(box-2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: puzznic, problem: "p33", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "puzznic", "index": 33}, reference_cost: 23,
+     attributes: {features: [["go", {"events": ["cleared(box-1,", "cleared(box-6,", "cleared(box-7,", "cleared(box-8,", "all-boxes-matched(box-1)", "all-boxes-matched(box-6)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: puzznic, problem: "p74", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "puzznic", "index": 74}, reference_cost: 17,
+     attributes: {features: [["go", {"events": ["cleared(box-1,", "cleared(box-5,", "cleared(box-6,", "cleared(box-7,", "cleared(box-8,", "all-boxes-matched(box-1)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: puzznic, problem: "p86", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "puzznic", "index": 86}, reference_cost: 42,
+     attributes: {features: [["go", {"events": ["cleared(box-1,", "cleared(box-2,", "cleared(box-7,", "cleared(box-8,", "all-boxes-matched(box-1)", "all-boxes-matched(box-2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: puzznic, problem: "s002", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "puzznic", "seed": 2}, reference_cost: 15,
+     attributes: {features: [["go", {"events": ["cleared(box-1,", "cleared(box-2,", "cleared(box-3,", "cleared(box-4,", "all-boxes-matched(box-1)", "all-boxes-matched(box-2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: puzznic, problem: "s012", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "puzznic", "seed": 12}, reference_cost: 24,
+     attributes: {features: [["go", {"events": ["cleared(box-1,", "cleared(box-2,", "all-boxes-matched(box-1)", "all-boxes-matched(box-2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: puzznic, problem: "s021", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "puzznic", "seed": 21}, reference_cost: 22,
+     attributes: {features: [["go", {"events": ["cleared(box-1,", "cleared(box-2,", "cleared(box-3,", "all-boxes-matched(box-1)", "all-boxes-matched(box-2)", "all-boxes-matched(box-3)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: puzznic, problem: "s025", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "puzznic", "seed": 25}, reference_cost: 15,
+     attributes: {features: [["go", {"events": ["cleared(box-1,", "cleared(box-2,", "cleared(box-3,", "cleared(box-4,", "all-boxes-matched(box-1)", "all-boxes-matched(box-2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: puzznic, problem: "s036", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "puzznic", "seed": 36}, reference_cost: 15,
+     attributes: {features: [["go", {"events": ["cleared(box-1,", "cleared(box-2,", "cleared(box-3,", "cleared(box-4,", "all-boxes-matched(box-1)", "all-boxes-matched(box-2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: puzznic, problem: "s039", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "puzznic", "seed": 39}, reference_cost: 25,
+     attributes: {features: [["go", {"events": ["cleared(box-1,", "cleared(box-2,", "cleared(box-3,", "cleared(box-4,", "all-boxes-matched(box-1)", "all-boxes-matched(box-2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: puzznic, problem: "s040", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "puzznic", "seed": 40}, reference_cost: 20,
+     attributes: {features: [["go", {"events": ["cleared(box-1,", "cleared(box-2,", "cleared(box-3,", "cleared(box-4,", "all-boxes-matched(box-1)", "all-boxes-matched(box-2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: puzznic, problem: "s049", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "puzznic", "seed": 49}, reference_cost: 16,
+     attributes: {features: [["go", {"events": ["cleared(box-1,", "cleared(box-2,", "cleared(box-3,", "cleared(box-4,", "all-boxes-matched(box-1)", "all-boxes-matched(box-2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: puzznic, problem: "s061", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "puzznic", "seed": 61}, reference_cost: 16,
+     attributes: {features: [["go", {"events": ["cleared(box-1,", "cleared(box-2,", "all-boxes-matched(box-1)", "all-boxes-matched(box-2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: puzznic, problem: "s065", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "puzznic", "seed": 65}, reference_cost: 20,
+     attributes: {features: [["go", {"events": ["cleared(box-1,", "cleared(box-2,", "cleared(box-3,", "all-boxes-matched(box-1)", "all-boxes-matched(box-2)", "all-boxes-matched(box-3)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: puzznic, problem: "s069", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "puzznic", "seed": 69}, reference_cost: 23,
+     attributes: {features: [["go", {"events": ["cleared(box-1,", "cleared(box-2,", "cleared(box-3,", "cleared(box-4,", "all-boxes-matched(box-1)", "all-boxes-matched(box-2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: puzznic, problem: "s079", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "puzznic", "seed": 79}, reference_cost: 17,
+     attributes: {features: [["go", {"events": ["cleared(box-1,", "cleared(box-2,", "cleared(box-3,", "cleared(box-4,", "all-boxes-matched(box-1)", "all-boxes-matched(box-2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: puzznic, problem: "s087", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "puzznic", "seed": 87}, reference_cost: 16,
+     attributes: {features: [["go", {"events": ["cleared(box-1,", "cleared(box-2,", "cleared(box-3,", "cleared(box-4,", "all-boxes-matched(box-1)", "all-boxes-matched(box-2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: puzznic, problem: "s107", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "puzznic", "seed": 107}, reference_cost: 15,
+     attributes: {features: [["go", {"events": ["cleared(box-1,", "cleared(box-2,", "cleared(box-3,", "cleared(box-4,", "all-boxes-matched(box-1)", "all-boxes-matched(box-2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: puzznic, problem: "s112", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "puzznic", "seed": 112}, reference_cost: 23,
+     attributes: {features: [["go", {"events": ["cleared(box-1,", "cleared(box-2,", "cleared(box-3,", "all-boxes-matched(box-1)", "all-boxes-matched(box-2)", "all-boxes-matched(box-3)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: puzznic, problem: "s119", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "puzznic", "seed": 119}, reference_cost: 16,
+     attributes: {features: [["go", {"events": ["cleared(box-1,", "cleared(box-2,", "cleared(box-3,", "cleared(box-4,", "all-boxes-matched(box-1)", "all-boxes-matched(box-2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: puzznic, problem: "s134", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "puzznic", "seed": 134}, reference_cost: 26,
+     attributes: {features: [["go", {"events": ["cleared(box-1,", "cleared(box-2,", "all-boxes-matched(box-1)", "all-boxes-matched(box-2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: puzznic, problem: "s138", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "puzznic", "seed": 138}, reference_cost: 16,
+     attributes: {features: [["go", {"events": ["cleared(box-1,", "cleared(box-2,", "cleared(box-3,", "all-boxes-matched(box-1)", "all-boxes-matched(box-2)", "all-boxes-matched(box-3)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: puzznic, problem: "s145", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "puzznic", "seed": 145}, reference_cost: 16,
+     attributes: {features: [["go", {"events": ["cleared(box-1,", "cleared(box-2,", "cleared(box-3,", "cleared(box-4,", "all-boxes-matched(box-1)", "all-boxes-matched(box-2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: puzznic, problem: "s153", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "puzznic", "seed": 153}, reference_cost: 16,
+     attributes: {features: [["go", {"events": ["cleared(box-1,", "cleared(box-2,", "cleared(box-3,", "cleared(box-4,", "all-boxes-matched(box-1)", "all-boxes-matched(box-2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: puzznic, problem: "s173", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "puzznic", "seed": 173}, reference_cost: 20,
+     attributes: {features: [["go", {"events": ["cleared(box-1,", "cleared(box-2,", "cleared(box-3,", "cleared(box-4,", "all-boxes-matched(box-1)", "all-boxes-matched(box-2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: puzznic, problem: "s174", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "puzznic", "seed": 174}, reference_cost: 15,
+     attributes: {features: [["go", {"events": ["cleared(box-1,", "cleared(box-2,", "all-boxes-matched(box-1)", "all-boxes-matched(box-2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: puzznic, problem: "s205", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "puzznic", "seed": 205}, reference_cost: 15,
+     attributes: {features: [["go", {"events": ["cleared(box-1,", "cleared(box-2,", "cleared(box-3,", "cleared(box-4,", "all-boxes-matched(box-1)", "all-boxes-matched(box-2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: puzznic, problem: "s217", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "puzznic", "seed": 217}, reference_cost: 19,
+     attributes: {features: [["go", {"events": ["cleared(box-1,", "cleared(box-2,", "cleared(box-3,", "cleared(box-4,", "all-boxes-matched(box-1)", "all-boxes-matched(box-2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: puzznic, problem: "s245", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "puzznic", "seed": 245}, reference_cost: 17,
+     attributes: {features: [["go", {"events": ["cleared(box-1,", "cleared(box-2,", "cleared(box-3,", "cleared(box-4,", "all-boxes-matched(box-1)", "all-boxes-matched(box-2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: puzznic, problem: "s248", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "puzznic", "seed": 248}, reference_cost: 20,
+     attributes: {features: [["go", {"events": ["cleared(box-1,", "cleared(box-2,", "cleared(box-3,", "all-boxes-matched(box-1)", "all-boxes-matched(box-2)", "all-boxes-matched(box-3)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: puzznic, problem: "s262", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "puzznic", "seed": 262}, reference_cost: 16,
+     attributes: {features: [["go", {"events": ["cleared(box-1,", "cleared(box-2,", "cleared(box-3,", "cleared(box-4,", "all-boxes-matched(box-1)", "all-boxes-matched(box-2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: puzznic, problem: "s295", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "puzznic", "seed": 295}, reference_cost: 31,
+     attributes: {features: [["go", {"events": ["cleared(box-1,", "cleared(box-2,", "all-boxes-matched(box-1)", "all-boxes-matched(box-2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: puzznic, problem: "s304", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "puzznic", "seed": 304}, reference_cost: 24,
+     attributes: {features: [["go", {"events": ["cleared(box-1,", "cleared(box-2,", "all-boxes-matched(box-1)", "all-boxes-matched(box-2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: puzznic, problem: "s315", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "puzznic", "seed": 315}, reference_cost: 15,
+     attributes: {features: [["go", {"events": ["cleared(box-1,", "cleared(box-2,", "cleared(box-3,", "cleared(box-4,", "all-boxes-matched(box-1)", "all-boxes-matched(box-2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: puzznic, problem: "s317", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "puzznic", "seed": 317}, reference_cost: 28,
+     attributes: {features: [["go", {"events": ["cleared(box-1,", "cleared(box-2,", "cleared(box-3,", "all-boxes-matched(box-1)", "all-boxes-matched(box-2)", "all-boxes-matched(box-3)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: puzznic, problem: "s332", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "puzznic", "seed": 332}, reference_cost: 18,
+     attributes: {features: [["go", {"events": ["cleared(box-1,", "cleared(box-2,", "cleared(box-3,", "cleared(box-4,", "all-boxes-matched(box-1)", "all-boxes-matched(box-2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: puzznic, problem: "s364", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "puzznic", "seed": 364}, reference_cost: 25,
+     attributes: {features: [["go", {"events": ["cleared(box-1,", "cleared(box-2,", "cleared(box-3,", "cleared(box-4,", "all-boxes-matched(box-1)", "all-boxes-matched(box-2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: puzznic, problem: "s395", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "puzznic", "seed": 395}, reference_cost: 19,
+     attributes: {features: [["go", {"events": ["cleared(box-1,", "cleared(box-2,", "cleared(box-3,", "cleared(box-4,", "all-boxes-matched(box-1)", "all-boxes-matched(box-2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: puzznic, problem: "s406", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "puzznic", "seed": 406}, reference_cost: 19,
+     attributes: {features: [["go", {"events": ["cleared(box-1,", "cleared(box-2,", "cleared(box-3,", "all-boxes-matched(box-1)", "all-boxes-matched(box-2)", "all-boxes-matched(box-3)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: puzznic, problem: "s420", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "puzznic", "seed": 420}, reference_cost: 23,
+     attributes: {features: [["go", {"events": ["cleared(box-1,", "cleared(box-2,", "cleared(box-3,", "cleared(box-4,", "all-boxes-matched(box-1)", "all-boxes-matched(box-2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: puzznic, problem: "s423", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "puzznic", "seed": 423}, reference_cost: 15,
+     attributes: {features: [["go", {"events": ["cleared(box-1,", "cleared(box-2,", "cleared(box-3,", "cleared(box-4,", "all-boxes-matched(box-1)", "all-boxes-matched(box-2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: puzznic, problem: "s430", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "puzznic", "seed": 430}, reference_cost: 20,
+     attributes: {features: [["go", {"events": ["cleared(box-1,", "cleared(box-2,", "cleared(box-3,", "cleared(box-4,", "all-boxes-matched(box-1)", "all-boxes-matched(box-2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: puzznic, problem: "s433", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "puzznic", "seed": 433}, reference_cost: 25,
+     attributes: {features: [["go", {"events": ["cleared(box-1,", "cleared(box-2,", "cleared(box-3,", "all-boxes-matched(box-1)", "all-boxes-matched(box-2)", "all-boxes-matched(box-3)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: puzznic, problem: "s450", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "puzznic", "seed": 450}, reference_cost: 16,
+     attributes: {features: [["go", {"events": ["cleared(box-1,", "cleared(box-2,", "cleared(box-3,", "all-boxes-matched(box-1)", "all-boxes-matched(box-2)", "all-boxes-matched(box-3)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: puzznic, problem: "s486", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "puzznic", "seed": 486}, reference_cost: 22,
+     attributes: {features: [["go", {"events": ["cleared(box-1,", "cleared(box-2,", "cleared(box-3,", "all-boxes-matched(box-1)", "all-boxes-matched(box-2)", "all-boxes-matched(box-3)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: puzznic, problem: "s488", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "puzznic", "seed": 488}, reference_cost: 15,
+     attributes: {features: [["go", {"events": ["cleared(box-1,", "cleared(box-2,", "cleared(box-3,", "cleared(box-4,", "all-boxes-matched(box-1)", "all-boxes-matched(box-2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: puzznic, problem: "s500", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "puzznic", "seed": 500}, reference_cost: 16,
+     attributes: {features: [["go", {"events": ["cleared(box-1,", "cleared(box-2,", "cleared(box-3,", "cleared(box-4,", "all-boxes-matched(box-1)", "all-boxes-matched(box-2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: puzznic, problem: "s502", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "puzznic", "seed": 502}, reference_cost: 19,
+     attributes: {features: [["go", {"events": ["cleared(box-1,", "cleared(box-2,", "cleared(box-3,", "all-boxes-matched(box-1)", "all-boxes-matched(box-2)", "all-boxes-matched(box-3)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: puzznic, problem: "s503", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "puzznic", "seed": 503}, reference_cost: 17,
+     attributes: {features: [["go", {"events": ["cleared(box-1,", "cleared(box-2,", "all-boxes-matched(box-1)", "all-boxes-matched(box-2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: puzznic, problem: "s518", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "puzznic", "seed": 518}, reference_cost: 21,
+     attributes: {features: [["go", {"events": ["cleared(box-1,", "cleared(box-2,", "cleared(box-3,", "all-boxes-matched(box-1)", "all-boxes-matched(box-2)", "all-boxes-matched(box-3)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: puzznic, problem: "s529", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "puzznic", "seed": 529}, reference_cost: 15,
+     attributes: {features: [["go", {"events": ["cleared(box-1,", "cleared(box-2,", "cleared(box-3,", "cleared(box-4,", "all-boxes-matched(box-1)", "all-boxes-matched(box-2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: puzznic, problem: "s566", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "puzznic", "seed": 566}, reference_cost: 15,
+     attributes: {features: [["go", {"events": ["cleared(box-1,", "cleared(box-2,", "cleared(box-3,", "cleared(box-4,", "all-boxes-matched(box-1)", "all-boxes-matched(box-2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: puzznic, problem: "s580", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "puzznic", "seed": 580}, reference_cost: 17,
+     attributes: {features: [["go", {"events": ["cleared(box-1,", "cleared(box-2,", "cleared(box-3,", "cleared(box-4,", "all-boxes-matched(box-1)", "all-boxes-matched(box-2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: puzznic, problem: "s586", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "puzznic", "seed": 586}, reference_cost: 18,
+     attributes: {features: [["go", {"events": ["cleared(box-1,", "cleared(box-2,", "cleared(box-3,", "cleared(box-4,", "all-boxes-matched(box-1)", "all-boxes-matched(box-2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: puzznic, problem: "s590", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "puzznic", "seed": 590}, reference_cost: 15,
+     attributes: {features: [["go", {"events": ["cleared(box-1,", "cleared(box-2,", "cleared(box-3,", "all-boxes-matched(box-1)", "all-boxes-matched(box-2)", "all-boxes-matched(box-3)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: puzznic, problem: "s597", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "puzznic", "seed": 597}, reference_cost: 19,
+     attributes: {features: [["go", {"events": ["cleared(box-1,", "cleared(box-2,", "cleared(box-3,", "all-boxes-matched(box-1)", "all-boxes-matched(box-2)", "all-boxes-matched(box-3)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: puzznic, problem: "s599", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "puzznic", "seed": 599}, reference_cost: 25,
+     attributes: {features: [["go", {"events": ["cleared(box-1,", "cleared(box-2,", "cleared(box-3,", "cleared(box-4,", "all-boxes-matched(box-1)", "all-boxes-matched(box-2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
   - {domain: lolo, problem: "p00", format: python, factory: "planiverse.up:problem",
-     factory_args: {env: lolo, index: 0}, reference_cost: 19, attributes: {features: *lolo}}
+     factory_args: {"env": "lolo", "index": 0}, reference_cost: 19,
+     attributes: {features: [["go", {"events": ["at(lolo, 3, 6)", "at(lolo, 6, 2)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "p01", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "index": 1}, reference_cost: 40,
+     attributes: {features: [["go", {"events": ["at(lolo, 1, 4)", "at(lolo, 3, 6)", "at(lolo, 6, 1)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "p02", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "index": 2}, reference_cost: 44,
+     attributes: {features: [["go", {"events": ["at(lolo, 0, 0)", "at(lolo, 2, 7)", "at(lolo, 3, 2)", "at(lolo, 5, 7)", "at(lolo, 7, 2)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "p03", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "index": 3}, reference_cost: 46,
+     attributes: {features: [["go", {"events": ["at(lolo, 0, 0)", "at(lolo, 2, 7)", "at(lolo, 3, 2)", "at(lolo, 5, 7)", "at(lolo, 6, 6)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
   - {domain: lolo, problem: "p04", format: python, factory: "planiverse.up:problem",
-     factory_args: {env: lolo, index: 4}, reference_cost: 26, attributes: {features: *lolo}}
+     factory_args: {"env": "lolo", "index": 4}, reference_cost: 26,
+     attributes: {features: [["go", {"events": ["at(lolo, 0, 6)", "at(lolo, 6, 0)", "at(lolo, 6, 7)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
   - {domain: lolo, problem: "p05", format: python, factory: "planiverse.up:problem",
-     factory_args: {env: lolo, index: 5}, reference_cost: 26, attributes: {features: *lolo}}
-  # Flipull
+     factory_args: {"env": "lolo", "index": 5}, reference_cost: 26,
+     attributes: {features: [["go", {"events": ["at(lolo, 0, 6)", "at(lolo, 2, 1)", "at(lolo, 6, 0)", "at(lolo, 6, 7)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "p08", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "index": 8}, reference_cost: 29,
+     attributes: {features: [["go", {"events": ["at(lolo, 0, 7)", "at(lolo, 2, 0)", "at(lolo, 2, 7)", "at(lolo, 4, 0)", "at(lolo, 4, 7)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "p09", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "index": 9}, reference_cost: 29,
+     attributes: {features: [["go", {"events": ["at(lolo, 0, 7)", "at(lolo, 2, 0)", "at(lolo, 2, 7)", "at(lolo, 4, 0)", "at(lolo, 4, 7)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "p10", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "index": 10}, reference_cost: 25,
+     attributes: {features: [["go", {"events": ["at(lolo, 0, 7)", "at(lolo, 2, 1)", "at(lolo, 3, 3)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "p11", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "index": 11}, reference_cost: 30,
+     attributes: {features: [["go", {"events": ["at(lolo, 0, 6)", "at(lolo, 2, 1)", "at(lolo, 4, 3)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "p12", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "index": 12}, reference_cost: 23,
+     attributes: {features: [["go", {"events": ["at(lolo, 0, 4)", "at(lolo, 7, 4)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "p13", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "index": 13}, reference_cost: 36,
+     attributes: {features: [["go", {"events": ["at(lolo, 0, 4)", "at(lolo, 0, 6)", "at(lolo, 7, 4)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "p14", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "index": 14}, reference_cost: 19,
+     attributes: {features: [["go", {"events": ["at(lolo, 0, 7)", "at(lolo, 3, 3)", "at(lolo, 4, 3)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "p15", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "index": 15}, reference_cost: 26,
+     attributes: {features: [["go", {"events": ["at(lolo, 0, 7)", "at(lolo, 3, 3)", "at(lolo, 4, 3)", "at(lolo, 6, 1)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "p16", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "index": 16}, reference_cost: 31,
+     attributes: {features: [["go", {"events": ["at(lolo, 5, 4)", "at(lolo, 5, 7)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "p18", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "index": 18}, reference_cost: 28,
+     attributes: {features: [["go", {"events": ["at(lolo, 1, 7)", "at(lolo, 7, 6)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "p19", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "index": 19}, reference_cost: 21,
+     attributes: {features: [["go", {"events": ["at(lolo, 1, 7)", "at(lolo, 7, 6)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "p20", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "index": 20}, reference_cost: 33,
+     attributes: {features: [["go", {"events": ["at(lolo, 0, 7)", "at(lolo, 7, 0)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "p21", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "index": 21}, reference_cost: 37,
+     attributes: {features: [["go", {"events": ["at(lolo, 0, 7)", "at(lolo, 3, 3)", "at(lolo, 7, 0)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "p22", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "index": 22}, reference_cost: 22,
+     attributes: {features: [["go", {"events": ["at(lolo, 1, 2)", "at(lolo, 1, 3)", "at(lolo, 4, 7)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "p23", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "index": 23}, reference_cost: 22,
+     attributes: {features: [["go", {"events": ["at(lolo, 0, 7)", "at(lolo, 1, 2)", "at(lolo, 1, 3)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "p30", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "index": 30}, reference_cost: 43,
+     attributes: {features: [["go", {"events": ["at(lolo, 0, 7)", "at(lolo, 6, 6)", "at(lolo, 7, 0)", "at(lolo, 7, 7)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "p38", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "index": 38}, reference_cost: 19,
+     attributes: {features: [["go", {"events": ["at(lolo, 1, 4)", "at(lolo, 1, 6)", "at(lolo, 4, 4)", "at(lolo, 4, 6)", "at(lolo, 6, 4)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "p39", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "index": 39}, reference_cost: 12,
+     attributes: {features: [["go", {"events": ["at(lolo, 3, 4)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "p40", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "index": 40}, reference_cost: 12,
+     attributes: {features: [["go", {"events": ["at(lolo, 7, 5)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "p41", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "index": 41}, reference_cost: 23,
+     attributes: {features: [["go", {"events": ["at(lolo, 7, 2)", "at(lolo, 7, 5)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "p44", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "index": 44}, reference_cost: 45,
+     attributes: {features: [["go", {"events": ["at(lolo, 0, 0)", "at(lolo, 0, 2)", "at(lolo, 0, 4)", "at(lolo, 0, 6)", "at(lolo, 7, 0)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "p45", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "index": 45}, reference_cost: 16,
+     attributes: {features: [["go", {"events": ["at(lolo, 2, 3)", "at(lolo, 3, 2)", "at(lolo, 3, 4)", "at(lolo, 4, 2)", "at(lolo, 4, 4)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "p47", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "index": 47}, reference_cost: 32,
+     attributes: {features: [["go", {"events": ["at(lolo, 0, 7)", "at(lolo, 2, 0)", "at(lolo, 7, 3)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "p55", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "index": 55}, reference_cost: 35,
+     attributes: {features: [["go", {"events": ["at(lolo, 0, 3)", "at(lolo, 3, 0)", "at(lolo, 3, 7)", "at(lolo, 7, 4)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "p56", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "index": 56}, reference_cost: 17,
+     attributes: {features: [["go", {"events": ["at(lolo, 1, 7)", "at(lolo, 2, 5)", "at(lolo, 3, 3)", "at(lolo, 6, 6)", "at(lolo, 7, 7)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "p57", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "index": 57}, reference_cost: 108,
+     attributes: {features: [["go", {"events": ["at(lolo, 0, 7)", "at(lolo, 3, 6)", "at(lolo, 4, 3)", "at(lolo, 5, 6)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "p60", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "index": 60}, reference_cost: 42,
+     attributes: {features: [["go", {"events": ["at(lolo, 0, 4)", "at(lolo, 1, 1)", "at(lolo, 4, 4)", "at(lolo, 6, 0)", "at(lolo, 7, 7)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "p66", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "index": 66}, reference_cost: 27,
+     attributes: {features: [["go", {"events": ["at(lolo, 0, 0)", "at(lolo, 1, 0)", "at(lolo, 1, 7)", "at(lolo, 4, 3)", "at(lolo, 6, 3)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "p67", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "index": 67}, reference_cost: 40,
+     attributes: {features: [["go", {"events": ["at(lolo, 2, 1)", "at(lolo, 2, 7)", "at(lolo, 5, 4)", "at(lolo, 6, 1)", "at(lolo, 6, 3)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "p75", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "index": 75}, reference_cost: 27,
+     attributes: {features: [["go", {"events": ["at(lolo, 1, 4)", "at(lolo, 2, 6)", "at(lolo, 2, 7)", "at(lolo, 7, 5)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "p81", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "index": 81}, reference_cost: 16,
+     attributes: {features: [["go", {"events": ["at(lolo, 0, 0)", "at(lolo, 1, 0)", "at(lolo, 3, 0)", "at(lolo, 4, 0)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "p87", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "index": 87}, reference_cost: 42,
+     attributes: {features: [["go", {"events": ["at(lolo, 1, 0)", "at(lolo, 2, 4)", "at(lolo, 6, 6)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "p97", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "index": 97}, reference_cost: 55,
+     attributes: {features: [["go", {"events": ["at(lolo, 0, 5)", "at(lolo, 2, 5)", "at(lolo, 4, 4)", "at(lolo, 7, 7)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "s002", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "seed": 2}, reference_cost: 16,
+     attributes: {features: [["go", {"events": ["at(lolo, 6, 5)", "at(lolo, 7, 1)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "s003", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "seed": 3}, reference_cost: 17,
+     attributes: {features: [["go", {"events": ["at(lolo, 2, 7)", "at(lolo, 4, 5)", "at(lolo, 7, 4)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "s004", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "seed": 4}, reference_cost: 34,
+     attributes: {features: [["go", {"events": ["at(lolo, 2, 6)", "at(lolo, 3, 2)", "at(lolo, 3, 3)", "at(lolo, 5, 0)", "at(lolo, 5, 7)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "s005", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "seed": 5}, reference_cost: 15,
+     attributes: {features: [["go", {"events": ["at(lolo, 0, 2)", "at(lolo, 3, 0)", "at(lolo, 5, 2)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "s006", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "seed": 6}, reference_cost: 18,
+     attributes: {features: [["go", {"events": ["at(lolo, 4, 3)", "at(lolo, 5, 4)", "at(lolo, 7, 3)", "at(lolo, 7, 6)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "s008", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "seed": 8}, reference_cost: 19,
+     attributes: {features: [["go", {"events": ["at(lolo, 1, 6)", "at(lolo, 2, 1)", "at(lolo, 3, 4)", "at(lolo, 4, 5)", "at(lolo, 5, 2)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "s012", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "seed": 12}, reference_cost: 23,
+     attributes: {features: [["go", {"events": ["at(lolo, 1, 5)", "at(lolo, 5, 3)", "at(lolo, 6, 2)", "at(lolo, 7, 7)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "s013", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "seed": 13}, reference_cost: 21,
+     attributes: {features: [["go", {"events": ["at(lolo, 2, 1)", "at(lolo, 4, 1)", "at(lolo, 6, 7)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "s014", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "seed": 14}, reference_cost: 23,
+     attributes: {features: [["go", {"events": ["at(lolo, 0, 1)", "at(lolo, 0, 3)", "at(lolo, 3, 2)", "at(lolo, 3, 6)", "at(lolo, 5, 4)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "s015", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "seed": 15}, reference_cost: 27,
+     attributes: {features: [["go", {"events": ["at(lolo, 0, 0)", "at(lolo, 1, 0)", "at(lolo, 5, 2)", "at(lolo, 6, 4)", "at(lolo, 6, 5)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "s016", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "seed": 16}, reference_cost: 21,
+     attributes: {features: [["go", {"events": ["at(lolo, 1, 4)", "at(lolo, 2, 7)", "at(lolo, 3, 5)", "at(lolo, 5, 6)", "at(lolo, 6, 5)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "s018", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "seed": 18}, reference_cost: 27,
+     attributes: {features: [["go", {"events": ["at(lolo, 2, 7)", "at(lolo, 3, 2)", "at(lolo, 5, 4)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "s019", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "seed": 19}, reference_cost: 26,
+     attributes: {features: [["go", {"events": ["at(lolo, 1, 4)", "at(lolo, 4, 7)", "at(lolo, 5, 1)", "at(lolo, 6, 7)", "at(lolo, 7, 3)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "s021", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "seed": 21}, reference_cost: 22,
+     attributes: {features: [["go", {"events": ["at(lolo, 0, 0)", "at(lolo, 0, 5)", "at(lolo, 7, 2)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "s022", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "seed": 22}, reference_cost: 21,
+     attributes: {features: [["go", {"events": ["at(lolo, 2, 7)", "at(lolo, 6, 0)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "s023", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "seed": 23}, reference_cost: 30,
+     attributes: {features: [["go", {"events": ["at(lolo, 3, 7)", "at(lolo, 6, 0)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "s024", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "seed": 24}, reference_cost: 22,
+     attributes: {features: [["go", {"events": ["at(lolo, 0, 5)", "at(lolo, 0, 7)", "at(lolo, 1, 6)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "s025", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "seed": 25}, reference_cost: 30,
+     attributes: {features: [["go", {"events": ["at(lolo, 3, 0)", "at(lolo, 7, 2)", "at(lolo, 7, 5)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "s026", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "seed": 26}, reference_cost: 18,
+     attributes: {features: [["go", {"events": ["at(lolo, 5, 1)", "at(lolo, 5, 3)", "at(lolo, 7, 2)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "s027", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "seed": 27}, reference_cost: 28,
+     attributes: {features: [["go", {"events": ["at(lolo, 0, 5)", "at(lolo, 5, 0)", "at(lolo, 5, 2)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "s028", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "seed": 28}, reference_cost: 31,
+     attributes: {features: [["go", {"events": ["at(lolo, 0, 7)", "at(lolo, 1, 6)", "at(lolo, 2, 2)", "at(lolo, 5, 0)", "at(lolo, 7, 1)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "s030", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "seed": 30}, reference_cost: 18,
+     attributes: {features: [["go", {"events": ["at(lolo, 1, 1)", "at(lolo, 4, 7)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "s031", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "seed": 31}, reference_cost: 29,
+     attributes: {features: [["go", {"events": ["at(lolo, 0, 0)", "at(lolo, 0, 4)", "at(lolo, 3, 6)", "at(lolo, 6, 3)", "at(lolo, 7, 1)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "s033", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "seed": 33}, reference_cost: 39,
+     attributes: {features: [["go", {"events": ["at(lolo, 0, 3)", "at(lolo, 1, 1)", "at(lolo, 4, 0)", "at(lolo, 4, 1)", "at(lolo, 6, 2)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "s034", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "seed": 34}, reference_cost: 18,
+     attributes: {features: [["go", {"events": ["at(lolo, 1, 7)", "at(lolo, 6, 2)", "at(lolo, 6, 3)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "s035", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "seed": 35}, reference_cost: 29,
+     attributes: {features: [["go", {"events": ["at(lolo, 2, 2)", "at(lolo, 6, 0)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "s036", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "seed": 36}, reference_cost: 16,
+     attributes: {features: [["go", {"events": ["at(lolo, 6, 1)", "at(lolo, 7, 1)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "s037", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "seed": 37}, reference_cost: 20,
+     attributes: {features: [["go", {"events": ["at(lolo, 4, 0)", "at(lolo, 5, 0)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "s038", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "seed": 38}, reference_cost: 18,
+     attributes: {features: [["go", {"events": ["at(lolo, 7, 0)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "s039", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "seed": 39}, reference_cost: 29,
+     attributes: {features: [["go", {"events": ["at(lolo, 1, 2)", "at(lolo, 4, 3)", "at(lolo, 5, 2)", "at(lolo, 5, 7)", "at(lolo, 7, 1)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "s040", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "seed": 40}, reference_cost: 17,
+     attributes: {features: [["go", {"events": ["at(lolo, 4, 7)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "s041", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "seed": 41}, reference_cost: 17,
+     attributes: {features: [["go", {"events": ["at(lolo, 1, 7)", "at(lolo, 4, 6)", "at(lolo, 6, 3)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "s042", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "seed": 42}, reference_cost: 16,
+     attributes: {features: [["go", {"events": ["at(lolo, 2, 3)", "at(lolo, 6, 5)", "at(lolo, 7, 6)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "s043", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "seed": 43}, reference_cost: 22,
+     attributes: {features: [["go", {"events": ["at(lolo, 2, 7)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "s045", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "seed": 45}, reference_cost: 28,
+     attributes: {features: [["go", {"events": ["at(lolo, 0, 3)", "at(lolo, 3, 5)", "at(lolo, 4, 3)", "at(lolo, 5, 6)", "at(lolo, 7, 1)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "s046", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "seed": 46}, reference_cost: 25,
+     attributes: {features: [["go", {"events": ["at(lolo, 0, 7)", "at(lolo, 2, 3)", "at(lolo, 4, 5)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "s047", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "seed": 47}, reference_cost: 20,
+     attributes: {features: [["go", {"events": ["at(lolo, 0, 5)", "at(lolo, 3, 2)", "at(lolo, 4, 7)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "s048", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "seed": 48}, reference_cost: 23,
+     attributes: {features: [["go", {"events": ["at(lolo, 0, 6)", "at(lolo, 1, 7)", "at(lolo, 2, 1)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "s050", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "seed": 50}, reference_cost: 18,
+     attributes: {features: [["go", {"events": ["at(lolo, 2, 2)", "at(lolo, 7, 3)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "s052", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "seed": 52}, reference_cost: 18,
+     attributes: {features: [["go", {"events": ["at(lolo, 1, 4)", "at(lolo, 2, 1)", "at(lolo, 2, 3)", "at(lolo, 3, 5)", "at(lolo, 6, 4)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "s053", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "seed": 53}, reference_cost: 28,
+     attributes: {features: [["go", {"events": ["at(lolo, 0, 5)", "at(lolo, 2, 6)", "at(lolo, 2, 7)", "at(lolo, 5, 0)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "s054", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "seed": 54}, reference_cost: 23,
+     attributes: {features: [["go", {"events": ["at(lolo, 3, 1)", "at(lolo, 5, 7)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "s055", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "seed": 55}, reference_cost: 33,
+     attributes: {features: [["go", {"events": ["at(lolo, 0, 7)", "at(lolo, 1, 1)", "at(lolo, 5, 6)", "at(lolo, 6, 1)", "at(lolo, 6, 3)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "s056", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "seed": 56}, reference_cost: 21,
+     attributes: {features: [["go", {"events": ["at(lolo, 3, 7)", "at(lolo, 5, 5)", "at(lolo, 7, 2)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "s057", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "seed": 57}, reference_cost: 21,
+     attributes: {features: [["go", {"events": ["at(lolo, 2, 7)", "at(lolo, 6, 4)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "s058", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "seed": 58}, reference_cost: 15,
+     attributes: {features: [["go", {"events": ["at(lolo, 3, 1)", "at(lolo, 4, 4)", "at(lolo, 7, 1)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "s059", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "seed": 59}, reference_cost: 25,
+     attributes: {features: [["go", {"events": ["at(lolo, 0, 4)", "at(lolo, 0, 7)", "at(lolo, 2, 6)", "at(lolo, 6, 2)", "at(lolo, 6, 4)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "s060", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "seed": 60}, reference_cost: 17,
+     attributes: {features: [["go", {"events": ["at(lolo, 3, 0)", "at(lolo, 5, 4)", "at(lolo, 6, 0)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "s061", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "seed": 61}, reference_cost: 34,
+     attributes: {features: [["go", {"events": ["at(lolo, 0, 6)", "at(lolo, 3, 6)", "at(lolo, 5, 7)", "at(lolo, 7, 0)", "at(lolo, 7, 6)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "s062", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "seed": 62}, reference_cost: 24,
+     attributes: {features: [["go", {"events": ["at(lolo, 1, 3)", "at(lolo, 1, 4)", "at(lolo, 1, 6)", "at(lolo, 2, 6)", "at(lolo, 3, 5)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "s063", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "seed": 63}, reference_cost: 18,
+     attributes: {features: [["go", {"events": ["at(lolo, 1, 0)", "at(lolo, 3, 7)", "at(lolo, 5, 6)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "s064", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "seed": 64}, reference_cost: 17,
+     attributes: {features: [["go", {"events": ["at(lolo, 2, 0)", "at(lolo, 3, 6)", "at(lolo, 4, 4)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "s066", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "seed": 66}, reference_cost: 25,
+     attributes: {features: [["go", {"events": ["at(lolo, 0, 6)", "at(lolo, 4, 1)", "at(lolo, 5, 2)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "s068", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "seed": 68}, reference_cost: 20,
+     attributes: {features: [["go", {"events": ["at(lolo, 4, 0)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "s069", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "seed": 69}, reference_cost: 18,
+     attributes: {features: [["go", {"events": ["at(lolo, 0, 6)", "at(lolo, 5, 6)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "s070", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "seed": 70}, reference_cost: 15,
+     attributes: {features: [["go", {"events": ["at(lolo, 0, 3)", "at(lolo, 7, 1)", "at(lolo, 7, 3)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "s073", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "seed": 73}, reference_cost: 21,
+     attributes: {features: [["go", {"events": ["at(lolo, 1, 2)", "at(lolo, 1, 3)", "at(lolo, 6, 6)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "s076", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "seed": 76}, reference_cost: 32,
+     attributes: {features: [["go", {"events": ["at(lolo, 0, 3)", "at(lolo, 1, 3)", "at(lolo, 1, 4)", "at(lolo, 3, 1)", "at(lolo, 5, 0)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "s077", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "seed": 77}, reference_cost: 18,
+     attributes: {features: [["go", {"events": ["at(lolo, 6, 3)", "at(lolo, 6, 5)", "at(lolo, 7, 1)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "s078", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "seed": 78}, reference_cost: 23,
+     attributes: {features: [["go", {"events": ["at(lolo, 0, 3)", "at(lolo, 1, 5)", "at(lolo, 1, 6)", "at(lolo, 3, 0)", "at(lolo, 3, 2)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
+  - {domain: lolo, problem: "s079", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "lolo", "seed": 79}, reference_cost: 16,
+     attributes: {features: [["go", {"events": ["at(lolo, 0, 0)", "at(lolo, 3, 4)", "at(egg,"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down", "shoot"]}]]}}
   - {domain: flipull, problem: "p00", format: python, factory: "planiverse.up:problem",
-     factory_args: {env: flipull, index: 0}, reference_cost: 35, attributes: {features: *flipull}}
+     factory_args: {"env": "flipull", "index": 0}, reference_cost: 35,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p01", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 1}, reference_cost: 42,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
   - {domain: flipull, problem: "p02", format: python, factory: "planiverse.up:problem",
-     factory_args: {env: flipull, index: 2}, reference_cost: 30, attributes: {features: *flipull}}
-  # Amazing Tater: the order in which the turnstiles are turned, or blocks pushed, into the
-  # positions the shortest plan leaves them in (its first non-positional literals).
+     factory_args: {"env": "flipull", "index": 2}, reference_cost: 30,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p03", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 3}, reference_cost: 42,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p04", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 4}, reference_cost: 46,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p05", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 5}, reference_cost: 52,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p06", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 6}, reference_cost: 57,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p07", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 7}, reference_cost: 54,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p08", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 8}, reference_cost: 56,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p09", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 9}, reference_cost: 67,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p10", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 10}, reference_cost: 64,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p11", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 11}, reference_cost: 36,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p12", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 12}, reference_cost: 54,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p13", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 13}, reference_cost: 67,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p14", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 14}, reference_cost: 53,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p15", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 15}, reference_cost: 45,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p16", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 16}, reference_cost: 50,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p17", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 17}, reference_cost: 42,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p18", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 18}, reference_cost: 40,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p19", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 19}, reference_cost: 48,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p20", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 20}, reference_cost: 41,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p21", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 21}, reference_cost: 48,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p22", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 22}, reference_cost: 48,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p23", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 23}, reference_cost: 52,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p24", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 24}, reference_cost: 69,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p25", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 25}, reference_cost: 61,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p26", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 26}, reference_cost: 61,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p27", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 27}, reference_cost: 58,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p28", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 28}, reference_cost: 63,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p29", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 29}, reference_cost: 39,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p30", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 30}, reference_cost: 40,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p31", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 31}, reference_cost: 45,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p32", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 32}, reference_cost: 52,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p33", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 33}, reference_cost: 57,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p34", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 34}, reference_cost: 57,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p35", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 35}, reference_cost: 53,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p36", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 36}, reference_cost: 49,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p37", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 37}, reference_cost: 38,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p38", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 38}, reference_cost: 51,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p39", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 39}, reference_cost: 53,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p40", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 40}, reference_cost: 39,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p41", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 41}, reference_cost: 56,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p42", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 42}, reference_cost: 39,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p43", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 43}, reference_cost: 57,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p44", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 44}, reference_cost: 43,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p45", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 45}, reference_cost: 66,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p46", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 46}, reference_cost: 52,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p47", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 47}, reference_cost: 57,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p48", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 48}, reference_cost: 57,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p49", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 49}, reference_cost: 32,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p50", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 50}, reference_cost: 53,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p51", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 51}, reference_cost: 46,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p52", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 52}, reference_cost: 42,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p53", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 53}, reference_cost: 54,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p54", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 54}, reference_cost: 60,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p55", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 55}, reference_cost: 51,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p56", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 56}, reference_cost: 54,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p57", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 57}, reference_cost: 35,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p58", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 58}, reference_cost: 36,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p59", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 59}, reference_cost: 53,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p60", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 60}, reference_cost: 46,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p61", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 61}, reference_cost: 46,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p62", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 62}, reference_cost: 57,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p63", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 63}, reference_cost: 57,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p64", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 64}, reference_cost: 46,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p65", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 65}, reference_cost: 55,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p66", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 66}, reference_cost: 54,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p67", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 67}, reference_cost: 39,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p68", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 68}, reference_cost: 50,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p69", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 69}, reference_cost: 51,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p70", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 70}, reference_cost: 51,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p71", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 71}, reference_cost: 63,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p72", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 72}, reference_cost: 54,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p73", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 73}, reference_cost: 46,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p74", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 74}, reference_cost: 48,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p75", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 75}, reference_cost: 57,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p76", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 76}, reference_cost: 47,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p77", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 77}, reference_cost: 38,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p78", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 78}, reference_cost: 66,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p79", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 79}, reference_cost: 34,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p80", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 80}, reference_cost: 30,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p81", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 81}, reference_cost: 71,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p82", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 82}, reference_cost: 41,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p83", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 83}, reference_cost: 62,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p84", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 84}, reference_cost: 58,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p85", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 85}, reference_cost: 59,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p86", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 86}, reference_cost: 46,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p87", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 87}, reference_cost: 39,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p88", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 88}, reference_cost: 57,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p89", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 89}, reference_cost: 56,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p90", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 90}, reference_cost: 69,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p91", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 91}, reference_cost: 45,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p92", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 92}, reference_cost: 40,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p93", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 93}, reference_cost: 46,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p94", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 94}, reference_cost: 46,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p95", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 95}, reference_cost: 56,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p96", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 96}, reference_cost: 53,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p97", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 97}, reference_cost: 33,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p98", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 98}, reference_cost: 46,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
+  - {domain: flipull, problem: "p99", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "flipull", "index": 99}, reference_cost: 56,
+     attributes: {features: [["go", {"events": ["holding(block-1)", "holding(block-2)", "holding(block-3)", "holding(block-4)", "at(player, 4)", "at(player, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["up", "down", "throw"]}]]}}
   - {domain: amazing_tater, problem: "p00", format: python, factory: "planiverse.up:problem",
-     factory_args: {env: amazing_tater, index: 0}, reference_cost: 38,
-     attributes: {features: [[go, {events: ["turnstile(3, 9, 12)", "turnstile(4, 7, 6)", "turnstile(2, 6, 12)"]}], *directions]}}
+     factory_args: {"env": "amazing_tater", "index": 0}, reference_cost: 38,
+     attributes: {features: [["go", {"events": ["turnstile(2, 6, 3)", "turnstile(2, 6, 12)", "turnstile(3, 9, 3)", "turnstile(3, 9, 12)", "turnstile(4, 7, 6)", "turnstile(4, 7, 9)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
   - {domain: amazing_tater, problem: "p01", format: python, factory: "planiverse.up:problem",
-     factory_args: {env: amazing_tater, index: 1}, reference_cost: 22,
-     attributes: {features: [[go, {events: ["at(block, 5, 10)", "at(block, 2, 9)", "at(block, 6, 7)"]}], *directions]}}
+     factory_args: {"env": "amazing_tater", "index": 1}, reference_cost: 22,
+     attributes: {features: [["go", {"events": ["at(tater1, 2, 7)", "at(tater1, 2, 8)", "at(tater1, 3, 7)", "at(tater1, 3, 8)", "at(tater1, 3, 9)", "at(tater1, 3, 10)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "p02", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "index": 2}, reference_cost: 31,
+     attributes: {features: [["go", {"events": ["at(tater1, 4, 10)", "at(tater1, 4, 11)", "at(tater1, 5, 10)", "at(tater1, 5, 11)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "p03", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "index": 3}, reference_cost: 30,
+     attributes: {features: [["go", {"events": ["at(tater1, 2, 7)", "at(tater1, 2, 8)", "at(tater1, 3, 7)", "at(tater1, 3, 8)", "at(tater1, 4, 7)", "at(tater1, 4, 8)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "p04", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "index": 4}, reference_cost: 47,
+     attributes: {features: [["go", {"events": ["turnstile(2, 7, 3)", "turnstile(2, 7, 12)", "turnstile(2, 9, 7)", "turnstile(2, 9, 13)", "at(tater1, 2, 2)", "at(tater1, 2, 4)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "p05", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "index": 5}, reference_cost: 41,
+     attributes: {features: [["go", {"events": ["at(tater1, 2, 9)", "at(tater1, 3, 8)", "at(tater1, 3, 9)", "at(tater1, 3, 11)", "at(tater1, 3, 12)", "at(tater1, 3, 13)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "p06", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "index": 6}, reference_cost: 54,
+     attributes: {features: [["go", {"events": ["turnstile(4, 7, 7)", "turnstile(4, 7, 13)", "at(tater1, 2, 7)", "at(tater1, 3, 8)", "at(tater1, 5, 8)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "p07", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "index": 7}, reference_cost: 47,
+     attributes: {features: [["go", {"events": ["turnstile(5, 8, 6)", "turnstile(5, 8, 9)", "turnstile(5, 10, 11)", "turnstile(5, 10, 14)", "at(tater1, 2, 9)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "p08", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "index": 8}, reference_cost: 46,
+     attributes: {features: [["go", {"events": ["turnstile(1, 6, 1)", "turnstile(1, 6, 4)", "turnstile(3, 5, 7)", "turnstile(3, 5, 13)", "turnstile(3, 8, 3)", "turnstile(3, 8, 12)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "p09", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "index": 9}, reference_cost: 64,
+     attributes: {features: [["go", {"events": ["turnstile(3, 3, 11)", "turnstile(3, 3, 14)", "turnstile(3, 6, 7)", "turnstile(3, 6, 13)", "turnstile(3, 8, 2)", "turnstile(3, 8, 8)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "p10", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "index": 10}, reference_cost: 96,
+     attributes: {features: [["go", {"events": ["turnstile(3, 6, 11)", "turnstile(3, 6, 14)", "turnstile(4, 4, 7)", "turnstile(4, 4, 13)", "at(tater1, 2, 8)", "at(tater1, 4, 8)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "p11", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "index": 11}, reference_cost: 68,
+     attributes: {features: [["go", {"events": ["turnstile(2, 3, 5)", "turnstile(2, 6, 11)", "turnstile(2, 6, 14)", "turnstile(5, 5, 3)", "turnstile(5, 5, 12)", "turnstile(5, 7, 6)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "p12", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "index": 12}, reference_cost: 53,
+     attributes: {features: [["go", {"events": ["turnstile(2, 2, 7)", "turnstile(2, 2, 13)", "turnstile(2, 6, 7)", "turnstile(2, 6, 13)", "turnstile(5, 2, 7)", "turnstile(5, 2, 13)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "p13", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "index": 13}, reference_cost: 41,
+     attributes: {features: [["go", {"events": ["at(tater1, 2, 2)", "at(tater1, 2, 3)", "at(tater1, 2, 4)", "at(tater1, 2, 5)", "at(tater1, 2, 6)", "at(tater1, 2, 7)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "p17", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "index": 17}, reference_cost: 38,
+     attributes: {features: [["go", {"events": ["turnstile(4, 6, 11)", "turnstile(4, 6, 14)", "turnstile(4, 9, 11)", "turnstile(4, 9, 14)", "at(tater1, 1, 9)", "at(tater1, 1, 10)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "p30", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "index": 30}, reference_cost: 77,
+     attributes: {features: [["go", {"events": ["turnstile(3, 4, 6)", "turnstile(3, 4, 9)", "turnstile(4, 3, 3)", "turnstile(4, 3, 12)", "turnstile(4, 6, 3)", "turnstile(4, 6, 12)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "p41", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "index": 41}, reference_cost: 36,
+     attributes: {features: [["go", {"events": ["turnstile(3, 5, 7)", "turnstile(3, 5, 13)", "at(tater1, 3, 7)", "at(tater1, 3, 8)", "at(tater1, 4, 3)", "at(tater1, 4, 7)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "p42", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "index": 42}, reference_cost: 20,
+     attributes: {features: [["go", {"events": ["turnstile(2, 6, 7)", "turnstile(2, 6, 13)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "p43", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "index": 43}, reference_cost: 17,
+     attributes: {features: [["go", {"events": ["turnstile(3, 7, 3)", "turnstile(3, 7, 12)", "turnstile(3, 8, 6)", "turnstile(3, 8, 9)", "turnstile(3, 11, 7)", "turnstile(3, 11, 13)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "p44", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "index": 44}, reference_cost: 34,
+     attributes: {features: [["go", {"events": ["turnstile(2, 7, 5)", "turnstile(2, 9, 1)", "turnstile(2, 9, 4)", "turnstile(2, 11, 6)", "turnstile(2, 11, 9)", "at(tater1, 2, 13)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "p45", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "index": 45}, reference_cost: 32,
+     attributes: {features: [["go", {"events": ["turnstile(4, 7, 5)", "turnstile(4, 9, 5)", "at(tater1, 4, 8)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "p46", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "index": 46}, reference_cost: 27,
+     attributes: {features: [["go", {"events": ["turnstile(1, 9, 1)", "turnstile(1, 9, 4)", "turnstile(2, 6, 7)", "turnstile(2, 6, 13)", "turnstile(3, 11, 3)", "turnstile(3, 11, 12)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "p47", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "index": 47}, reference_cost: 23,
+     attributes: {features: [["go", {"events": ["turnstile(3, 7, 7)", "turnstile(3, 7, 13)", "at(tater1, 3, 9)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "p48", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "index": 48}, reference_cost: 19,
+     attributes: {features: [["go", {"events": ["at(tater1, 2, 7)", "at(tater1, 2, 8)", "at(tater1, 2, 9)", "at(tater1, 3, 7)", "at(tater1, 3, 8)", "at(tater1, 3, 9)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "p49", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "index": 49}, reference_cost: 25,
+     attributes: {features: [["go", {"events": ["at(tater1, 3, 6)", "at(tater1, 4, 1)", "at(tater1, 4, 2)", "at(tater1, 4, 3)", "at(tater1, 4, 4)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "p51", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "index": 51}, reference_cost: 33,
+     attributes: {features: [["go", {"events": ["turnstile(2, 6, 6)", "turnstile(2, 6, 9)", "turnstile(2, 8, 3)", "turnstile(2, 8, 12)", "at(tater1, 2, 11)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "p52", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "index": 52}, reference_cost: 33,
+     attributes: {features: [["go", {"events": ["at(tater1, 5, 4)", "at(tater1, 5, 5)", "at(tater1, 6, 5)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "p53", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "index": 53}, reference_cost: 17,
+     attributes: {features: [["go", {"events": ["turnstile(3, 6, 6)", "turnstile(3, 6, 9)", "at(tater1, 2, 8)", "at(tater1, 2, 9)", "at(tater1, 2, 10)", "at(tater1, 3, 8)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "p54", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "index": 54}, reference_cost: 28,
+     attributes: {features: [["go", {"events": ["turnstile(5, 5, 6)", "turnstile(5, 5, 9)", "at(tater1, 2, 8)", "at(tater1, 3, 3)", "at(tater1, 3, 4)", "at(tater1, 4, 3)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "p55", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "index": 55}, reference_cost: 28,
+     attributes: {features: [["go", {"events": ["at(tater1, 3, 3)", "at(tater1, 3, 4)", "at(tater1, 3, 10)", "at(tater1, 4, 6)", "at(tater1, 4, 7)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "p56", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "index": 56}, reference_cost: 30,
+     attributes: {features: [["go", {"events": ["at(tater1, 3, 3)", "at(tater1, 5, 5)", "at(tater1, 5, 6)", "at(tater1, 5, 7)", "at(tater1, 5, 8)", "at(tater1, 5, 9)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "p57", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "index": 57}, reference_cost: 26,
+     attributes: {features: [["go", {"events": ["turnstile(3, 7, 7)", "turnstile(3, 7, 13)", "at(tater1, 4, 8)", "at(tater1, 4, 9)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "p58", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "index": 58}, reference_cost: 25,
+     attributes: {features: [["go", {"events": ["turnstile(2, 3, 11)", "turnstile(2, 3, 14)", "at(tater1, 3, 1)", "at(tater1, 3, 2)", "at(tater1, 3, 7)", "at(tater1, 5, 3)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "p59", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "index": 59}, reference_cost: 34,
+     attributes: {features: [["go", {"events": ["at(tater1, 6, 2)", "at(tater1, 6, 3)", "at(tater1, 6, 4)", "at(tater1, 6, 7)", "at(tater1, 7, 5)", "at(tater1, 7, 6)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "p60", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "index": 60}, reference_cost: 37,
+     attributes: {features: [["go", {"events": ["turnstile(2, 1, 3)", "turnstile(2, 1, 12)", "at(tater1, 3, 6)", "at(tater1, 4, 2)", "at(tater1, 4, 3)", "at(tater1, 4, 4)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "p61", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "index": 61}, reference_cost: 59,
+     attributes: {features: [["go", {"events": ["turnstile(2, 8, 6)", "turnstile(2, 8, 9)", "turnstile(3, 7, 3)", "turnstile(3, 7, 12)", "turnstile(3, 10, 11)", "turnstile(3, 10, 14)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "p62", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "index": 62}, reference_cost: 77,
+     attributes: {features: [["go", {"events": ["turnstile(2, 11, 7)", "turnstile(2, 11, 13)", "turnstile(5, 8, 3)", "turnstile(5, 8, 12)", "turnstile(5, 10, 6)", "turnstile(5, 10, 9)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "p64", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "index": 64}, reference_cost: 43,
+     attributes: {features: [["go", {"events": ["turnstile(2, 6, 3)", "turnstile(2, 6, 12)", "turnstile(2, 9, 6)", "turnstile(2, 9, 9)", "turnstile(4, 5, 7)", "turnstile(4, 5, 13)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "p65", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "index": 65}, reference_cost: 91,
+     attributes: {features: [["go", {"events": ["turnstile(3, 5, 1)", "turnstile(3, 5, 4)", "turnstile(3, 7, 10)", "turnstile(5, 8, 7)", "turnstile(5, 8, 13)", "turnstile(6, 5, 7)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "p67", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "index": 67}, reference_cost: 51,
+     attributes: {features: [["go", {"events": ["turnstile(4, 4, 11)", "turnstile(4, 4, 14)", "turnstile(4, 6, 3)", "turnstile(4, 6, 12)", "turnstile(4, 9, 6)", "turnstile(4, 9, 9)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "p68", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "index": 68}, reference_cost: 63,
+     attributes: {features: [["go", {"events": ["turnstile(4, 6, 3)", "turnstile(4, 6, 12)", "turnstile(5, 8, 7)", "turnstile(5, 8, 13)", "turnstile(6, 5, 3)", "turnstile(6, 5, 12)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "p71", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "index": 71}, reference_cost: 93,
+     attributes: {features: [["go", {"events": ["turnstile(2, 4, 3)", "turnstile(2, 4, 12)", "at(tater1, 5, 3)", "at(tater1, 5, 6)", "at(tater1, 6, 6)", "at(tater1, 7, 6)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "p73", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "index": 73}, reference_cost: 67,
+     attributes: {features: [["go", {"events": ["turnstile(2, 8, 6)", "turnstile(2, 8, 9)", "turnstile(5, 3, 6)", "turnstile(5, 3, 9)", "at(tater1, 4, 4)", "at(tater1, 4, 5)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "p74", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "index": 74}, reference_cost: 31,
+     attributes: {features: [["go", {"events": ["turnstile(4, 3, 7)", "turnstile(4, 3, 13)", "turnstile(4, 6, 7)", "turnstile(4, 6, 13)", "turnstile(4, 9, 7)", "turnstile(4, 9, 13)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "p75", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "index": 75}, reference_cost: 148,
+     attributes: {features: [["go", {"events": ["turnstile(4, 7, 6)", "turnstile(4, 7, 9)", "turnstile(7, 9, 3)", "turnstile(7, 9, 12)", "at(tater1, 2, 4)", "at(tater1, 3, 3)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "p76", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "index": 76}, reference_cost: 102,
+     attributes: {features: [["go", {"events": ["turnstile(6, 4, 6)", "turnstile(6, 4, 9)", "turnstile(6, 6, 3)", "turnstile(6, 6, 12)", "turnstile(8, 6, 6)", "turnstile(8, 6, 9)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "p77", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "index": 77}, reference_cost: 71,
+     attributes: {features: [["go", {"events": ["turnstile(2, 4, 3)", "turnstile(2, 4, 12)", "turnstile(4, 3, 6)", "turnstile(4, 3, 9)", "turnstile(4, 5, 6)", "turnstile(4, 5, 9)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "p79", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "index": 79}, reference_cost: 84,
+     attributes: {features: [["go", {"events": ["at(tater1, 5, 2)", "at(tater1, 6, 2)", "at(tater1, 6, 6)", "at(tater1, 6, 7)", "at(tater1, 6, 8)", "at(tater1, 6, 9)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "p81", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "index": 81}, reference_cost: 21,
+     attributes: {features: [["go", {"events": ["turnstile(3, 2, 10)", "turnstile(3, 5, 10)", "turnstile(6, 2, 11)", "turnstile(6, 2, 14)", "turnstile(6, 5, 11)", "turnstile(6, 5, 14)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "p84", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "index": 84}, reference_cost: 67,
+     attributes: {features: [["go", {"events": ["turnstile(3, 7, 6)", "turnstile(3, 7, 9)", "turnstile(3, 9, 7)", "turnstile(3, 9, 13)", "turnstile(5, 5, 7)", "turnstile(5, 5, 13)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "p85", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "index": 85}, reference_cost: 63,
+     attributes: {features: [["go", {"events": ["turnstile(3, 7, 10)", "turnstile(5, 6, 2)", "turnstile(5, 6, 8)", "turnstile(5, 9, 7)", "turnstile(5, 9, 13)", "turnstile(7, 6, 7)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "p87", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "index": 87}, reference_cost: 40,
+     attributes: {features: [["go", {"events": ["turnstile(2, 6, 11)", "turnstile(2, 6, 14)", "turnstile(4, 4, 7)", "turnstile(4, 4, 13)", "turnstile(4, 8, 7)", "turnstile(4, 8, 13)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "p88", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "index": 88}, reference_cost: 85,
+     attributes: {features: [["go", {"events": ["turnstile(2, 6, 6)", "turnstile(2, 6, 9)", "turnstile(3, 8, 6)", "turnstile(3, 8, 9)", "turnstile(3, 11, 5)", "turnstile(3, 13, 10)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "s020", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "seed": 20}, reference_cost: 16,
+     attributes: {features: [["go", {"events": ["turnstile(4, 7, 7)", "turnstile(4, 7, 13)", "turnstile(8, 4, 3)", "turnstile(8, 4, 12)", "at(tater1, 1, 4)", "at(tater1, 2, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "s022", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "seed": 22}, reference_cost: 30,
+     attributes: {features: [["go", {"events": ["turnstile(3, 6, 10)", "turnstile(4, 2, 3)", "turnstile(4, 2, 12)", "turnstile(4, 15, 3)", "turnstile(4, 15, 12)", "turnstile(6, 16, 6)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "s025", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "seed": 25}, reference_cost: 16,
+     attributes: {features: [["go", {"events": ["at(tater1, 2, 12)", "at(tater1, 3, 11)", "at(tater1, 4, 11)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "s036", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "seed": 36}, reference_cost: 15,
+     attributes: {features: [["go", {"events": ["turnstile(3, 7, 7)", "turnstile(3, 7, 13)", "turnstile(8, 4, 3)", "turnstile(8, 4, 12)", "at(tater1, 1, 4)", "at(tater1, 1, 5)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "s037", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "seed": 37}, reference_cost: 20,
+     attributes: {features: [["go", {"events": ["turnstile(2, 10, 3)", "turnstile(2, 10, 12)", "turnstile(4, 10, 5)", "at(tater1, 1, 7)", "at(tater1, 1, 8)", "at(tater1, 2, 8)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "s038", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "seed": 38}, reference_cost: 18,
+     attributes: {features: [["go", {"events": ["at(tater1, 1, 9)", "at(tater1, 2, 12)", "at(tater1, 3, 12)", "at(tater1, 5, 2)", "at(tater1, 6, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "s043", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "seed": 43}, reference_cost: 18,
+     attributes: {features: [["go", {"events": ["turnstile(2, 12, 7)", "turnstile(2, 12, 13)", "turnstile(4, 8, 7)", "turnstile(4, 8, 13)", "turnstile(6, 3, 3)", "turnstile(6, 3, 12)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "s052", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "seed": 52}, reference_cost: 15,
+     attributes: {features: [["go", {"events": ["at(tater1, 1, 2)", "at(tater1, 1, 5)", "at(tater1, 1, 11)", "at(tater1, 2, 2)", "at(tater1, 2, 3)", "at(tater1, 2, 5)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "s070", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "seed": 70}, reference_cost: 15,
+     attributes: {features: [["go", {"events": ["turnstile(1, 5, 10)", "turnstile(8, 2, 11)", "turnstile(8, 2, 14)", "turnstile(8, 9, 7)", "turnstile(8, 9, 13)", "at(tater1, 2, 6)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "s078", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "seed": 78}, reference_cost: 15,
+     attributes: {features: [["go", {"events": ["turnstile(2, 6, 10)", "turnstile(8, 3, 7)", "turnstile(8, 3, 13)", "turnstile(8, 12, 6)", "turnstile(8, 12, 9)", "at(tater1, 1, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "s087", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "seed": 87}, reference_cost: 16,
+     attributes: {features: [["go", {"events": ["at(tater1, 1, 15)", "at(tater1, 2, 15)", "at(tater1, 3, 4)", "at(tater1, 5, 6)", "at(tater1, 5, 7)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "s101", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "seed": 101}, reference_cost: 15,
+     attributes: {features: [["go", {"events": ["at(tater1, 1, 1)", "at(tater1, 1, 2)", "at(tater1, 1, 3)", "at(tater1, 1, 4)", "at(tater1, 1, 5)", "at(tater1, 1, 6)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "s111", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "seed": 111}, reference_cost: 18,
+     attributes: {features: [["go", {"events": ["turnstile(3, 10, 11)", "turnstile(3, 10, 14)", "at(tater1, 2, 1)", "at(tater1, 3, 1)", "at(tater1, 4, 9)", "at(tater1, 5, 9)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "s115", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "seed": 115}, reference_cost: 16,
+     attributes: {features: [["go", {"events": ["turnstile(1, 11, 11)", "turnstile(1, 11, 14)", "turnstile(5, 12, 11)", "turnstile(5, 12, 14)", "turnstile(6, 16, 6)", "turnstile(6, 16, 9)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "s121", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "seed": 121}, reference_cost: 17,
+     attributes: {features: [["go", {"events": ["at(tater1, 3, 6)", "at(tater1, 3, 7)", "at(tater1, 3, 12)", "at(tater1, 4, 6)", "at(tater1, 4, 7)", "at(tater1, 5, 3)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "s125", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "seed": 125}, reference_cost: 15,
+     attributes: {features: [["go", {"events": ["at(tater1, 3, 5)", "at(tater1, 5, 4)", "at(tater1, 5, 10)", "at(tater1, 5, 11)", "at(tater1, 6, 3)", "at(tater1, 6, 4)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "s144", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "seed": 144}, reference_cost: 16,
+     attributes: {features: [["go", {"events": ["turnstile(2, 6, 7)", "turnstile(2, 6, 13)", "turnstile(2, 9, 6)", "turnstile(2, 9, 9)", "turnstile(6, 14, 6)", "turnstile(6, 14, 9)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "s149", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "seed": 149}, reference_cost: 16,
+     attributes: {features: [["go", {"events": ["turnstile(5, 12, 3)", "turnstile(5, 12, 12)", "turnstile(8, 12, 10)", "turnstile(9, 9, 11)", "turnstile(9, 9, 14)", "turnstile(11, 10, 7)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "s160", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "seed": 160}, reference_cost: 17,
+     attributes: {features: [["go", {"events": ["turnstile(3, 5, 11)", "turnstile(3, 5, 14)", "at(tater1, 2, 9)", "at(tater1, 3, 9)", "at(tater1, 4, 2)", "at(tater1, 5, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "s168", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "seed": 168}, reference_cost: 20,
+     attributes: {features: [["go", {"events": ["at(tater1, 1, 7)", "at(tater1, 1, 8)", "at(tater1, 1, 9)", "at(tater1, 2, 9)", "at(tater1, 2, 14)", "at(tater1, 2, 15)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "s169", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "seed": 169}, reference_cost: 17,
+     attributes: {features: [["go", {"events": ["at(tater1, 1, 7)", "at(tater1, 1, 13)", "at(tater1, 1, 14)", "at(tater1, 2, 12)", "at(tater1, 4, 16)", "at(tater1, 5, 10)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "s175", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "seed": 175}, reference_cost: 19,
+     attributes: {features: [["go", {"events": ["at(tater1, 3, 9)", "at(tater1, 5, 6)", "at(tater1, 5, 12)", "at(tater1, 5, 13)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "s179", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "seed": 179}, reference_cost: 17,
+     attributes: {features: [["go", {"events": ["turnstile(1, 6, 10)", "turnstile(2, 13, 3)", "turnstile(2, 13, 12)", "turnstile(4, 1, 5)", "turnstile(4, 11, 11)", "turnstile(4, 11, 14)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "s184", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "seed": 184}, reference_cost: 16,
+     attributes: {features: [["go", {"events": ["at(tater1, 1, 4)", "at(tater1, 1, 5)", "at(tater1, 1, 8)", "at(tater1, 2, 3)", "at(tater1, 2, 4)", "at(tater1, 3, 1)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "s193", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "seed": 193}, reference_cost: 16,
+     attributes: {features: [["go", {"events": ["turnstile(2, 15, 7)", "turnstile(2, 15, 13)", "turnstile(5, 14, 10)", "turnstile(7, 14, 5)", "turnstile(9, 4, 7)", "turnstile(9, 4, 13)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "s203", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "seed": 203}, reference_cost: 15,
+     attributes: {features: [["go", {"events": ["at(tater1, 1, 5)", "at(tater1, 4, 10)", "at(tater1, 4, 11)", "at(tater1, 5, 10)", "at(tater1, 5, 11)", "at(tater1, 6, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "s204", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "seed": 204}, reference_cost: 25,
+     attributes: {features: [["go", {"events": ["at(tater1, 2, 5)", "at(tater1, 6, 7)", "at(tater1, 7, 2)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "s219", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "seed": 219}, reference_cost: 17,
+     attributes: {features: [["go", {"events": ["turnstile(4, 1, 6)", "turnstile(4, 1, 9)", "turnstile(6, 6, 3)", "turnstile(6, 6, 12)", "at(tater1, 4, 14)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "s225", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "seed": 225}, reference_cost: 32,
+     attributes: {features: [["go", {"events": ["turnstile(4, 2, 11)", "turnstile(4, 2, 14)", "turnstile(7, 7, 11)", "turnstile(7, 7, 14)", "turnstile(8, 2, 3)", "turnstile(8, 2, 12)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "s229", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "seed": 229}, reference_cost: 15,
+     attributes: {features: [["go", {"events": ["turnstile(3, 8, 3)", "turnstile(3, 8, 12)", "turnstile(8, 11, 5)", "at(tater1, 1, 6)", "at(tater1, 1, 7)", "at(tater1, 1, 9)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "s235", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "seed": 235}, reference_cost: 16,
+     attributes: {features: [["go", {"events": ["turnstile(2, 1, 5)", "turnstile(2, 5, 3)", "turnstile(2, 5, 12)", "turnstile(2, 13, 3)", "turnstile(2, 13, 12)", "at(tater1, 1, 11)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "s246", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "seed": 246}, reference_cost: 23,
+     attributes: {features: [["go", {"events": ["turnstile(7, 6, 7)", "turnstile(7, 6, 13)", "at(tater1, 4, 6)", "at(tater1, 4, 10)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "s250", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "seed": 250}, reference_cost: 18,
+     attributes: {features: [["go", {"events": ["turnstile(2, 11, 11)", "turnstile(2, 11, 14)", "turnstile(2, 14, 7)", "turnstile(2, 14, 13)", "at(tater1, 1, 9)", "at(tater1, 1, 10)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "s260", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "seed": 260}, reference_cost: 27,
+     attributes: {features: [["go", {"events": ["turnstile(5, 11, 6)", "turnstile(5, 11, 9)", "turnstile(9, 15, 3)", "turnstile(9, 15, 12)", "at(tater1, 1, 10)", "at(tater1, 2, 10)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "s266", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "seed": 266}, reference_cost: 15,
+     attributes: {features: [["go", {"events": ["at(tater1, 1, 7)", "at(tater1, 1, 15)", "at(tater1, 1, 16)", "at(tater1, 2, 4)", "at(tater1, 2, 5)", "at(tater1, 2, 7)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "s300", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "seed": 300}, reference_cost: 18,
+     attributes: {features: [["go", {"events": ["turnstile(3, 3, 11)", "turnstile(3, 3, 14)", "turnstile(9, 4, 6)", "turnstile(9, 4, 9)", "turnstile(9, 6, 11)", "turnstile(9, 6, 14)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "s305", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "seed": 305}, reference_cost: 15,
+     attributes: {features: [["go", {"events": ["at(tater1, 1, 2)", "at(tater1, 1, 3)", "at(tater1, 1, 10)", "at(tater1, 2, 2)", "at(tater1, 2, 3)", "at(tater1, 7, 8)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "s319", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "seed": 319}, reference_cost: 18,
+     attributes: {features: [["go", {"events": ["at(tater1, 1, 1)", "at(tater1, 1, 2)", "at(tater1, 2, 1)", "at(tater1, 2, 2)", "at(tater1, 2, 11)", "at(tater1, 3, 1)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "s325", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "seed": 325}, reference_cost: 15,
+     attributes: {features: [["go", {"events": ["at(tater1, 1, 7)", "at(tater1, 3, 11)", "at(tater1, 4, 4)", "at(tater1, 5, 5)", "at(tater1, 6, 4)", "at(tater1, 10, 4)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "s333", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "seed": 333}, reference_cost: 26,
+     attributes: {features: [["go", {"events": ["at(tater1, 2, 7)", "at(tater1, 4, 10)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "s353", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "seed": 353}, reference_cost: 17,
+     attributes: {features: [["go", {"events": ["at(tater1, 6, 2)", "at(tater1, 6, 3)", "at(tater1, 7, 1)", "at(tater1, 7, 2)", "at(tater1, 7, 14)", "at(tater1, 7, 15)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "s357", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "seed": 357}, reference_cost: 17,
+     attributes: {features: [["go", {"events": ["turnstile(5, 12, 11)", "turnstile(5, 12, 14)", "at(tater1, 2, 6)", "at(tater1, 2, 7)", "at(tater1, 3, 2)", "at(tater1, 3, 6)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "s375", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "seed": 375}, reference_cost: 23,
+     attributes: {features: [["go", {"events": ["at(tater1, 4, 10)", "at(tater1, 4, 11)", "at(tater1, 5, 11)", "at(tater1, 7, 5)", "at(tater1, 7, 6)", "at(tater1, 8, 3)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "s384", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "seed": 384}, reference_cost: 15,
+     attributes: {features: [["go", {"events": ["at(tater1, 1, 6)", "at(tater1, 1, 8)", "at(tater1, 1, 11)", "at(tater1, 1, 12)", "at(tater1, 1, 13)", "at(tater1, 2, 4)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "s387", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "seed": 387}, reference_cost: 16,
+     attributes: {features: [["go", {"events": ["at(tater1, 5, 5)", "at(tater1, 6, 5)", "at(tater1, 6, 7)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "s391", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "seed": 391}, reference_cost: 19,
+     attributes: {features: [["go", {"events": ["turnstile(3, 14, 10)", "turnstile(4, 14, 3)", "turnstile(4, 14, 12)", "turnstile(6, 2, 6)", "turnstile(6, 2, 9)", "at(tater1, 5, 10)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: amazing_tater, problem: "s392", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "amazing_tater", "seed": 392}, reference_cost: 19,
+     attributes: {features: [["go", {"events": ["turnstile(5, 2, 11)", "turnstile(5, 2, 14)", "at(tater1, 4, 15)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
