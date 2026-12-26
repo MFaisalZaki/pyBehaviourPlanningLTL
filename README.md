@@ -174,12 +174,6 @@ pip install pytest
 pytest -q
 ```
 
-## Paper experiments
-
-`paper_experiments/` and [docs/04-paper-experiments.md](docs/04-paper-experiments.md)
-describe the implementation used in the paper (forbidding LTLf behaviours, one IW search per
-behaviour, `FG(...)` formulas over the last state). They need that version of this package and the old Planiverse API.
-
 ## Evaluation
 
 [eval/README.md](eval/README.md): the current planners and a pool-then-select baseline on
@@ -194,7 +188,7 @@ LTLf formula.
 eval/run.sh --smoke                                     # check the pipeline on three small tasks
 eval/setup.sh --partition compute                       # clone and prepare everything for Slurm
 eval/.venv/bin/uplab run eval/experiments/bp-sim        # submit it
-eval/run.sh --report --dir eval/experiments/bp-sim      # afterwards: the reports
+eval/run.sh --report --dir eval/experiments/bp-sim      # afterwards: the tables and figures
 ```
 
 ## Citation

@@ -22,7 +22,7 @@ set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 venv="$here/.venv"
 url="${UPLAB_URL:-https://github.com/MFaisalZaki/uplab.git}"
-rev="${UPLAB_REV:-6fea18129da1769eda3fdb53298d7e9e00314eb7}"   # the commit the ASP evaluation pins
+rev="${UPLAB_REV:-4b4b672791ca1293fde6986a04ff09a4c7e24261}"   # the commit the ASP evaluation pins: uplab-plansets
 
 install_only=false
 if [ "${1:-}" = "--install-only" ]; then install_only=true; shift; fi

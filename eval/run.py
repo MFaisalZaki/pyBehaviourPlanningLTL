@@ -3,16 +3,17 @@
 
     eval/run.sh --smoke                  # three small tasks, on this machine
     eval/run.sh --partition compute      # everything, prepared for Slurm; prints how to submit
-    eval/run.sh --report                 # the reports of a collected experiment
+    eval/run.sh --report                 # the tables and figures of an experiment that has run
 
 Resolves the experiment (reads the tasks, builds the environments of the
 planner and of the behaviour-spaces stage) and writes one run directory
 per task, variant and k. Every run goes through up-lab's stages: plan,
 validate, behaviour-spaces. On this machine (--smoke, --local) the script then
-executes them and writes the reports. For Slurm it submits nothing and prints
+executes them and writes the tables and figures. For Slurm it submits nothing and prints
 the command that does: it starts up-lab's controller job, which submits every
 stage as job arrays and collects the results when the last one has ended.
---submit starts it right away; --report writes the reports afterwards.
+--submit starts it right away; --report writes the tables and figures
+afterwards, with up-lab's uplab-plansets.
 
 Runs and stages that have a result are kept, so the command can be repeated
 after adding tasks, variants or requests. After changing one, change the
@@ -23,13 +24,16 @@ Use eval/run.sh, which installs up-lab first; this script needs its environment.
 
 import argparse
 import json
+import re
 import sys
+import tempfile
 from pathlib import Path
 
-import pandas as pd
+import yaml
 from up_lab.build import expand, read_lock
 from up_lab.config import load_config
 from up_lab.experiment import Experiment
+from up_lab_stats import plansets
 
 HERE = Path(__file__).resolve().parent
 
@@ -38,9 +42,8 @@ SMOKE_TASKS = ['puzznic/p00', 'lolo/p00', 'flipull/p02']
 SMOKE_TIME = 60
 SMOKE_REQUESTS = ['k5']
 
-INDICATORS = ['b_coverage', 'b_maxsum', 'b_maxmin', 'b_novelty']
-SCORES = [f'behaviour-spaces.{name}' for name in INDICATORS]
-INSTANCE = ['task', 'request', 'seed']
+# --report: FBI compared with FBI naive (pool-*); analysis.yaml has the other pairs.
+VERSUS = [('b_coverage', 'bp-sim-coverage', 'pool-coverage'), ('b_maxsum', 'bp-sim-maxsum', 'pool-maxsum')]
 
 
 def parse_args(argv=None) -> argparse.Namespace:
@@ -57,7 +60,7 @@ def parse_args(argv=None) -> argparse.Namespace:
     parser.add_argument('--submit', action='store_true',
                         help='also submit to Slurm: start the controller job that submits the job arrays')
     parser.add_argument('--report', action='store_true',
-                        help='only write the reports of an experiment whose results are collected')
+                        help='only write the tables and figures of an experiment that has run')
     parser.add_argument('--partition', help='Slurm partition')
     parser.add_argument('--qos', help='Slurm QOS')
     parser.add_argument('--account', help='Slurm account')
@@ -101,93 +104,42 @@ def stale(experiment: Experiment) -> list[str]:
         run_dir = experiment.exp_dir / 'runs' / run['run_id']
         if (run_dir / 'result.json').exists():
             kept, now = json.loads((run_dir / 'run.json').read_text()), json.loads(json.dumps(run))
+            for spec in (kept, now):   # the commit of the checkout, which every `git pull` changes
+                spec['task'].pop('source_rev', None)
             if any(kept[part] != now[part] for part in ('task', 'variant', 'request')):
                 found.append(run['run_id'])
     return found
 
 
-def solved(runs: pd.DataFrame) -> pd.Series:
-    """Whether each run solved its instance: it returned at least k distinct
-    valid plans. Each variant is judged on its own."""
-    return runs['plans_distinct_valid'].fillna(0) >= runs['k']
-
-
-def coverage_report(runs: pd.DataFrame) -> pd.DataFrame:
-    """Per request, variant and domain: the instances solved (at least k
-    distinct valid plans) and the runs, with a TOTAL row per request and variant."""
-    table = runs.assign(solved=solved(runs))
-    keys = ['request', 'variant']
-    by_domain = table.groupby([*keys, 'domain']).agg(solved=('solved', 'sum'), runs=('run', 'size'))
-    total = table.groupby(keys).agg(solved=('solved', 'sum'), runs=('run', 'size')).assign(domain='TOTAL')
-    total = total.set_index('domain', append=True)
-    table = pd.concat([by_domain, total]).reset_index()
-    last = {'domain': lambda c: c.replace('TOTAL', '\uffff')}   # TOTAL after the domains
-    return table.sort_values([*keys, 'domain'], key=lambda c: last.get(c.name, lambda x: x)(c), ignore_index=True)
-
-
-def common_instances(runs: pd.DataFrame) -> pd.DataFrame:
-    """The runs of the instances (task, request, seed) that every variant of
-    the experiment solved, i.e. returned at least k distinct valid plans for."""
-    variants = runs['variant'].nunique()
-    done = runs[solved(runs)]
-    count = done.groupby(INSTANCE)['variant'].transform('nunique')
-    return done[count == variants]
-
-
-def write_coverage(experiment: Experiment) -> Path:
-    """Writes reports/coverage.csv: see coverage_report."""
-    path = experiment.exp_dir / 'reports' / 'coverage.csv'
-    path.parent.mkdir(exist_ok=True)
-    coverage_report(experiment.tables()['runs']).to_csv(path, index=False)
-    return path
-
-
-def diversity_reports(experiment: Experiment) -> list[Path]:
-    """Writes reports/diversity.csv (per commonly solved instance and variant:
-    the plans scored and the indicators) and reports/diversity-summary.csv
-    (per request and variant: the number of instances and the means)."""
-    runs = experiment.tables()['runs']
-    missing = [column for column in SCORES if column not in runs.columns]
-    if missing:
-        print(f'no diversity scores yet (no column {missing[0]}): the reports are left out')
-        return []
-    columns = ['domain', 'problem', *INSTANCE, 'variant', 'run', 'behaviour-spaces.dimensions',
-               'plans_valid', 'plans_distinct_valid', *SCORES]
-    common = common_instances(runs)[[c for c in columns if c in runs.columns]]
-    common = common.rename(columns=lambda c: c.removeprefix('behaviour-spaces.'))
-    common = common.sort_values(['request', 'domain', 'problem', 'seed', 'variant'])
-    summary = (common.groupby(['request', 'variant'])
-               .agg(instances=('task', 'size'), **{name: (name, 'mean') for name in INDICATORS})
-               .round(4).reset_index())
-    out = experiment.exp_dir / 'reports'
-    out.mkdir(exist_ok=True)
-    paths = [out / 'diversity.csv', out / 'diversity-summary.csv']
-    common.to_csv(paths[0], index=False)
-    summary.to_csv(paths[1], index=False)
-    instances = common[INSTANCE].drop_duplicates()
-    print(f'{len(instances)} of {len(runs[INSTANCE].drop_duplicates())} instances commonly solved')
-    return paths
-
-
-def report(experiment: Experiment) -> None:
-    """The analyses, the reports of experiment.yaml, the exported tables and
-    the diversity reports of a collected experiment."""
-    experiment.analyze()
-    experiment.report()
-    experiment.export()
-    write_coverage(experiment)
-    diversity_reports(experiment)
-    print(f'reports: {experiment.exp_dir / "reports"}\ntables: {experiment.exp_dir / "exports"}')
+def report(exp_dir: Path) -> None:
+    """The tables and figures of uplab-plansets in <exp_dir>/analysis/plansets. It only
+    reads the files of the runs, so it also works on a copy of the directory."""
+    runs = [json.loads(line) for line in (exp_dir / 'runs' / 'index.jsonl').read_text().splitlines()]
+    requests = {run['request'] for run in runs}
+    # uplab-plansets refuses the label of a request the experiment does not have (--smoke).
+    labels = {name: label for name, label in yaml.safe_load((HERE / 'labels.yaml').read_text()).items()
+              if not re.fullmatch(r'k\d+', name) or name in requests}
+    # The legends of the narrow figures cut the longest names off; a task is <benchmark>/<domain>/<problem>.
+    domains = {run['task'].split('/')[1] for run in runs}
+    labels |= {name: name.removeprefix('pddlgym_') for name in domains if name.startswith('pddlgym_')}
+    with tempfile.TemporaryDirectory() as tmp:
+        names = Path(tmp) / 'labels.yaml'
+        names.write_text(yaml.safe_dump(labels))
+        options = [str(exp_dir), '--labels', str(names), '--config', str(HERE / 'analysis.yaml')]
+        for versus in VERSUS:
+            options += ['--versus', *versus]
+        plansets.main(options)
 
 
 def main(argv=None) -> None:
     args = parse_args(argv)
     config = configure(args)
-    experiment = Experiment(config, args.dir or HERE / 'experiments' / config.name)
-    print(f'experiment directory: {experiment.exp_dir}')
-    if args.report:
-        report(experiment)
+    exp_dir = args.dir or HERE / 'experiments' / config.name
+    print(f'experiment directory: {exp_dir}')
+    if args.report:   # before Experiment(), which writes the experiment file to the directory
+        report(exp_dir)
         return
+    experiment = Experiment(config, exp_dir)
     experiment.resolve()
     if old := stale(experiment):
         sys.exit(f'{len(old)} runs in {experiment.exp_dir} have results for other tasks, parameters or '
@@ -207,7 +159,8 @@ def main(argv=None) -> None:
         print(f'The controller job is queued; it collects the results when every run has ended.\n{after}')
         return
     experiment.collect(jobs=config.executor.workers)
-    report(experiment)
+    experiment.export()
+    report(experiment.exp_dir)
 
 
 if __name__ == '__main__':

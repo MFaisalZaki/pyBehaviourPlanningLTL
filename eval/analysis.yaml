@@ -1,0 +1,13 @@
+# What eval/run.sh --report compares besides FBI with FBI naive (the pool-* variants),
+# each in its own directory of the output, as [score, variant, variant].
+comparisons:
+  fbi-vs-topk:
+  - [b_coverage, bp-sim-coverage, bp-sim-topk]
+  - [b_maxsum, bp-sim-maxsum, bp-sim-topk]
+  # Does optimising one indicator cost the other?
+  fbi-coverage-vs-maxsum:
+  - [b_coverage, bp-sim-coverage, bp-sim-maxsum]
+  - [b_maxsum, bp-sim-coverage, bp-sim-maxsum]
+  naive-coverage-vs-maxsum:
+  - [b_coverage, pool-coverage, pool-maxsum]
+  - [b_maxsum, pool-coverage, pool-maxsum]

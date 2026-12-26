@@ -1,0 +1,13 @@
+# The planners' names in the figures and in the LaTeX tables, as LaTeX.
+bp-sim-coverage: $FBI_{\texttt{LTL-BCoverage}}$
+bp-sim-maxsum: $FBI_{\texttt{LTL-BMaxSum}}$
+# The naive versions: k plans selected from the pool of 10k of a top-k run.
+pool-coverage: $FBI_{\texttt{LTL-BCoverage}}^{\texttt{naive}}$
+pool-maxsum: $FBI_{\texttt{LTL-BMaxSum}}^{\texttt{naive}}$
+# The first k plans of a top-k run, with no selection.
+bp-sim-topk: $\texttt{top-k}$
+k1: $k = 1$
+k5: $k = 5$
+k10: $k = 10$
+k100: $k = 100$
+k1000: $k = 1000$

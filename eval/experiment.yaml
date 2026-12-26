@@ -61,9 +61,11 @@ variants:
 
 # k shortest plans only, as in the ASP evaluation (quality_bound 1.0; plan length is the cost).
 requests:
-  - {name: k5,   mode: planset, k: 5,   quality_bound: 1.0}
-  - {name: k10,  mode: planset, k: 10,  quality_bound: 1.0}
-  - {name: k100, mode: planset, k: 100, quality_bound: 1.0}
+  - {name: k1,    mode: planset, k: 1,    quality_bound: 1.0}   # one plan: the cost of solving the task at all
+  - {name: k5,    mode: planset, k: 5,    quality_bound: 1.0}
+  - {name: k10,   mode: planset, k: 10,   quality_bound: 1.0}
+  - {name: k100,  mode: planset, k: 100,  quality_bound: 1.0}
+  - {name: k1000, mode: planset, k: 1000, quality_bound: 1.0}
 
 limits: {time: 1800, memory_mb: 16384, cores: 1}   # enforced by Slurm; none on this machine
 
@@ -86,7 +88,3 @@ executor:
     qos: null                     # null uses the cluster's default
     account: null
     array_parallelism: 100        # runs of one array executing at once
-
-reports:
-  - {name: plansets, query: builtin:plansets, render: csv}   # per run: plans asked, returned, valid, distinct
-  - {name: errors,   query: builtin:errors,   render: csv}

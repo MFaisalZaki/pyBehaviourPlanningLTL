@@ -68,7 +68,7 @@ compute nodes see.
    eval/.venv/bin/uplab status eval/experiments/bp-sim
    ```
 
-5. When it has ended, write the reports:
+5. When it has ended, write the tables and figures:
 
    ```bash
    eval/run.sh --report --dir eval/experiments/bp-sim
@@ -81,26 +81,52 @@ the [ASP evaluation's README](https://github.com/MFaisalZaki/pyBehaviourPlanning
 and hold here too. The checkout is installed editable: `git pull` while runs are queued changes
 the planner under them.
 
+### Adding tasks or values of k
+
+Add them to `tasks.yaml` or to the `requests` of `experiment.yaml`, update the checkout on the
+cluster and, when no job of the experiment is queued, repeat steps 2 to 4 on the same experiment
+directory. Only the runs without a result are planned and validated. Scoring is repeated for all of
+them when its environment has changed, with the same scores.
+
+The directory then holds the old and the new runs. To analyse it on another machine, copy it over
+the older copy there; `runs/index.jsonl` has to come from the newer one, as it lists the runs:
+
+```bash
+rsync -a --exclude envs <cluster>:<checkout>/eval/experiments/bp-sim/ eval/experiments/bp-sim/
+eval/run.sh --report --dir eval/experiments/bp-sim
+```
+
 ## Results
 
-Results go to `eval/experiments/<name>/`: `runs/<run-id>/` (the plans, `validation.json`,
-`stages/behaviour-spaces/result.json`), `exports/` (`runs.csv`, `plans.csv`, `tasks.csv`,
-`metrics.csv`) and `reports/`:
+Results go to `eval/experiments/<name>/`: `runs/<run-id>/` has the plans, `validation.json` and
+`stages/behaviour-spaces/result.json` of each run. `eval/run.sh --report --dir <directory>` compares
+the planners with up-lab's `uplab-plansets` and writes tables (CSV and LaTeX) and figures (PDF) to
+`analysis/plansets/`. It only reads the runs, so it also works on a copy of the directory made on
+another machine.
 
 | | |
 |---|---|
-| `plansets.csv`, `errors.csv` | per run: plans asked, returned, valid, distinct; the runs that failed |
-| `coverage.csv` | per request, variant and game: instances solved, i.e. with at least k distinct valid plans |
-| `diversity.csv`, `diversity-summary.csv` | the indicators on the instances every variant solved, and their means |
+| `results`, `outcomes-*` | how the runs ended: solved, fewer than k plans, error, out of time or memory |
+| `coverage.csv`, `domain-coverage.csv`, `survival-*` | the instances solved |
+| `diversity.csv`, `pairwise.csv` | the mean scores on the instances every variant solved; every pair of variants |
+| `totals`, `versus-*`, `violin-*`, `domain-wins*`, `gain*` | FBI against FBI naive (the `pool-*` variants), on B-Coverage and on B-MaxSum |
+| `significance*`, `runtime*` | the tests of these comparisons, and the wall times |
+| `fbi-vs-topk/`, `fbi-coverage-vs-maxsum/`, `naive-coverage-vs-maxsum/` | the same files for the comparisons of `analysis.yaml` |
 
-In the exports the scores are the columns `behaviour-spaces.b_coverage`, `b_maxsum`, `b_maxmin`,
+`labels.yaml` has the planners' names in the figures and LaTeX tables. up-lab's
+[README](https://github.com/MFaisalZaki/uplab#comparing-plan-sets) describes every file.
+
+`eval/.venv/bin/uplab export <directory>` writes the runs and plans as tables to `exports/`, once the
+results are collected and on the machine they were made on. There
+the scores are the columns `behaviour-spaces.b_coverage`, `b_maxsum`, `b_maxmin`,
 `b_novelty` and each plan's behaviour is `behaviour-spaces.behaviour`. The engine's metrics are
 the `engine.*` columns: `behaviours`, `features`, `optimal_length`, `cost_bound`, `outcome`
 (`complete`, `exhausted`, `timeout`, `unsolvable`), `expansions`, `simulator_expansions`, and for
 the pool variants `pool`, `pool_behaviours`, `pool_outcome`.
 
-"Solved" is the ASP evaluation's rule. A run that ends `exhausted` with every plan there is, but
-fewer than k, is not solved; its scores are in `exports/runs.csv` and not in the diversity reports.
+An instance is solved by a run that returned at least k distinct valid plans, the ASP evaluation's
+rule. A run that ends `exhausted` with every plan there is, but fewer than k, is not solved
+("Fewer" in the tables).
 
 **Change the experiment's `name` when you change what is run.** up-lab names a run by its task,
 variant and request names and never repeats one that has a result, so after a change of the bound,
@@ -112,11 +138,11 @@ finds such runs; adding tasks, variants or requests is fine.
 | | |
 |---|---|
 | Tasks | the 602 of `tasks.yaml`. Planiverse, 372, bundled + generated: puzznic 19 + 53, lolo 39 + 61, flipull 100 + 0, amazing_tater 53 + 47. NASim networks (`network_attack`), 97. PDDLGym, 133 of 25 domains |
-| Variants | `bp-sim-topk` (no features: k distinct plans, shortest first), `bp-sim-coverage`, `bp-sim-maxsum`, and the baselines `pool-coverage`, `pool-maxsum` |
-| Requests | k = 5, 10, 100 shortest plans (`quality_bound: 1.0`), as in the ASP evaluation |
+| Variants | `bp-sim-topk` (no features: k distinct plans, shortest first), `bp-sim-coverage`, `bp-sim-maxsum`, and the baselines `pool-coverage`, `pool-maxsum`, called FBI naive in the figures and LaTeX tables |
+| Requests | k = 1, 5, 10, 100, 1000 shortest plans (`quality_bound: 1.0`); k = 1 is the cost of solving the task at all |
 | Stages | `plan`, `validate`, `behaviour-spaces` |
 | Limits | 1800 s and 16 GB per run, enforced by Slurm only |
-| Runs | 602 x 5 x 3 = 9030 |
+| Runs | 602 x 5 x 5 = 15050 |
 
 `tasks.yaml` is written by `make_tasks.py`, which runs breadth-first search on the first 100
 levels of each game and keeps those it solves in 10 CPU seconds (`pNN`; on an Apple M-series
