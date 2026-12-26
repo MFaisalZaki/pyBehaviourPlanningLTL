@@ -1,9 +1,8 @@
 # uv overrides for the planner and stage environments: Planiverse's declared dependencies
-# cover every simulator it wraps, and the four pure-Python games need only numpy and pillow.
+# cover every simulator it wraps, and the environments used need only numpy, pillow and NASim.
 # A marker that never holds removes the requirement. numpy, pillow, networkx, scipy and pyyaml
 # stay: other packages of the environment need them too.
 pandas; python_version < "0"
-nasim; python_version < "0"
 psutil; python_version < "0"
 pymetasploit3; python_version < "0"
 python-nmap; python_version < "0"
@@ -18,6 +17,8 @@ pymunk; python_version < "0"
 factory-sim; python_version < "0"
 pyboy; python_version < "0"
 stable-retro; python_version < "0"
+# NASim is needed (network_attack), at the commit experiment.yaml pins.
+nasim @ git+https://github.com/MFaisalZaki/NetworkAttackSimulator.git@eb7ee49f14ffe47dc25896c9d02b28899cc421e4
 # PDDLGym asks for pillow below 10, which has no build for Python 3.13; it only draws with it.
 pillow>=10
 # flloat declares lark-parser 0.12, whose module `lark` clashes with the lark 1.x Behaviour

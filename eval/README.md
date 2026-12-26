@@ -2,7 +2,7 @@
 
 The evaluation runs on [up-lab](https://github.com/MFaisalZaki/uplab), as that of
 [pyBehaviourPlanningASP](https://github.com/MFaisalZaki/pyBehaviourPlanningASP/tree/main/eval).
-Each task is a Planiverse game or a problem of a
+Each task is a Planiverse environment (four games and NASim's networks) or a problem of a
 [PDDLGym](https://github.com/tomsilver/pddlgym) environment, presented as a Unified Planning
 problem by `planiverse.up`, so
 up-lab needs no change: every run goes through `plan` (the engine
@@ -26,7 +26,7 @@ repeated: what is there is kept.
 |---|---|
 | `eval/.uv` | `uv`, only when it is not on `PATH`; it downloads Python 3.13 where there is none |
 | `eval/.uplab` | up-lab, cloned at the commit pinned in `setup.sh` (`UPLAB_URL` and `UPLAB_REV` change it, `UPLAB_DIR` names a checkout of your own) |
-| `eval/.venv` | up-lab installed, with Planiverse and PDDLGym, on which `validate` replays the plans |
+| `eval/.venv` | up-lab installed, with Planiverse, PDDLGym and NASim, on which `validate` replays the plans |
 | `eval/experiments/bp-sim` | the experiment: the environments of the planner and the scoring stage, and one directory per run |
 
 PDDLGym and Planiverse are each pinned once, in `experiment.yaml`; Planiverse to a commit of its branch
@@ -111,12 +111,12 @@ finds such runs; adding tasks, variants or requests is fine.
 
 | | |
 |---|---|
-| Tasks | the 505 of `tasks.yaml`. Planiverse, 372, bundled + generated: puzznic 19 + 53, lolo 39 + 61, flipull 100 + 0, amazing_tater 53 + 47. PDDLGym, 133 of 25 domains |
+| Tasks | the 602 of `tasks.yaml`. Planiverse, 372, bundled + generated: puzznic 19 + 53, lolo 39 + 61, flipull 100 + 0, amazing_tater 53 + 47. NASim networks (`network_attack`), 97. PDDLGym, 133 of 25 domains |
 | Variants | `bp-sim-topk` (no features: k distinct plans, shortest first), `bp-sim-coverage`, `bp-sim-maxsum`, and the baselines `pool-coverage`, `pool-maxsum` |
 | Requests | k = 5, 10, 100 shortest plans (`quality_bound: 1.0`), as in the ASP evaluation |
 | Stages | `plan`, `validate`, `behaviour-spaces` |
 | Limits | 1800 s and 16 GB per run, enforced by Slurm only |
-| Runs | 505 x 5 x 3 = 7575 |
+| Runs | 602 x 5 x 3 = 9030 |
 
 `tasks.yaml` is written by `make_tasks.py`, which runs breadth-first search on the first 100
 levels of each game and keeps those it solves in 10 CPU seconds (`pNN`; on an Apple M-series
@@ -128,6 +128,11 @@ the first seeds' that are distinct, need at least 15 actions (many draws are tri
 drawn and solved in 5 CPU seconds, as every run and stage draws its level again. Puzznic stops at
 72: 600 seeds gave no more. The generators keep only levels a small search solves, so generated
 levels are shorter than the bundled ones; report the two apart where that matters.
+
+**NASim.** Planiverse's `network_attack`: NASim's 18 benchmark networks and 82 generated ones, on
+which the planner takes the attacker's part until every sensitive host is rooted. Search solves 97
+in 10 CPU seconds, in 4 to 12 actions; not 8, 15 and 17. NASim's pin in `experiment.yaml` is
+repeated in `planiverse-overrides.txt`, as Planiverse asks for it unpinned: change both.
 
 **PDDLGym.** `pddlgym_tasks.py` puts PDDLGym's environments behind the simulator interface the
 planners search: PDDLGym's action space gives the actions of a state and its transition function
@@ -161,6 +166,7 @@ F(uses_x) per listed resource.
 | lolo | per heart: Lolo reaching its cell, which collects it; an enemy shot into an egg | left, right, up, down, shoot |
 | flipull | per colour: it comes into hand; the player climbing to rows 4 and 2 | up, down, throw |
 | amazing_tater | per turnstile: turned a quarter either way; per block: the tater entering its first cell, which pushes it | left, right, up, down |
+| network_attack | per sensitive host: it is rooted; per other host, in address order: a foothold on it | the kinds of action, and the services and processes attacked |
 | PDDLGym | per goal fact not true at the start: it is achieved, so `go` is the order of the goals | the operators |
 
 The events are read off the level's initial state (PDDLGym: and goal) by one rule per game (`events` in

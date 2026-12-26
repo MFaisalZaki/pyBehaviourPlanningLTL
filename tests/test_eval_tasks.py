@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 import yaml
 from planiverse.environments import make
+from planiverse.planners.blind import BreadthFirstSearch
 
 from behaviour_planning_ltl.features import make_feature
 
@@ -13,7 +14,7 @@ spec = importlib.util.spec_from_file_location('make_tasks', EVAL / 'make_tasks.p
 make_tasks = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(make_tasks)
 ALL_TASKS = yaml.safe_load((EVAL / 'tasks.yaml').read_text())['tasks']
-TASKS = [t for t in ALL_TASKS if not t['domain'].startswith('pddlgym_')]
+TASKS = [t for t in ALL_TASKS if make_tasks.group(t) == 'games']
 
 
 @pytest.mark.parametrize('game, literals, expected', [
@@ -49,6 +50,25 @@ def test_the_tasks_are_what_the_script_derives():
         game = args.pop('env')
         state, _ = make(game, **args).reset()
         assert task['attributes']['features'] == make_tasks.features(game, state.literals)
+
+
+def test_nasim_events_follow_the_attack():
+    pytest.importorskip('nasim', reason='the simulator of network_attack')
+    env = make(make_tasks.NASIM, index=0)
+    state, _ = env.reset()
+    (_, events), (_, attacks) = make_tasks.nasim_features(env, state)
+    assert events['events'] == ['compromised_host_1', 'compromised_host_2', 'at(0,5,1.0)']
+    assert {'service = ssh', 'process = tomcat'} <= set(attacks['resources'])
+    trace = env.simulate(BreadthFirstSearch().solve(env).plan)
+    # None holds at the start, and rooting the sensitive hosts is the goal.
+    assert not any(e in state.literals for e in events['events'])
+    assert all(e in trace[-1].literals for e in events['events']) and env.is_goal(trace[-1])
+
+
+def test_the_nasim_pin_is_the_same_in_both_files():
+    pin = next(line for line in (EVAL / 'planiverse-overrides.txt').read_text().splitlines()
+               if line.startswith('nasim @'))
+    assert f'"{pin}"' in (EVAL / 'experiment.yaml').read_text()
 
 
 def test_pddlgym_tasks_have_usable_features():

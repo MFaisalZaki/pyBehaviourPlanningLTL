@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Write tasks.yaml: every bundled level of the four pure-Python games that breadth-first
 search solves within a CPU limit, then levels from Planiverse's generators until each game has
-100, and problems of PDDLGym's environments; each with a behaviour space read off its initial
+100, the networks of its NASim environment that search solves, and problems of PDDLGym's environments; each with a behaviour space read off its initial
 state, or its goal.
 
     eval/.venv/bin/python eval/make_tasks.py                  # 10 s per level
     eval/.venv/bin/python eval/make_tasks.py --time 300       # keeps harder levels too
-    eval/.venv/bin/python eval/make_tasks.py --only pddlgym   # leaves the games' tasks as they are
+    eval/.venv/bin/python eval/make_tasks.py --only pddlgym   # leaves the other tasks as they are
 
 A generated level is the first seeds' that is distinct, needs at least MIN_LENGTH actions
 (many draws are trivial) and is drawn and solved in SEED_TIME: every run draws it again. Of a
@@ -29,6 +29,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 GAMES = ('puzznic', 'lolo', 'flipull', 'amazing_tater')
+NASIM = 'network_attack'
 LEVELS = 100         # what Planiverse bundles of each
 PER_GAME = 100       # generated levels fill each game up to this many
 SEEDS = 600          # at most this many seeds are tried for a game
@@ -43,17 +44,18 @@ PDDLGYM = ('baking', 'blocks_operator_actions', 'conditionalblocks', 'conditiona
            'spannerlearning', 'trapnewspapers', 'travel', 'tsp', 'visit_all')
 CANDIDATES = 30
 PER_DOMAIN = 10
+NASIM_RESOURCE = r'^\w+|(?:service|process) = \w+'
 MIN_PDDLGYM = 5      # the shortest plan of a PDDLGym problem
 DIRECTIONS = ['left', 'right', 'up', 'down']
 RESOURCES = {'puzznic': DIRECTIONS, 'lolo': [*DIRECTIONS, 'shoot'],
              'flipull': ['up', 'down', 'throw'], 'amazing_tater': DIRECTIONS}
 
 HEADER = """\
-# The tasks: up-lab benchmark manifest of Planiverse's pure-Python games and PDDLGym's
-# environments. Written by eval/make_tasks.py; do not edit, change that script.
+# The tasks: up-lab benchmark manifest of Planiverse's pure-Python games, its NASim networks
+# (network_attack) and PDDLGym's environments. Written by eval/make_tasks.py; do not edit, change that script.
 #
 # {count} tasks: {games}.
-# Of a game, pNN is a bundled level, kept when breadth-first search solves it in {time} CPU seconds,
+# Of a game or network_attack, pNN is a bundled level, kept when breadth-first search solves it in {time} CPU seconds,
 # and sNNN is drawn by Planiverse's generator from seed NNN. Of a pddlgym_ domain, pNN is a
 # problem of the environment and tNN one of its test environment. The shortest plan length is
 # `reference_cost`. `features` is the task's behaviour space, as BehaviourSpace takes it; the
@@ -97,6 +99,20 @@ def features(game, literals):
     return [['go', {'events': names}], ru] if names else [ru]
 
 
+def nasim_features(env, state):
+    """`go`: the sensitive hosts rooted, then a foothold gained on each other host; `ru`: the
+    kinds of action used, and the services and processes attacked."""
+    network = env.env.network
+    rows = {address: state.host_num_map[address] for address in network.address_space}
+    names = [f'compromised_host_{rows[a]}' for a in network.sensitive_addresses]
+    foothold = type(state.get_host(network.address_space[0]))._compromised_idx
+    names += [f'at({row},{foothold},1.0)' for a, row in rows.items() if a not in network.sensitive_addresses]
+    used = {m for a in env.actionslist for m in re.findall(NASIM_RESOURCE, str(a)) if not m.endswith('= None')}
+    kinds = {'Exploit', 'PrivilegeEscalation', 'SubnetScan'}       # the ones that change the state
+    resources = sorted(kinds) + sorted(m for m in used if '=' in m)
+    return [['go', {'events': names[:MAX_EVENTS]}], ['ru', {'pattern': NASIM_RESOURCE, 'resources': resources}]]
+
+
 def pddlgym_features(simulator, state):
     """`go`: the order in which the goal's facts are achieved, of those not true at the start;
     `ru`: the operators used."""
@@ -122,7 +138,7 @@ def solve(game, source, number, seconds):
     else:
         env = make(game, **{source: number})
         state, _ = env.reset()
-        space = features(game, state.literals)
+        space = nasim_features(env, state) if game == NASIM else features(game, state.literals)
     plan = BreadthFirstSearch().solve(env).plan
     print(json.dumps({'cost': len(plan) if plan else None, 'state': sorted(map(str, state.literals)),
                       'features': space}))
@@ -147,8 +163,8 @@ def screen(game, source, number, seconds):
             'attributes': {'features': result['features']}}, result['state']
 
 
-def bundled(pool, seconds):
-    levels = [(game, 'index', index, seconds) for game in GAMES for index in range(LEVELS)]
+def bundled(pool, seconds, names):
+    levels = [(game, 'index', index, seconds) for game in names for index in range(LEVELS)]
     results = list(pool.map(lambda level: screen(*level), levels))
     outcomes = Counter((level[0], r if isinstance(r, str) else 'solved') for level, r in zip(levels, results))
     for (game, outcome), n in sorted(outcomes.items()):
@@ -199,7 +215,7 @@ def pddlgym(pool, seconds):
 
 
 def games(pool, seconds):
-    levels = bundled(pool, seconds)
+    levels = bundled(pool, seconds, GAMES)
     tasks = []
     for game in GAMES:
         own = [t for t in levels if t['domain'] == game]
@@ -207,18 +223,24 @@ def games(pool, seconds):
     return tasks
 
 
-def read(path, of_pddlgym):
-    """The games' tasks, or PDDLGym's, of a tasks.yaml already written."""
+def group(task):
+    """What `--only` calls the task's part of tasks.yaml."""
+    domain = task['domain']
+    return 'pddlgym' if domain.startswith('pddlgym_') else 'nasim' if domain == NASIM else 'games'
+
+
+def read(path, part):
+    """The tasks of one part of a tasks.yaml already written."""
     import yaml
-    return [t for t in yaml.safe_load(path.read_text())['tasks']
-            if t['domain'].startswith('pddlgym_') == of_pddlgym]
+    return [t for t in yaml.safe_load(path.read_text())['tasks'] if group(t) == part]
 
 
 def write(path, tasks, seconds):
     kinds = Counter((t['domain'], 'seed' in t['factory_args']) for t in tasks)
     counts = ',\n# '.join(f'{g} {kinds[g, False]} bundled and {kinds[g, True]} generated' for g in GAMES)
+    counts += f',\n# {NASIM} {kinds[NASIM, False]}'
     gym = [t['domain'] for t in tasks if t['domain'].startswith('pddlgym_')]
-    counts += f',\n# PDDLGym {len(gym)} of {len(set(gym))} domains'
+    counts += f', PDDLGym {len(gym)} of {len(set(gym))} domains'
     lines = [f'  - {{domain: {t["domain"]}, problem: "{t["problem"]}", format: python, factory: "{t["factory"]}",\n'
              f'     factory_args: {json.dumps(t["factory_args"])}, reference_cost: {t["reference_cost"]},\n'
              f'     attributes: {{features: {json.dumps(t["attributes"]["features"])}}}}}\n' for t in tasks]
@@ -230,7 +252,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--time', type=int, default=10,
                         help='CPU seconds per bundled level or PDDLGym problem (default: 10)')
-    parser.add_argument('--only', choices=['games', 'pddlgym'], help='keep the other tasks of the output file')
+    parser.add_argument('--only', choices=['games', 'nasim', 'pddlgym'], help='keep the other tasks of the output file')
     parser.add_argument('--workers', type=int, default=max(1, (os.cpu_count() or 2) - 4))
     parser.add_argument('--output', type=Path, default=HERE / 'tasks.yaml')
     parser.add_argument('--level', nargs=3, help=argparse.SUPPRESS)
@@ -239,8 +261,9 @@ def main():
         solve(args.level[0], args.level[1], int(args.level[2]), args.time)
         return
     with ThreadPoolExecutor(args.workers) as pool:
-        tasks = read(args.output, False) if args.only == 'pddlgym' else games(pool, args.time)
-        tasks += read(args.output, True) if args.only == 'games' else pddlgym(pool, args.time)
+        parts = {'games': games, 'nasim': lambda *to: bundled(*to, [NASIM]), 'pddlgym': pddlgym}
+        tasks = [task for part, make_part in parts.items()
+                 for task in (make_part(pool, args.time) if args.only in (None, part) else read(args.output, part))]
     write(args.output, tasks, args.time)
 
 

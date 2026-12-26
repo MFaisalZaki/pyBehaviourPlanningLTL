@@ -12,7 +12,7 @@
 #                  it downloads Python 3.13 where there is none)
 #   eval/.uplab    a clone of up-lab, UPLAB_URL at UPLAB_REV (by default the commit pinned
 #                  below); UPLAB_DIR names a checkout of your own to use instead
-#   eval/.venv     up-lab, and Planiverse and PDDLGym at the commits pinned in experiment.yaml, which
+#   eval/.venv     up-lab, and Planiverse, PDDLGym and NASim at the commits pinned in experiment.yaml, which
 #                  the validate stage builds the problems with
 #
 # The planner's own environment is built by up-lab, from experiment.yaml, inside the
@@ -55,11 +55,12 @@ fi
 pin() { sed -n "s/^ *- *\"\($1 @ [^\"]*\)\".*/\1/p" "$here/experiment.yaml"; }
 planiverse="$(pin planiverse)"
 pddlgym="$(pin pddlgym)"
-if [ -z "$planiverse" ] || [ -z "$pddlgym" ]; then
-    echo "$here/experiment.yaml does not pin planiverse and pddlgym" >&2; exit 1
+nasim="$(pin nasim)"
+if [ -z "$planiverse" ] || [ -z "$pddlgym" ] || [ -z "$nasim" ]; then
+    echo "$here/experiment.yaml does not pin planiverse, pddlgym and nasim" >&2; exit 1
 fi
 
-if [ ! -x "$venv/bin/uplab" ] || [ "$(cat "$venv/.installed" 2>/dev/null)" != "$installed $planiverse $pddlgym" ]; then
+if [ ! -x "$venv/bin/uplab" ] || [ "$(cat "$venv/.installed" 2>/dev/null)" != "$installed $planiverse $pddlgym $nasim" ]; then
     python="$(uv python find --system 3.13 2>/dev/null || true)"
     if [ -z "$python" ]; then
         uv python install 3.13
@@ -68,9 +69,10 @@ if [ ! -x "$venv/bin/uplab" ] || [ "$(cat "$venv/.installed" 2>/dev/null)" != "$
     "$uplab/setup.sh" --python "$python" --venv "$venv" >/dev/null
     # Without its dependencies, which cover every simulator it wraps; the games need these two.
     uv pip install --quiet --python "$venv/bin/python" --no-deps "$planiverse" numpy pillow
-    uv pip install --quiet --python "$venv/bin/python" --override "$here/planiverse-overrides.txt" "$pddlgym"
-    echo "$installed $planiverse $pddlgym" > "$venv/.installed"
-    echo "up-lab installed in $venv from $uplab, with $planiverse and $pddlgym"
+    uv pip install --quiet --python "$venv/bin/python" --override "$here/planiverse-overrides.txt" \
+        "$pddlgym" "$nasim"
+    echo "$installed $planiverse $pddlgym $nasim" > "$venv/.installed"
+    echo "up-lab installed in $venv from $uplab, with $planiverse, $pddlgym and $nasim"
 fi
 
 if $install_only; then exit 0; fi

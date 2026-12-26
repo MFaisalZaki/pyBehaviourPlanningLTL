@@ -1,12 +1,12 @@
-# The tasks: up-lab benchmark manifest of Planiverse's pure-Python games and PDDLGym's
-# environments. Written by eval/make_tasks.py; do not edit, change that script.
+# The tasks: up-lab benchmark manifest of Planiverse's pure-Python games, its NASim networks
+# (network_attack) and PDDLGym's environments. Written by eval/make_tasks.py; do not edit, change that script.
 #
-# 505 tasks: puzznic 19 bundled and 53 generated,
+# 602 tasks: puzznic 19 bundled and 53 generated,
 # lolo 39 bundled and 61 generated,
 # flipull 100 bundled and 0 generated,
 # amazing_tater 53 bundled and 47 generated,
-# PDDLGym 133 of 25 domains.
-# Of a game, pNN is a bundled level, kept when breadth-first search solves it in 10 CPU seconds,
+# network_attack 97, PDDLGym 133 of 25 domains.
+# Of a game or network_attack, pNN is a bundled level, kept when breadth-first search solves it in 10 CPU seconds,
 # and sNNN is drawn by Planiverse's generator from seed NNN. Of a pddlgym_ domain, pNN is a
 # problem of the environment and tNN one of its test environment. The shortest plan length is
 # `reference_cost`. `features` is the task's behaviour space, as BehaviourSpace takes it; the
@@ -1128,6 +1128,297 @@ tasks:
   - {domain: amazing_tater, problem: "s392", format: python, factory: "planiverse.up:problem",
      factory_args: {"env": "amazing_tater", "seed": 392}, reference_cost: 19,
      attributes: {features: [["go", {"events": ["turnstile(5, 2, 11)", "turnstile(5, 2, 14)", "at(tater1, 4, 15)"]}], ["ru", {"pattern": "^[a-z]+", "resources": ["left", "right", "up", "down"]}]]}}
+  - {domain: network_attack, problem: "p00", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 0}, reference_cost: 6,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_2", "at(0,5,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = tomcat", "service = ssh"]}]]}}
+  - {domain: network_attack, problem: "p01", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 1}, reference_cost: 5,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_2", "at(0,5,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = daclsvc", "process = tomcat", "service = ftp", "service = http", "service = ssh"]}]]}}
+  - {domain: network_attack, problem: "p02", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 2}, reference_cost: 7,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_4", "at(0,7,1.0)", "at(2,7,1.0)", "at(3,7,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = daclsvc", "process = tomcat", "service = ftp", "service = http", "service = ssh"]}]]}}
+  - {domain: network_attack, problem: "p03", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 3}, reference_cost: 8,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_7", "at(0,10,1.0)", "at(2,10,1.0)", "at(3,10,1.0)", "at(4,10,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = daclsvc", "process = tomcat", "service = ftp", "service = http", "service = ssh"]}]]}}
+  - {domain: network_attack, problem: "p04", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 4}, reference_cost: 8,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_7", "at(0,10,1.0)", "at(2,10,1.0)", "at(3,10,1.0)", "at(4,10,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = daclsvc", "process = tomcat", "service = ftp", "service = http", "service = ssh"]}]]}}
+  - {domain: network_attack, problem: "p05", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 5}, reference_cost: 12,
+     attributes: {features: [["go", {"events": ["compromised_host_2", "compromised_host_4", "at(0,9,1.0)", "at(1,9,1.0)", "at(3,9,1.0)", "at(5,9,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = daclsvc", "process = tomcat", "service = ftp", "service = http", "service = ssh"]}]]}}
+  - {domain: network_attack, problem: "p06", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 6}, reference_cost: 8,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_12", "at(0,11,1.0)", "at(2,11,1.0)", "at(3,11,1.0)", "at(4,11,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = daclsvc", "process = schtask", "process = tomcat", "service = ftp", "service = http", "service = samba", "service = smtp", "service = ssh"]}]]}}
+  - {domain: network_attack, problem: "p07", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 7}, reference_cost: 4,
+     attributes: {features: [["go", {"events": ["compromised_host_3", "compromised_host_8", "at(0,18,1.0)", "at(1,18,1.0)", "at(2,18,1.0)", "at(4,18,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = daclsvc", "process = schtask", "process = tomcat", "service = ftp", "service = http", "service = samba", "service = smtp", "service = ssh"]}]]}}
+  - {domain: network_attack, problem: "p09", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 9}, reference_cost: 4,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_2", "at(0,5,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_0", "service = srv_0"]}]]}}
+  - {domain: network_attack, problem: "p10", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 10}, reference_cost: 4,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_2", "at(0,5,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_0", "service = srv_0"]}]]}}
+  - {domain: network_attack, problem: "p11", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 11}, reference_cost: 6,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_7", "at(0,10,1.0)", "at(2,10,1.0)", "at(3,10,1.0)", "at(4,10,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_0", "process = proc_1", "service = srv_0", "service = srv_1", "service = srv_2"]}]]}}
+  - {domain: network_attack, problem: "p12", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 12}, reference_cost: 6,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_7", "at(0,10,1.0)", "at(2,10,1.0)", "at(3,10,1.0)", "at(4,10,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_0", "process = proc_1", "service = srv_0", "service = srv_1", "service = srv_2"]}]]}}
+  - {domain: network_attack, problem: "p13", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 13}, reference_cost: 7,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_15", "at(0,11,1.0)", "at(2,11,1.0)", "at(3,11,1.0)", "at(4,11,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_1", "service = srv_0", "service = srv_1", "service = srv_2", "service = srv_4"]}]]}}
+  - {domain: network_attack, problem: "p14", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 14}, reference_cost: 8,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_22", "at(0,13,1.0)", "at(2,13,1.0)", "at(3,13,1.0)", "at(4,13,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_0", "process = proc_1", "process = proc_2", "service = srv_0", "service = srv_2", "service = srv_3", "service = srv_4", "service = srv_5", "service = srv_6"]}]]}}
+  - {domain: network_attack, problem: "p16", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 16}, reference_cost: 8,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_34", "at(0,15,1.0)", "at(2,15,1.0)", "at(3,15,1.0)", "at(4,15,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_0", "service = srv_0", "service = srv_1", "service = srv_10", "service = srv_11", "service = srv_12", "service = srv_13", "service = srv_14", "service = srv_15", "service = srv_16", "service = srv_19", "service = srv_2", "service = srv_20", "service = srv_21", "service = srv_22", "service = srv_23", "service = srv_24", "service = srv_27", "service = srv_28", "service = srv_29", "service = srv_3", "service = srv_30", "service = srv_31", "service = srv_32", "service = srv_34", "service = srv_35", "service = srv_38", "service = srv_4", "service = srv_40", "service = srv_41", "service = srv_43", "service = srv_44", "service = srv_45", "service = srv_46", "service = srv_49", "service = srv_5", "service = srv_6"]}]]}}
+  - {domain: network_attack, problem: "p18", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 18}, reference_cost: 6,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_4", "at(0,7,1.0)", "at(2,7,1.0)", "at(3,7,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_1", "service = srv_0", "service = srv_1", "service = srv_2"]}]]}}
+  - {domain: network_attack, problem: "p19", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 19}, reference_cost: 7,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_7", "at(0,10,1.0)", "at(2,10,1.0)", "at(3,10,1.0)", "at(4,10,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_1", "service = srv_1", "service = srv_2"]}]]}}
+  - {domain: network_attack, problem: "p20", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 20}, reference_cost: 8,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_7", "at(0,10,1.0)", "at(2,10,1.0)", "at(3,10,1.0)", "at(4,10,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_0", "process = proc_1", "service = srv_0", "service = srv_1", "service = srv_2"]}]]}}
+  - {domain: network_attack, problem: "p21", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 21}, reference_cost: 6,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_11", "at(0,10,1.0)", "at(2,10,1.0)", "at(3,10,1.0)", "at(4,10,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_0", "process = proc_1", "service = srv_0", "service = srv_1", "service = srv_2", "service = srv_3"]}]]}}
+  - {domain: network_attack, problem: "p22", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 22}, reference_cost: 7,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_11", "at(0,10,1.0)", "at(2,10,1.0)", "at(3,10,1.0)", "at(4,10,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_0", "process = proc_1", "service = srv_1", "service = srv_2"]}]]}}
+  - {domain: network_attack, problem: "p23", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 23}, reference_cost: 7,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_15", "at(0,11,1.0)", "at(2,11,1.0)", "at(3,11,1.0)", "at(4,11,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_1", "service = srv_0", "service = srv_2", "service = srv_3", "service = srv_4"]}]]}}
+  - {domain: network_attack, problem: "p24", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 24}, reference_cost: 6,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_4", "at(0,7,1.0)", "at(2,7,1.0)", "at(3,7,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_0", "service = srv_1"]}]]}}
+  - {domain: network_attack, problem: "p25", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 25}, reference_cost: 6,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_7", "at(0,10,1.0)", "at(2,10,1.0)", "at(3,10,1.0)", "at(4,10,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_1", "service = srv_0", "service = srv_1"]}]]}}
+  - {domain: network_attack, problem: "p26", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 26}, reference_cost: 7,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_7", "at(0,10,1.0)", "at(2,10,1.0)", "at(3,10,1.0)", "at(4,10,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_0", "process = proc_1", "service = srv_0", "service = srv_2", "service = srv_3"]}]]}}
+  - {domain: network_attack, problem: "p27", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 27}, reference_cost: 6,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_9", "at(0,10,1.0)", "at(2,10,1.0)", "at(3,10,1.0)", "at(4,10,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_0", "process = proc_1", "service = srv_0", "service = srv_2", "service = srv_3"]}]]}}
+  - {domain: network_attack, problem: "p28", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 28}, reference_cost: 7,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_11", "at(0,10,1.0)", "at(2,10,1.0)", "at(3,10,1.0)", "at(4,10,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_0", "process = proc_1", "service = srv_1", "service = srv_2", "service = srv_3"]}]]}}
+  - {domain: network_attack, problem: "p29", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 29}, reference_cost: 6,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_11", "at(0,10,1.0)", "at(2,10,1.0)", "at(3,10,1.0)", "at(4,10,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_0", "process = proc_1", "service = srv_0", "service = srv_1", "service = srv_2", "service = srv_4"]}]]}}
+  - {domain: network_attack, problem: "p30", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 30}, reference_cost: 7,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_15", "at(0,11,1.0)", "at(2,11,1.0)", "at(3,11,1.0)", "at(4,11,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_0", "process = proc_1", "service = srv_0", "service = srv_1", "service = srv_2", "service = srv_4"]}]]}}
+  - {domain: network_attack, problem: "p31", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 31}, reference_cost: 6,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_4", "at(0,7,1.0)", "at(2,7,1.0)", "at(3,7,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_0", "process = proc_1", "service = srv_1", "service = srv_2"]}]]}}
+  - {domain: network_attack, problem: "p32", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 32}, reference_cost: 8,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_7", "at(0,10,1.0)", "at(2,10,1.0)", "at(3,10,1.0)", "at(4,10,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_0", "process = proc_1", "service = srv_0", "service = srv_1"]}]]}}
+  - {domain: network_attack, problem: "p33", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 33}, reference_cost: 6,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_7", "at(0,10,1.0)", "at(2,10,1.0)", "at(3,10,1.0)", "at(4,10,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_1", "service = srv_0", "service = srv_1", "service = srv_3"]}]]}}
+  - {domain: network_attack, problem: "p34", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 34}, reference_cost: 8,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_9", "at(0,10,1.0)", "at(2,10,1.0)", "at(3,10,1.0)", "at(4,10,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_0", "process = proc_1", "service = srv_0", "service = srv_1", "service = srv_2", "service = srv_3"]}]]}}
+  - {domain: network_attack, problem: "p35", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 35}, reference_cost: 7,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_11", "at(0,10,1.0)", "at(2,10,1.0)", "at(3,10,1.0)", "at(4,10,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_0", "process = proc_1", "service = srv_0", "service = srv_1", "service = srv_3"]}]]}}
+  - {domain: network_attack, problem: "p36", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 36}, reference_cost: 7,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_11", "at(0,10,1.0)", "at(2,10,1.0)", "at(3,10,1.0)", "at(4,10,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_0", "process = proc_1", "service = srv_0", "service = srv_1", "service = srv_2", "service = srv_4"]}]]}}
+  - {domain: network_attack, problem: "p37", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 37}, reference_cost: 6,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_15", "at(0,11,1.0)", "at(2,11,1.0)", "at(3,11,1.0)", "at(4,11,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_0", "service = srv_0", "service = srv_2", "service = srv_3", "service = srv_4"]}]]}}
+  - {domain: network_attack, problem: "p38", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 38}, reference_cost: 4,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_4", "at(0,7,1.0)", "at(2,7,1.0)", "at(3,7,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_0", "process = proc_1", "service = srv_0", "service = srv_1"]}]]}}
+  - {domain: network_attack, problem: "p39", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 39}, reference_cost: 8,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_7", "at(0,10,1.0)", "at(2,10,1.0)", "at(3,10,1.0)", "at(4,10,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_0", "process = proc_1", "service = srv_0", "service = srv_2"]}]]}}
+  - {domain: network_attack, problem: "p40", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 40}, reference_cost: 6,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_7", "at(0,10,1.0)", "at(2,10,1.0)", "at(3,10,1.0)", "at(4,10,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_0", "process = proc_1", "service = srv_0", "service = srv_1", "service = srv_2"]}]]}}
+  - {domain: network_attack, problem: "p41", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 41}, reference_cost: 8,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_9", "at(0,10,1.0)", "at(2,10,1.0)", "at(3,10,1.0)", "at(4,10,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_0", "process = proc_1", "service = srv_0", "service = srv_1"]}]]}}
+  - {domain: network_attack, problem: "p42", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 42}, reference_cost: 6,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_11", "at(0,10,1.0)", "at(2,10,1.0)", "at(3,10,1.0)", "at(4,10,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_0", "process = proc_1", "service = srv_1", "service = srv_2"]}]]}}
+  - {domain: network_attack, problem: "p43", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 43}, reference_cost: 6,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_11", "at(0,10,1.0)", "at(2,10,1.0)", "at(3,10,1.0)", "at(4,10,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_0", "process = proc_1", "service = srv_1", "service = srv_2", "service = srv_3", "service = srv_4"]}]]}}
+  - {domain: network_attack, problem: "p44", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 44}, reference_cost: 6,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_15", "at(0,11,1.0)", "at(2,11,1.0)", "at(3,11,1.0)", "at(4,11,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_0", "process = proc_1", "service = srv_0", "service = srv_1", "service = srv_2"]}]]}}
+  - {domain: network_attack, problem: "p45", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 45}, reference_cost: 5,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_4", "at(0,7,1.0)", "at(2,7,1.0)", "at(3,7,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_0", "process = proc_1", "service = srv_0", "service = srv_2"]}]]}}
+  - {domain: network_attack, problem: "p46", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 46}, reference_cost: 6,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_7", "at(0,10,1.0)", "at(2,10,1.0)", "at(3,10,1.0)", "at(4,10,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_0", "process = proc_1", "service = srv_1", "service = srv_2"]}]]}}
+  - {domain: network_attack, problem: "p47", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 47}, reference_cost: 6,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_7", "at(0,10,1.0)", "at(2,10,1.0)", "at(3,10,1.0)", "at(4,10,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_0", "process = proc_1", "service = srv_0", "service = srv_1", "service = srv_2"]}]]}}
+  - {domain: network_attack, problem: "p48", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 48}, reference_cost: 6,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_9", "at(0,10,1.0)", "at(2,10,1.0)", "at(3,10,1.0)", "at(4,10,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_1", "service = srv_0", "service = srv_1", "service = srv_2", "service = srv_3"]}]]}}
+  - {domain: network_attack, problem: "p49", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 49}, reference_cost: 6,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_11", "at(0,10,1.0)", "at(2,10,1.0)", "at(3,10,1.0)", "at(4,10,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_1", "service = srv_0", "service = srv_1", "service = srv_3"]}]]}}
+  - {domain: network_attack, problem: "p50", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 50}, reference_cost: 7,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_11", "at(0,10,1.0)", "at(2,10,1.0)", "at(3,10,1.0)", "at(4,10,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_0", "process = proc_1", "service = srv_0", "service = srv_1", "service = srv_2", "service = srv_3"]}]]}}
+  - {domain: network_attack, problem: "p51", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 51}, reference_cost: 8,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_15", "at(0,11,1.0)", "at(2,11,1.0)", "at(3,11,1.0)", "at(4,11,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_1", "service = srv_0", "service = srv_2", "service = srv_3", "service = srv_4"]}]]}}
+  - {domain: network_attack, problem: "p52", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 52}, reference_cost: 4,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_4", "at(0,7,1.0)", "at(2,7,1.0)", "at(3,7,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_0", "process = proc_1", "service = srv_0", "service = srv_1", "service = srv_2"]}]]}}
+  - {domain: network_attack, problem: "p53", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 53}, reference_cost: 6,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_7", "at(0,10,1.0)", "at(2,10,1.0)", "at(3,10,1.0)", "at(4,10,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_0", "process = proc_1", "service = srv_1", "service = srv_2"]}]]}}
+  - {domain: network_attack, problem: "p54", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 54}, reference_cost: 8,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_7", "at(0,10,1.0)", "at(2,10,1.0)", "at(3,10,1.0)", "at(4,10,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_0", "process = proc_1", "service = srv_0", "service = srv_1", "service = srv_3"]}]]}}
+  - {domain: network_attack, problem: "p55", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 55}, reference_cost: 6,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_9", "at(0,10,1.0)", "at(2,10,1.0)", "at(3,10,1.0)", "at(4,10,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_0", "process = proc_1", "service = srv_1", "service = srv_2", "service = srv_3"]}]]}}
+  - {domain: network_attack, problem: "p56", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 56}, reference_cost: 6,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_11", "at(0,10,1.0)", "at(2,10,1.0)", "at(3,10,1.0)", "at(4,10,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_0", "service = srv_0", "service = srv_1", "service = srv_2", "service = srv_3"]}]]}}
+  - {domain: network_attack, problem: "p57", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 57}, reference_cost: 6,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_11", "at(0,10,1.0)", "at(2,10,1.0)", "at(3,10,1.0)", "at(4,10,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_0", "process = proc_1", "service = srv_0", "service = srv_3", "service = srv_4"]}]]}}
+  - {domain: network_attack, problem: "p58", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 58}, reference_cost: 8,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_15", "at(0,11,1.0)", "at(2,11,1.0)", "at(3,11,1.0)", "at(4,11,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_0", "process = proc_1", "service = srv_0", "service = srv_1", "service = srv_2", "service = srv_3"]}]]}}
+  - {domain: network_attack, problem: "p59", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 59}, reference_cost: 6,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_4", "at(0,7,1.0)", "at(2,7,1.0)", "at(3,7,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_0", "process = proc_1", "service = srv_0"]}]]}}
+  - {domain: network_attack, problem: "p60", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 60}, reference_cost: 6,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_7", "at(0,10,1.0)", "at(2,10,1.0)", "at(3,10,1.0)", "at(4,10,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_0", "process = proc_1", "service = srv_0", "service = srv_1"]}]]}}
+  - {domain: network_attack, problem: "p61", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 61}, reference_cost: 6,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_7", "at(0,10,1.0)", "at(2,10,1.0)", "at(3,10,1.0)", "at(4,10,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_1", "service = srv_0", "service = srv_2", "service = srv_3"]}]]}}
+  - {domain: network_attack, problem: "p62", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 62}, reference_cost: 8,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_9", "at(0,10,1.0)", "at(2,10,1.0)", "at(3,10,1.0)", "at(4,10,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_0", "process = proc_1", "service = srv_0", "service = srv_1", "service = srv_2"]}]]}}
+  - {domain: network_attack, problem: "p63", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 63}, reference_cost: 8,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_11", "at(0,10,1.0)", "at(2,10,1.0)", "at(3,10,1.0)", "at(4,10,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_0", "process = proc_1", "service = srv_0", "service = srv_1", "service = srv_2", "service = srv_3"]}]]}}
+  - {domain: network_attack, problem: "p64", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 64}, reference_cost: 7,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_11", "at(0,10,1.0)", "at(2,10,1.0)", "at(3,10,1.0)", "at(4,10,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_0", "process = proc_1", "service = srv_0", "service = srv_1", "service = srv_2", "service = srv_4"]}]]}}
+  - {domain: network_attack, problem: "p65", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 65}, reference_cost: 6,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_15", "at(0,11,1.0)", "at(2,11,1.0)", "at(3,11,1.0)", "at(4,11,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_1", "service = srv_1", "service = srv_3", "service = srv_4"]}]]}}
+  - {domain: network_attack, problem: "p66", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 66}, reference_cost: 6,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_4", "at(0,7,1.0)", "at(2,7,1.0)", "at(3,7,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_1", "service = srv_0", "service = srv_2"]}]]}}
+  - {domain: network_attack, problem: "p67", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 67}, reference_cost: 7,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_7", "at(0,10,1.0)", "at(2,10,1.0)", "at(3,10,1.0)", "at(4,10,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_0", "process = proc_1", "service = srv_0", "service = srv_1", "service = srv_2"]}]]}}
+  - {domain: network_attack, problem: "p68", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 68}, reference_cost: 8,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_7", "at(0,10,1.0)", "at(2,10,1.0)", "at(3,10,1.0)", "at(4,10,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_1", "service = srv_0", "service = srv_1", "service = srv_2", "service = srv_3"]}]]}}
+  - {domain: network_attack, problem: "p69", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 69}, reference_cost: 7,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_9", "at(0,10,1.0)", "at(2,10,1.0)", "at(3,10,1.0)", "at(4,10,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_0", "process = proc_1", "service = srv_1", "service = srv_3"]}]]}}
+  - {domain: network_attack, problem: "p70", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 70}, reference_cost: 7,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_11", "at(0,10,1.0)", "at(2,10,1.0)", "at(3,10,1.0)", "at(4,10,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_0", "process = proc_1", "service = srv_1", "service = srv_2", "service = srv_3"]}]]}}
+  - {domain: network_attack, problem: "p71", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 71}, reference_cost: 8,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_11", "at(0,10,1.0)", "at(2,10,1.0)", "at(3,10,1.0)", "at(4,10,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_1", "service = srv_0", "service = srv_1", "service = srv_2", "service = srv_4"]}]]}}
+  - {domain: network_attack, problem: "p72", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 72}, reference_cost: 7,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_15", "at(0,11,1.0)", "at(2,11,1.0)", "at(3,11,1.0)", "at(4,11,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_0", "process = proc_1", "service = srv_0", "service = srv_1", "service = srv_3", "service = srv_4"]}]]}}
+  - {domain: network_attack, problem: "p73", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 73}, reference_cost: 5,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_4", "at(0,7,1.0)", "at(2,7,1.0)", "at(3,7,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_1", "service = srv_0", "service = srv_1", "service = srv_2"]}]]}}
+  - {domain: network_attack, problem: "p74", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 74}, reference_cost: 7,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_7", "at(0,10,1.0)", "at(2,10,1.0)", "at(3,10,1.0)", "at(4,10,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_0", "process = proc_1", "service = srv_0", "service = srv_1"]}]]}}
+  - {domain: network_attack, problem: "p75", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 75}, reference_cost: 6,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_7", "at(0,10,1.0)", "at(2,10,1.0)", "at(3,10,1.0)", "at(4,10,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_0", "process = proc_1", "service = srv_0", "service = srv_1", "service = srv_2", "service = srv_3"]}]]}}
+  - {domain: network_attack, problem: "p76", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 76}, reference_cost: 6,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_9", "at(0,10,1.0)", "at(2,10,1.0)", "at(3,10,1.0)", "at(4,10,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_0", "process = proc_1", "service = srv_0", "service = srv_2", "service = srv_3"]}]]}}
+  - {domain: network_attack, problem: "p77", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 77}, reference_cost: 6,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_11", "at(0,10,1.0)", "at(2,10,1.0)", "at(3,10,1.0)", "at(4,10,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_0", "process = proc_1", "service = srv_0", "service = srv_2", "service = srv_3"]}]]}}
+  - {domain: network_attack, problem: "p78", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 78}, reference_cost: 6,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_11", "at(0,10,1.0)", "at(2,10,1.0)", "at(3,10,1.0)", "at(4,10,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_0", "process = proc_1", "service = srv_0", "service = srv_1", "service = srv_2", "service = srv_4"]}]]}}
+  - {domain: network_attack, problem: "p79", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 79}, reference_cost: 8,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_15", "at(0,11,1.0)", "at(2,11,1.0)", "at(3,11,1.0)", "at(4,11,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_0", "service = srv_1", "service = srv_2", "service = srv_3"]}]]}}
+  - {domain: network_attack, problem: "p80", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 80}, reference_cost: 5,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_4", "at(0,7,1.0)", "at(2,7,1.0)", "at(3,7,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_0", "process = proc_1", "service = srv_0", "service = srv_1", "service = srv_2"]}]]}}
+  - {domain: network_attack, problem: "p81", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 81}, reference_cost: 6,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_7", "at(0,10,1.0)", "at(2,10,1.0)", "at(3,10,1.0)", "at(4,10,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_0", "process = proc_1", "service = srv_0", "service = srv_1"]}]]}}
+  - {domain: network_attack, problem: "p82", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 82}, reference_cost: 6,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_7", "at(0,10,1.0)", "at(2,10,1.0)", "at(3,10,1.0)", "at(4,10,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_0", "service = srv_0", "service = srv_2", "service = srv_3"]}]]}}
+  - {domain: network_attack, problem: "p83", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 83}, reference_cost: 7,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_9", "at(0,10,1.0)", "at(2,10,1.0)", "at(3,10,1.0)", "at(4,10,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_0", "process = proc_1", "service = srv_0", "service = srv_1", "service = srv_2", "service = srv_3"]}]]}}
+  - {domain: network_attack, problem: "p84", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 84}, reference_cost: 6,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_11", "at(0,10,1.0)", "at(2,10,1.0)", "at(3,10,1.0)", "at(4,10,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_1", "service = srv_0", "service = srv_1", "service = srv_2"]}]]}}
+  - {domain: network_attack, problem: "p85", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 85}, reference_cost: 8,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_11", "at(0,10,1.0)", "at(2,10,1.0)", "at(3,10,1.0)", "at(4,10,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_0", "service = srv_1", "service = srv_2", "service = srv_3", "service = srv_4"]}]]}}
+  - {domain: network_attack, problem: "p86", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 86}, reference_cost: 6,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_15", "at(0,11,1.0)", "at(2,11,1.0)", "at(3,11,1.0)", "at(4,11,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_0", "process = proc_1", "service = srv_0", "service = srv_2", "service = srv_4"]}]]}}
+  - {domain: network_attack, problem: "p87", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 87}, reference_cost: 4,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_4", "at(0,7,1.0)", "at(2,7,1.0)", "at(3,7,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_0", "service = srv_1"]}]]}}
+  - {domain: network_attack, problem: "p88", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 88}, reference_cost: 6,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_7", "at(0,10,1.0)", "at(2,10,1.0)", "at(3,10,1.0)", "at(4,10,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_0", "process = proc_1", "service = srv_0", "service = srv_1"]}]]}}
+  - {domain: network_attack, problem: "p89", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 89}, reference_cost: 7,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_7", "at(0,10,1.0)", "at(2,10,1.0)", "at(3,10,1.0)", "at(4,10,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_0", "service = srv_0", "service = srv_1", "service = srv_2", "service = srv_3"]}]]}}
+  - {domain: network_attack, problem: "p90", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 90}, reference_cost: 6,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_9", "at(0,10,1.0)", "at(2,10,1.0)", "at(3,10,1.0)", "at(4,10,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_1", "service = srv_0", "service = srv_1", "service = srv_3"]}]]}}
+  - {domain: network_attack, problem: "p91", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 91}, reference_cost: 6,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_11", "at(0,10,1.0)", "at(2,10,1.0)", "at(3,10,1.0)", "at(4,10,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_1", "service = srv_0", "service = srv_1"]}]]}}
+  - {domain: network_attack, problem: "p92", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 92}, reference_cost: 6,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_11", "at(0,10,1.0)", "at(2,10,1.0)", "at(3,10,1.0)", "at(4,10,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_0", "process = proc_1", "service = srv_0", "service = srv_2", "service = srv_3", "service = srv_4"]}]]}}
+  - {domain: network_attack, problem: "p93", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 93}, reference_cost: 7,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_15", "at(0,11,1.0)", "at(2,11,1.0)", "at(3,11,1.0)", "at(4,11,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_1", "service = srv_0", "service = srv_1", "service = srv_4"]}]]}}
+  - {domain: network_attack, problem: "p94", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 94}, reference_cost: 6,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_4", "at(0,7,1.0)", "at(2,7,1.0)", "at(3,7,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_1", "service = srv_0", "service = srv_1"]}]]}}
+  - {domain: network_attack, problem: "p95", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 95}, reference_cost: 8,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_7", "at(0,10,1.0)", "at(2,10,1.0)", "at(3,10,1.0)", "at(4,10,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_0", "process = proc_1", "service = srv_0", "service = srv_1"]}]]}}
+  - {domain: network_attack, problem: "p96", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 96}, reference_cost: 7,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_7", "at(0,10,1.0)", "at(2,10,1.0)", "at(3,10,1.0)", "at(4,10,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_0", "service = srv_0", "service = srv_1", "service = srv_2", "service = srv_3"]}]]}}
+  - {domain: network_attack, problem: "p97", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 97}, reference_cost: 6,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_9", "at(0,10,1.0)", "at(2,10,1.0)", "at(3,10,1.0)", "at(4,10,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_0", "service = srv_1", "service = srv_2", "service = srv_3"]}]]}}
+  - {domain: network_attack, problem: "p98", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 98}, reference_cost: 6,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_11", "at(0,10,1.0)", "at(2,10,1.0)", "at(3,10,1.0)", "at(4,10,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_0", "process = proc_1", "service = srv_0", "service = srv_1", "service = srv_2", "service = srv_3"]}]]}}
+  - {domain: network_attack, problem: "p99", format: python, factory: "planiverse.up:problem",
+     factory_args: {"env": "network_attack", "index": 99}, reference_cost: 6,
+     attributes: {features: [["go", {"events": ["compromised_host_1", "compromised_host_11", "at(0,10,1.0)", "at(2,10,1.0)", "at(3,10,1.0)", "at(4,10,1.0)"]}], ["ru", {"pattern": "^\\w+|(?:service|process) = \\w+", "resources": ["Exploit", "PrivilegeEscalation", "SubnetScan", "process = proc_0", "service = srv_0", "service = srv_1", "service = srv_4"]}]]}}
   - {domain: pddlgym_baking, problem: "p00", format: python, factory: "pddlgym_tasks:problem",
      factory_args: {"env": "PDDLEnvBaking-v0", "index": 0}, reference_cost: 5,
      attributes: {features: [["go", {"events": ["iscake(new-0:ingredient)"]}], ["ru", {"pattern": "^[^(]+", "resources": ["bakecake", "bakesouffle", "cleanpan", "mix", "putegginpan", "putflourinpan", "putpaninoven", "removepanfromoven"]}]]}}
